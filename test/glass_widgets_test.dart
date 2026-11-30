@@ -18,6 +18,8 @@ import 'package:islamic_app/core/widgets/glass_container.dart';
 import 'package:islamic_app/core/widgets/glass_style_settings_section.dart';
 import 'package:islamic_app/shared/providers/app_providers.dart';
 import 'package:islamic_app/shared/providers/glass_settings_provider.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassLargeTitleController;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The shared Liquid Glass widgets, mounted the way the app mounts them
@@ -185,6 +187,53 @@ void main() {
         greaterThanOrEqualTo(AppGlassBar.toolbarHeight),
         reason: 'content must start below the glass header',
       );
+    });
+  });
+
+  group('the collapsing large title', () {
+    testWidgets('collapses into the bar as the page scrolls', (tester) async {
+      viewport(tester, const Size(390, 780));
+      final controller = GlassLargeTitleController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        app(
+          AppScaffold(
+            title: 'quran',
+            largeTitleController: controller,
+            scrollUnderBar: true,
+            body: Builder(
+              builder:
+                  (context) => CustomScrollView(
+                    controller: controller.scrollController,
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.only(
+                          top: AppScaffold.scrollPaddingOf(context).top,
+                        ),
+                        sliver: AppLargeTitle(
+                          text: 'القرآن',
+                          controller: controller,
+                        ),
+                      ),
+                      SliverList.builder(
+                        itemCount: 40,
+                        itemBuilder:
+                            (_, i) => SizedBox(height: 80, child: Text('$i')),
+                      ),
+                    ],
+                  ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(controller.collapseProgress, 0);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(controller.collapseProgress, greaterThan(0.9));
+      expect(tester.takeException(), isNull);
     });
   });
 
