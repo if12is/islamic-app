@@ -7,14 +7,20 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
+import '../../../../core/widgets/app_section.dart';
+import '../../../../core/widgets/glass_container.dart';
 import '../../data/services/audio_download_service.dart';
 import '../../data/services/quran_local_service.dart';
 import '../../data/services/reciter_catalogue.dart';
 import '../../data/services/mushaf_service.dart';
 import '../../domain/entities/riwaya.dart';
+import '../widgets/quran_states.dart';
 import '../widgets/recitation_picker_sheet.dart';
 import '../providers/downloads_provider.dart';
 import '../providers/reader_settings_provider.dart';
@@ -30,6 +36,7 @@ class DownloadsPage extends ConsumerStatefulWidget {
 class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   late String _reciterCode = ref.read(readerSettingsProvider).reciterCode;
   String _query = '';
+  final TextEditingController _searchController = TextEditingController();
 
   /// Filled once the catalogue is known, so the field can show a name rather
   /// than the identifier it is stored under.
@@ -39,6 +46,12 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   void initState() {
     super.initState();
     _resolveReciterName();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _resolveReciterName() async {
@@ -74,116 +87,96 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
 
     return AppScaffold(
       showBack: true,
-      titleWidget: Text(
-        context.tr('reciter_library'),
-        style: AppTextStyles.display(context, fontSize: 18),
-      ),
-      body: Column(
-        children: [
-          for (final edition in MushafService.fetchable)
-            _MushafTextSection(edition: edition),
-          Expanded(
-            child: downloads.when(
-              loading:
-                  () =>
-                      const Center(child: CircularProgressIndicator.adaptive()),
-              error: (error, _) => Center(child: Text(error.toString())),
-              data: (state) {
-                final surahs = QuranLocalService.searchSurahs(_query);
+      title: 'reciter_library',
+      body: Builder(
+        builder: (context) {
+          final padding = AppScaffold.scrollPaddingOf(context);
+          final state = downloads.value;
+          final surahs = QuranLocalService.searchSurahs(_query);
 
-                return Column(
-                  children: [
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: padding.copyWith(bottom: 0),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
                     // Say it once, at the top, rather than letting every row
                     // offer a download button that cannot work.
                     if (!AudioDownloadService.isSupported)
-                      Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.tertiaryContainer
-                              .withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              size: 18,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                context.tr('downloads_web_unsupported'),
-                                style: AppTextStyles.caption(context),
-                              ),
-                            ),
-                          ],
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: HintPill(
+                          icon: Icons.info_outline_rounded,
+                          text: context.tr('downloads_web_unsupported'),
                         ),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      // A dropdown cannot hold two hundred and forty voices. The
-                      // picker is a searchable sheet instead.
-                      child: InputDecorator(
-                        decoration: InputDecoration(
-                          labelText: context.tr('reciter'),
-                          border: const OutlineInputBorder(),
-                        ),
-                        child: InkWell(
+                    for (final edition in MushafService.fetchable)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: _MushafTextSection(edition: edition),
+                      ),
+                    // A dropdown cannot hold two hundred and forty voices. The
+                    // picker is a searchable sheet instead.
+                    AppSettingsSection(
+                      children: [
+                        AppListTile(
+                          icon: Icons.record_voice_over_outlined,
+                          title: context.tr('reciter'),
+                          subtitle: _reciterName,
+                          chevron: true,
                           onTap: _pickReciter,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _reciterName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.body(
-                                    context,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                              ),
-                              const Icon(Icons.unfold_more, size: 18),
-                            ],
-                          ),
                         ),
-                      ),
+                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                      child: TextField(
-                        onChanged: (value) => setState(() => _query = value),
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search),
-                          hintText: context.tr('search_surah_or_number_hint'),
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
+                    GlassSearchField(
+                      controller: _searchController,
+                      hintText: context.tr('search_surah_or_number_hint'),
+                      onChanged: (value) => setState(() => _query = value),
                     ),
-                    _storageRow(context, state),
-                    _bulkRow(context, state, surahs),
-                    Expanded(
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                        itemCount: surahs.length,
-                        itemBuilder: (context, index) {
-                          final surah = surahs[index];
-                          return _surahTile(context, state, surah);
-                        },
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
+                    const SizedBox(height: AppSpacing.md),
+                    if (state != null) ...[
+                      _storageRow(context, state),
+                      _bulkRow(context, state, surahs),
+                    ],
+                  ]),
+                ),
+              ),
+              if (state == null && downloads.isLoading)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: QuranLoading(),
+                )
+              else if (state == null)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: QuranErrorState(message: downloads.error.toString()),
+                )
+              else if (surahs.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: QuranEmptyState(
+                    icon: Icons.search_off_rounded,
+                    message: context.tr('no_surah_match'),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    padding.left,
+                    0,
+                    padding.right,
+                    padding.bottom,
+                  ),
+                  sliver: SliverList.builder(
+                    itemCount: surahs.length,
+                    itemBuilder:
+                        (context, index) =>
+                            _surahTile(context, state, surahs[index]),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -197,36 +190,22 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
   Future<void> _downloadAll(List<int> pending) async {
     if (DataSaver.shouldConfirmBatch(pending.length)) {
       final language = Localizations.localeOf(context).languageCode;
-      final approved = await showDialog<bool>(
+      final approved = await AppDialog.confirm(
         context: context,
-        builder:
-            (dialogContext) => AlertDialog(
-              title: Text(dialogContext.tr('data_saver')),
-              content: Text(
-                AppLocalizations.translate(
-                  language,
-                  'download_batch_warning',
-                  replacements: {
-                    'count': '${pending.length}',
-                    'size': AudioDownloadService.formatBytes(
-                      DataSaver.estimateBatchBytes(pending.length),
-                    ),
-                  },
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: Text(dialogContext.tr('cancel')),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: Text(dialogContext.tr('download')),
-                ),
-              ],
+        title: context.tr('data_saver'),
+        message: AppLocalizations.translate(
+          language,
+          'download_batch_warning',
+          replacements: {
+            'count': '${pending.length}',
+            'size': AudioDownloadService.formatBytes(
+              DataSaver.estimateBatchBytes(pending.length),
             ),
+          },
+        ),
+        confirmLabel: context.tr('download'),
       );
-      if (approved != true) {
+      if (!approved) {
         return;
       }
     }
@@ -258,58 +237,53 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
         children: [
           if (pending.isNotEmpty)
-            Expanded(
-              child: FilledButton.tonalIcon(
-                onPressed: () => _downloadAll(pending),
-                icon: const Icon(Icons.download_for_offline_outlined, size: 18),
-                label: Text(
+            AppGlassButton(
+              style: AppButtonStyle.primary,
+              onPressed: () => _downloadAll(pending),
+              icon: Icons.download_for_offline_outlined,
+              label:
                   '${context.tr('download_all_visible')} (${pending.length})',
-                ),
-              ),
             ),
-          if (busy) ...[
-            if (pending.isNotEmpty) const SizedBox(width: 8),
-            OutlinedButton.icon(
+          if (busy)
+            AppGlassButton(
               onPressed: ref.read(downloadsProvider.notifier).cancelAll,
-              icon: const Icon(Icons.stop_circle_outlined, size: 18),
-              label: Text(
-                '${context.tr('cancel')} '
-                '(${state.progress.length + state.queue.length})',
-              ),
+              icon: Icons.stop_circle_outlined,
+              label:
+                  '${context.tr('cancel')} '
+                  '(${state.progress.length + state.queue.length})',
             ),
-          ],
         ],
       ),
     );
   }
 
   Widget _storageRow(BuildContext context, DownloadsState state) {
+    final tokens = context.tokens;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Row(
         children: [
-          Icon(
-            Icons.sd_storage_outlined,
-            size: 18,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 8),
+          Icon(Icons.sd_storage_outlined, size: 18, color: tokens.inkFaint),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               '${context.tr('downloads_size')}: '
               '${AudioDownloadService.formatBytes(state.totalBytes)} · '
               '${state.downloads.length}',
-              style: AppTextStyles.caption(context),
+              style: AppTextStyles.caption(context, color: tokens.inkMuted),
             ),
           ),
           if (state.downloads.isNotEmpty)
-            TextButton(
+            AppGlassButton(
+              style: AppButtonStyle.quiet,
               onPressed: () => ref.read(downloadsProvider.notifier).deleteAll(),
-              child: Text(context.tr('downloads_clear')),
+              label: context.tr('downloads_clear'),
             ),
         ],
       ),
@@ -321,41 +295,85 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     DownloadsState state,
     QuranSurahInfo surah,
   ) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final isDownloaded = state.has(_reciterCode, surah.id);
     final progress = state.progressOf(_reciterCode, surah.id);
     final queued = state.isQueued(_reciterCode, surah.id);
     final notifier = ref.read(downloadsProvider.notifier);
 
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      // The surah number was printed into the title as "18. الكهف" while the
-      // main surah list gives it a badge. Same list, two shapes.
-      leading: AppIconTile(
-        isDownloaded ? Icons.offline_pin_outlined : Icons.menu_book_rounded,
-        role: AppIconRole.row,
-        tone: isDownloaded ? AppIconTone.brand : AppIconTone.neutral,
-        selected: isDownloaded,
-      ),
-      title: Text(
-        context.isAppRtl ? surah.nameAr : surah.nameEn,
-        style: AppTextStyles.body(context, fontSize: 15),
-      ),
-      subtitle:
-          progress != null
-              ? Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+    final Widget action =
+        progress != null || queued
+            ? AppIconButton(
+              flat: true,
+              tooltip: context.tr('cancel'),
+              icon: Icons.close_rounded,
+              onPressed: () => notifier.cancel(_reciterCode, surah.id),
+            )
+            : AppIconButton(
+              flat: true,
+              tooltip:
+                  isDownloaded
+                      ? context.tr('downloads_delete')
+                      : context.tr('download'),
+              icon:
+                  isDownloaded
+                      ? Icons.delete_outline_rounded
+                      : Icons.download_rounded,
+              color: isDownloaded ? tokens.danger : tokens.brand,
+              onPressed:
+                  () =>
+                      isDownloaded
+                          ? notifier.delete(_reciterCode, surah.id)
+                          : notifier.download(_reciterCode, surah.id),
+            );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppCard(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.md + 2,
+          AppSpacing.sm,
+          AppSpacing.xs,
+          AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            // The surah number was printed into the title as "18. الكهف" while
+            // the main surah list gives it a badge. Same list, two shapes.
+            AppIconTile(
+              isDownloaded
+                  ? Icons.offline_pin_outlined
+                  : Icons.menu_book_rounded,
+              role: AppIconRole.row,
+              tone: isDownloaded ? AppIconTone.brand : AppIconTone.neutral,
+              selected: isDownloaded,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.isAppRtl ? surah.nameAr : surah.nameEn,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.display(
+                      context,
+                      fontSize: 15.5,
+                      color: tokens.ink,
+                    ),
+                  ),
+                  if (progress != null) ...[
+                    const SizedBox(height: 6),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: AppRadii.pillAll,
+                      // Null means the server never stated a size, so the bar
+                      // sweeps instead of standing still at zero.
                       child: LinearProgressIndicator(
-                        // Null means the server never stated a size, so the
-                        // bar sweeps instead of standing still at zero.
                         value: progress.ratio,
                         minHeight: 5,
-                        backgroundColor: colorScheme.surfaceContainerHighest,
+                        color: tokens.brand,
+                        backgroundColor: tokens.groundAlt,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -363,47 +381,31 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
                       progress.totalLabel != null
                           ? '${progress.receivedLabel} / ${progress.totalLabel}'
                           : progress.receivedLabel,
-                      style: AppTextStyles.caption(context, fontSize: 11),
+                      style: AppTextStyles.caption(
+                        context,
+                        fontSize: 11,
+                        color: tokens.inkFaint,
+                      ),
                     ),
-                  ],
-                ),
-              )
-              : queued
-              ? Text(
-                context.tr('download_queued'),
-                style: AppTextStyles.caption(context),
-              )
-              : Text(
-                isDownloaded
-                    ? context.tr('downloaded_offline')
-                    : '${surah.versesCount} ${context.tr('ayah_word')}',
-                style: AppTextStyles.caption(context),
+                  ] else
+                    Text(
+                      queued
+                          ? context.tr('download_queued')
+                          : isDownloaded
+                          ? context.tr('downloaded_offline')
+                          : '${surah.versesCount} ${context.tr('ayah_word')}',
+                      style: AppTextStyles.caption(
+                        context,
+                        color: isDownloaded ? tokens.brand : tokens.inkFaint,
+                      ),
+                    ),
+                ],
               ),
-      trailing:
-          progress != null || queued
-              ? IconButton(
-                tooltip: context.tr('cancel'),
-                icon: const Icon(Icons.close),
-                onPressed: () => notifier.cancel(_reciterCode, surah.id),
-              )
-              : IconButton(
-                tooltip:
-                    isDownloaded
-                        ? context.tr('downloads_delete')
-                        : context.tr('download'),
-                icon: Icon(
-                  isDownloaded ? Icons.delete_outline : Icons.download_outlined,
-                  color:
-                      isDownloaded
-                          ? context.tokens.danger
-                          : context.tokens.brand,
-                ),
-                onPressed:
-                    () =>
-                        isDownloaded
-                            ? notifier.delete(_reciterCode, surah.id)
-                            : notifier.download(_reciterCode, surah.id),
-              ),
+            ),
+            action,
+          ],
+        ),
+      ),
     );
   }
 }
@@ -554,95 +556,104 @@ class _MushafTextSectionState extends State<_MushafTextSection> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    const buttonStyle = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(48, 48)),
-      tapTargetSize: MaterialTapTargetSize.padded,
-    );
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.edition.nameAr,
-              textDirection: TextDirection.rtl,
-              style: AppTextStyles.body(
-                context,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: tokens.ink,
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const AppIconTile(
+                Icons.menu_book_rounded,
+                role: AppIconRole.row,
+                tone: AppIconTone.accent,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.edition.nameAr,
+                      textDirection: TextDirection.rtl,
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 17,
+                        color: tokens.ink,
+                      ),
+                    ),
+                    Text(
+                      _downloading
+                          ? context.tr('mushaf_downloading')
+                          : _mushafOnDeviceLine(context, _cached),
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_downloading) ...[
+            const SizedBox(height: AppSpacing.md),
+            ClipRRect(
+              borderRadius: AppRadii.pillAll,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: _progress / _surahTotal),
+                duration: AppMotion.base,
+                builder:
+                    (context, value, _) => LinearProgressIndicator(
+                      value: value,
+                      minHeight: 6,
+                      color: tokens.brand,
+                      backgroundColor: tokens.brandSoft,
+                    ),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              _downloading
-                  ? context.tr('mushaf_downloading')
-                  : _mushafOnDeviceLine(context, _cached),
+              _mushafOnDeviceLine(context, _progress),
               style: AppTextStyles.caption(context, color: tokens.inkMuted),
             ),
-            if (_downloading) ...[
-              const SizedBox(height: AppSpacing.sm),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: _progress / _surahTotal,
-                  minHeight: 6,
-                  color: tokens.brand,
-                  backgroundColor: tokens.brandSoft,
-                ),
+          ],
+          if (_failed) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              context.tr('mushaf_download_failed'),
+              style: AppTextStyles.caption(context, color: tokens.danger),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          if (_downloading)
+            AppGlassButton(
+              expand: true,
+              onPressed: _cancel,
+              icon: Icons.stop_circle_outlined,
+              label: context.tr('cancel'),
+            )
+          else ...[
+            if (_cached < _surahTotal)
+              AppGlassButton(
+                expand: true,
+                style: AppButtonStyle.primary,
+                onPressed: _downloadAll,
+                icon: Icons.download_for_offline_outlined,
+                label: context.tr('download_mushaf'),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                _mushafOnDeviceLine(context, _progress),
-                style: AppTextStyles.caption(context, color: tokens.inkMuted),
+            if (_cached > 0) ...[
+              if (_cached < _surahTotal) const SizedBox(height: AppSpacing.sm),
+              AppGlassButton(
+                expand: true,
+                onPressed: _delete,
+                icon: Icons.delete_outline_rounded,
+                label: context.tr('delete_mushaf'),
               ),
-            ],
-            if (_failed) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                context.tr('mushaf_download_failed'),
-                style: AppTextStyles.caption(context, color: tokens.danger),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            if (_downloading)
-              OutlinedButton.icon(
-                style: buttonStyle,
-                onPressed: _cancel,
-                icon: const Icon(Icons.stop_circle_outlined, size: 18),
-                label: Text(context.tr('cancel')),
-              )
-            else ...[
-              if (_cached < _surahTotal)
-                FilledButton.tonalIcon(
-                  style: buttonStyle,
-                  onPressed: _downloadAll,
-                  icon: const Icon(
-                    Icons.download_for_offline_outlined,
-                    size: 18,
-                  ),
-                  label: Text(context.tr('download_mushaf')),
-                ),
-              if (_cached > 0) ...[
-                if (_cached < _surahTotal)
-                  const SizedBox(height: AppSpacing.sm),
-                OutlinedButton.icon(
-                  style: buttonStyle,
-                  onPressed: _delete,
-                  icon: Icon(
-                    Icons.delete_outline,
-                    size: 18,
-                    color: tokens.danger,
-                  ),
-                  label: Text(context.tr('delete_mushaf')),
-                ),
-              ],
             ],
           ],
-        ),
+        ],
       ),
     );
   }

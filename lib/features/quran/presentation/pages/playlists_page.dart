@@ -4,12 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/glass_container.dart';
 import '../../data/playlist_store.dart';
 import '../../data/services/quran_local_service.dart';
 import '../providers/surah_audio_provider.dart';
+import '../widgets/quran_reveal.dart';
+import '../widgets/quran_states.dart';
 import 'now_playing_page.dart';
 
 /// Listening lists: a run of surahs to put on and leave on.
@@ -78,35 +83,29 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
 
   Future<String?> _askName(String title, String initial) async {
     final controller = TextEditingController(text: initial);
-    final name = await showDialog<String>(
+    final saved = await AppDialog.show<bool>(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(title),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              maxLength: 60,
-              decoration: InputDecoration(
-                hintText: dialogContext.tr('playlist_name_hint'),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(dialogContext.tr('cancel')),
-              ),
-              FilledButton(
-                onPressed:
-                    () =>
-                        Navigator.of(dialogContext).pop(controller.text.trim()),
-                child: Text(dialogContext.tr('save')),
-              ),
-            ],
-          ),
+      title: title,
+      content: AppTextField(
+        controller: controller,
+        autofocus: true,
+        hintText: context.tr('playlist_name_hint'),
+      ),
+      actions: [
+        AppDialogAction<bool>(label: context.tr('cancel'), value: false),
+        AppDialogAction<bool>(
+          label: context.tr('save'),
+          value: true,
+          isPrimary: true,
+        ),
+      ],
     );
+    final text = controller.text.trim();
     controller.dispose();
-    return name;
+    if (saved != true) {
+      return null;
+    }
+    return text.length > 60 ? text.substring(0, 60) : text;
   }
 
   Future<void> _edit(Playlist playlist) async {
@@ -131,25 +130,14 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
   }
 
   Future<void> _delete(Playlist playlist) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppDialog.confirm(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(dialogContext.tr('playlist_delete')),
-            content: Text(playlist.name),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(dialogContext.tr('cancel')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(dialogContext.tr('delete')),
-              ),
-            ],
-          ),
+      title: context.tr('playlist_delete'),
+      message: playlist.name,
+      confirmLabel: context.tr('delete'),
+      destructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await _store.delete(playlist.id);
       await _load();
     }
@@ -162,45 +150,53 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
     return AppScaffold(
       title: 'playlists',
       showBack: true,
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: AppGlassButton(
+        style: AppButtonStyle.primary,
         onPressed: _create,
-        icon: const Icon(Icons.add),
-        label: Text(context.tr('playlist_new')),
+        icon: Icons.add_rounded,
+        label: context.tr('playlist_new'),
       ),
       body:
           _loading
-              ? const Center(child: CircularProgressIndicator.adaptive())
-              : ListView(
-                padding: AppScaffold.scrollPadding,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Text(
-                      context.tr('playlists_desc'),
-                      style: AppTextStyles.caption(
-                        context,
-                        color: tokens.inkMuted,
-                      ),
-                    ),
-                  ),
-                  if (_playlists.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.xxl),
-                      child: Text(
-                        context.tr('playlists_empty'),
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.caption(
-                          context,
-                          color: tokens.inkFaint,
+              ? const QuranLoading()
+              : _playlists.isEmpty
+              ? QuranEmptyState(
+                icon: Icons.queue_music_rounded,
+                message:
+                    '${context.tr('playlists_desc')}\n\n'
+                    '${context.tr('playlists_empty')}',
+              )
+              : Builder(
+                builder:
+                    (context) => ListView(
+                      padding: AppScaffold.scrollPaddingOf(context),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.md,
+                            left: AppSpacing.xs,
+                            right: AppSpacing.xs,
+                          ),
+                          child: Text(
+                            context.tr('playlists_desc'),
+                            style: AppTextStyles.caption(
+                              context,
+                              color: tokens.inkMuted,
+                            ),
+                          ),
                         ),
-                      ),
+                        for (var i = 0; i < _playlists.length; i++)
+                          QuranReveal(
+                            index: i,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.sm,
+                              ),
+                              child: _row(_playlists[i], tokens),
+                            ),
+                          ),
+                      ],
                     ),
-                  for (final playlist in _playlists)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: _row(playlist, tokens),
-                    ),
-                ],
               ),
     );
   }
@@ -210,18 +206,40 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
 
     return AppCard(
       onTap: () => _edit(playlist),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.xs,
+        AppSpacing.md,
+      ),
       child: Row(
         children: [
-          IconButton(
-            tooltip: context.tr('play'),
-            onPressed: playlist.isEmpty ? null : () => _play(playlist),
-            icon: Icon(
-              Icons.play_circle_fill_rounded,
-              size: 34,
-              color: playlist.isEmpty ? tokens.inkFaint : tokens.brand,
+          Semantics(
+            button: true,
+            label: context.tr('play'),
+            child: GestureDetector(
+              onTap: playlist.isEmpty ? null : () => _play(playlist),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: playlist.isEmpty ? tokens.groundAlt : tokens.brand,
+                ),
+                child: Icon(
+                  Icons.play_arrow_rounded,
+                  size: 28,
+                  color:
+                      playlist.isEmpty
+                          ? tokens.inkFaint
+                          : (tokens.isDark
+                              ? tokens.ground
+                              : tokens.surfaceRaised),
+                ),
+              ),
             ),
           ),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,17 +251,21 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
                         playlist.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.body(context, fontSize: 15),
+                        style: AppTextStyles.display(
+                          context,
+                          fontSize: 16,
+                          color: tokens.ink,
+                        ),
                       ),
                     ),
                     if (playlist.isDailyWird) ...[
                       const SizedBox(width: AppSpacing.sm),
                       Icon(
                         doneToday
-                            ? Icons.check_circle
-                            : Icons.brightness_1_outlined,
-                        size: 14,
-                        color: doneToday ? tokens.brand : tokens.gold,
+                            ? Icons.check_circle_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        size: 16,
+                        color: doneToday ? tokens.brand : tokens.goldInk,
                       ),
                     ],
                   ],
@@ -262,10 +284,12 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
               ],
             ),
           ),
-          IconButton(
+          AppIconButton(
+            flat: true,
             tooltip: context.tr('delete'),
             onPressed: () => _delete(playlist),
-            icon: Icon(Icons.delete_outline, size: 20, color: tokens.inkFaint),
+            icon: Icons.delete_outline_rounded,
+            color: tokens.inkFaint,
           ),
         ],
       ),
@@ -314,109 +338,184 @@ class _PlaylistEditorPageState extends State<_PlaylistEditorPage> {
 
     return AppScaffold(
       showBack: true,
-      titleWidget: Text(
-        _playlist.name,
-        style: AppTextStyles.display(context, fontSize: 18, color: tokens.ink),
+      titleWidget: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          _playlist.name,
+          maxLines: 1,
+          style: AppTextStyles.display(
+            context,
+            fontSize: 18,
+            color: tokens.ink,
+          ),
+        ),
       ),
-      body: Column(
-        children: [
-          SwitchListTile.adaptive(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.page,
-            ),
-            value: _playlist.isDailyWird,
-            onChanged:
-                (value) => _persist(_playlist.copyWith(isDailyWird: value)),
-            title: Text(
-              context.tr('playlist_daily'),
-              style: AppTextStyles.body(context),
-            ),
-            subtitle: Text(
-              context.tr('playlist_daily_desc'),
-              style: AppTextStyles.caption(context, color: tokens.inkFaint),
-            ),
-          ),
-          if (_playlist.surahs.isNotEmpty)
-            SizedBox(
-              height: 46,
-              child: ReorderableListView.builder(
-                scrollDirection: Axis.horizontal,
-                buildDefaultDragHandles: false,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.page,
+      body: Builder(
+        builder: (context) {
+          final padding = AppScaffold.scrollPaddingOf(context);
+          return Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  padding.left,
+                  AppSpacing.sm,
+                  padding.right,
+                  0,
                 ),
-                itemCount: _playlist.surahs.length,
-                // onReorderItem, not onReorder: it hands back an index already
-                // adjusted for the removal, so the off-by-one correction the
-                // old callback needed is gone.
-                onReorderItem: (from, to) {
-                  final surahs = [..._playlist.surahs];
-                  surahs.insert(to, surahs.removeAt(from));
-                  _persist(_playlist.copyWith(surahs: surahs));
-                },
-                itemBuilder: (context, index) {
-                  final number = _playlist.surahs[index];
-                  return ReorderableDragStartListener(
-                    key: ValueKey('$index-$number'),
-                    index: index,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.sm),
-                      child: InputChip(
-                        label: Text(QuranLocalService.surahInfo(number).nameAr),
-                        onDeleted: () {
-                          final surahs = [..._playlist.surahs]..removeAt(index);
-                          _persist(_playlist.copyWith(surahs: surahs));
-                        },
-                      ),
+                child: AppSettingsSection(
+                  children: [
+                    AppSwitchTile(
+                      icon: Icons.wb_twilight_rounded,
+                      value: _playlist.isDailyWird,
+                      onChanged:
+                          (value) =>
+                              _persist(_playlist.copyWith(isDailyWird: value)),
+                      title: context.tr('playlist_daily'),
+                      subtitle: context.tr('playlist_daily_desc'),
                     ),
-                  );
-                },
+                  ],
+                ),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.md,
-              AppSpacing.page,
-              AppSpacing.sm,
-            ),
-            child: GlassSearchField(
-              controller: _search,
-              hintText: context.tr('search_surah_hint'),
-              onChanged: (value) => setState(() => _query = value),
+              if (_playlist.surahs.isNotEmpty)
+                SizedBox(
+                  height: 52,
+                  child: ReorderableListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    buildDefaultDragHandles: false,
+                    padding: EdgeInsets.symmetric(horizontal: padding.left),
+                    proxyDecorator:
+                        (child, _, _) =>
+                            Material(color: Colors.transparent, child: child),
+                    itemCount: _playlist.surahs.length,
+                    // onReorderItem, not onReorder: it hands back an index
+                    // already adjusted for the removal, so the off-by-one
+                    // correction the old callback needed is gone.
+                    onReorderItem: (from, to) {
+                      final surahs = [..._playlist.surahs];
+                      surahs.insert(to, surahs.removeAt(from));
+                      _persist(_playlist.copyWith(surahs: surahs));
+                    },
+                    itemBuilder: (context, index) {
+                      final number = _playlist.surahs[index];
+                      return ReorderableDragStartListener(
+                        key: ValueKey('$index-$number'),
+                        index: index,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            end: AppSpacing.sm,
+                          ),
+                          child: Center(
+                            child: _QueueChip(
+                              label: QuranLocalService.surahInfo(number).nameAr,
+                              onDelete: () {
+                                final surahs = [..._playlist.surahs]
+                                  ..removeAt(index);
+                                _persist(_playlist.copyWith(surahs: surahs));
+                              },
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  padding.left,
+                  AppSpacing.md,
+                  padding.right,
+                  AppSpacing.sm,
+                ),
+                child: GlassSearchField(
+                  controller: _search,
+                  hintText: context.tr('search_surah_hint'),
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  padding: padding.copyWith(top: AppSpacing.sm),
+                  itemCount: _matches.length,
+                  itemBuilder: (context, index) {
+                    final info = _matches[index];
+                    // A surah can appear twice on purpose — repeating al-Mulk
+                    // at the end of a list is a normal thing to want.
+                    final count =
+                        _playlist.surahs.where((n) => n == info.id).length;
+
+                    return AppListRow(
+                      dense: true,
+                      badge: '${info.id}',
+                      title: context.isAppRtl ? info.nameAr : info.nameEn,
+                      meta:
+                          '${info.versesCount} ${context.tr('verses')}'
+                          '${count > 0 ? ' · ×$count' : ''}',
+                      trailing: Icon(
+                        Icons.add_circle_outline_rounded,
+                        size: 22,
+                        color: tokens.brand,
+                      ),
+                      onTap:
+                          () => _persist(
+                            _playlist.copyWith(
+                              surahs: [..._playlist.surahs, info.id],
+                            ),
+                          ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// One surah in the running order: a soft pill with its name and a way out.
+class _QueueChip extends StatelessWidget {
+  const _QueueChip({required this.label, required this.onDelete});
+
+  final String label;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Container(
+      height: 40,
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpacing.md,
+        end: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: tokens.brand.withValues(alpha: tokens.isDark ? 0.22 : 0.12),
+        borderRadius: AppRadii.pillAll,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: AppTextStyles.body(
+              context,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: tokens.ink,
             ),
           ),
-          Expanded(
-            child: ListView.builder(
-              padding: AppScaffold.scrollPadding,
-              itemCount: _matches.length,
-              itemBuilder: (context, index) {
-                final info = _matches[index];
-                // A surah can appear twice on purpose — repeating al-Mulk at
-                // the end of a list is a normal thing to want.
-                final count =
-                    _playlist.surahs.where((n) => n == info.id).length;
-
-                return AppListRow(
-                  dense: true,
-                  badge: '${info.id}',
-                  title: context.isAppRtl ? info.nameAr : info.nameEn,
-                  meta:
-                      '${info.versesCount} ${context.tr('verses')}'
-                      '${count > 0 ? ' · ×$count' : ''}',
-                  trailing: Icon(
-                    Icons.add_circle_outline,
-                    size: 20,
-                    color: tokens.brand,
-                  ),
-                  onTap:
-                      () => _persist(
-                        _playlist.copyWith(
-                          surahs: [..._playlist.surahs, info.id],
-                        ),
-                      ),
-                );
-              },
+          InkResponse(
+            onTap: onDelete,
+            radius: 20,
+            child: SizedBox(
+              width: 32,
+              height: 32,
+              child: Icon(
+                Icons.close_rounded,
+                size: 17,
+                color: tokens.inkMuted,
+              ),
             ),
           ),
         ],
