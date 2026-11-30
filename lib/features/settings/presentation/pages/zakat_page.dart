@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassDatePicker, GlassSurfaceStyle;
+    show GlassDatePicker;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -565,7 +565,6 @@ class _ZakatPageState extends State<ZakatPage> {
                 maximumDate: today,
                 monthNames: months.length == 12 ? months : null,
                 tintColor: sheetContext.tokens.brand,
-                surfaceStyle: GlassSurfaceStyle.solid,
                 onDateTimeChanged: (value) => chosen = value,
               ),
               const SizedBox(height: AppSpacing.lg),

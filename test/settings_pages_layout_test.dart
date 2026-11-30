@@ -26,30 +26,36 @@ void main() {
     await initializeThemeProvider();
   });
 
-  Widget host(Widget page, {required bool arabic, required bool dark}) {
+  Widget host(
+    Widget page, {
+    required bool arabic,
+    required bool dark,
+    ProviderContainer? container,
+  }) {
     final light = AppTokens.light;
     final night = AppTokens.dark;
-    return ProviderScope(
-      child: MaterialApp(
-        theme: AppTheme.from(light),
-        darkTheme: AppTheme.from(night),
-        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-        locale: Locale(arabic ? 'ar' : 'en'),
-        supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        builder:
-            (context, child) => AppGlassScope(
-              lightTokens: light,
-              darkTokens: night,
-              child: child!,
-            ),
-        home: page,
-      ),
+    final app = MaterialApp(
+      theme: AppTheme.from(light),
+      darkTheme: AppTheme.from(night),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      locale: Locale(arabic ? 'ar' : 'en'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder:
+          (context, child) => AppGlassScope(
+            lightTokens: light,
+            darkTokens: night,
+            child: child!,
+          ),
+      home: page,
     );
+    return container == null
+        ? ProviderScope(child: app)
+        : UncontrolledProviderScope(container: container, child: app);
   }
 
   final pages = <String, Widget Function()>{
@@ -122,4 +128,39 @@ void main() {
     }
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'settings: the method sheet lists the authorities and saves one',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 3200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        host(
+          const SettingsPage(),
+          arabic: true,
+          dark: false,
+          container: container,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
+
+      String ar(String key) => AppLocalizations.translate('ar', key);
+      await tester.tap(find.text(ar('calculation_method')).first);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.text(ar('calc_method_makkah')), findsWidgets);
+      await tester.tap(find.text(ar('calc_method_makkah')).first);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(container.read(prayerMethodProvider), 4);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -237,7 +237,7 @@ class AppListTile extends StatelessWidget {
             : AppIconTile(
               icon!,
               role: AppIconRole.row,
-              tone: destructive ? AppIconTone.neutral : AppIconTone.neutral,
+              tone: destructive ? AppIconTone.danger : AppIconTone.neutral,
             ));
 
     return MergeSemantics(

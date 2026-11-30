@@ -4,11 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show
-        GlassDatePicker,
-        GlassDatePickerMode,
-        GlassDatePickerStyle,
-        GlassSurfaceStyle;
+    show GlassDatePicker, GlassDatePickerMode;
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -846,11 +842,12 @@ class _NotificationCenterPageState
             text: context.tr('notifications_permission_denied'),
           ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Column(
+          spacing: AppSpacing.sm,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppGlassButton(
+              expand: true,
               label: context.tr('notif_reschedule'),
               icon: Icons.refresh,
               style: AppButtonStyle.glass,
@@ -866,6 +863,7 @@ class _NotificationCenterPageState
             ),
             if (!_exactAlarms)
               AppGlassButton(
+                expand: true,
                 label: context.tr('notif_allow_exact_alarms'),
                 icon: Icons.alarm_on,
                 style: AppButtonStyle.glass,
@@ -878,6 +876,7 @@ class _NotificationCenterPageState
                         },
               ),
             AppGlassButton(
+              expand: true,
               label: context.tr('send_test'),
               icon: Icons.send,
               style: AppButtonStyle.glass,
@@ -1833,7 +1832,6 @@ class _NotificationCenterPageState
                 mode: GlassDatePickerMode.time,
                 use24hFormat: use24h,
                 tintColor: sheetContext.tokens.brand,
-                surfaceStyle: GlassSurfaceStyle.solid,
                 onDateTimeChanged: (value) => chosen = value,
               ),
               const SizedBox(height: AppSpacing.lg),

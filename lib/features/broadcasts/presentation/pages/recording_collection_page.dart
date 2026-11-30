@@ -77,7 +77,10 @@ class _RecordingCollectionPageState
               loading:
                   () => Column(
                     children: [
-                      _Header(collection: collection),
+                      Padding(
+                        padding: _topPad(context),
+                        child: _Header(collection: collection),
+                      ),
                       const Expanded(
                         child: Center(child: AppProgress.circular(size: 30)),
                       ),
@@ -103,10 +106,18 @@ class _RecordingCollectionPageState
     );
   }
 
+  EdgeInsets _topPad(BuildContext context) {
+    final pad = AppScaffold.scrollPaddingOf(context);
+    return EdgeInsets.fromLTRB(pad.left, pad.top, pad.right, 0);
+  }
+
   Widget _failed(AppTokens tokens, RecordingCollection collection) {
     return Column(
       children: [
-        _Header(collection: collection),
+        Padding(
+          padding: _topPad(context),
+          child: _Header(collection: collection),
+        ),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xxl),
