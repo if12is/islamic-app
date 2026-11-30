@@ -525,81 +525,91 @@ class _DayCell extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Center(
-          child: AnimatedContainer(
-            duration: AppMotion.base,
-            width: 40,
-            height: _MonthGrid.cellHeight - 8,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.sm),
-              color:
-                  isToday
-                      ? tokens.brand.withValues(alpha: isSelected ? 0.10 : 0.16)
-                      : Colors.transparent,
-              border: Border.all(
+        // The grid is a fixed-size picture of the month; letting its numerals
+        // grow with the system text size only makes them collide.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.1,
+          child: Center(
+            child: AnimatedContainer(
+              duration: AppMotion.base,
+              width: 40,
+              height: _MonthGrid.cellHeight - 4,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadii.sm),
                 color:
                     isToday
-                        ? tokens.brand.withValues(alpha: 0.75)
-                        : isOddNight
-                        ? tokens.gold.withValues(alpha: 0.9)
+                        ? tokens.brand.withValues(
+                          alpha: isSelected ? 0.10 : 0.16,
+                        )
                         : Colors.transparent,
-                width: isToday ? 1.6 : 1.4,
+                border: Border.all(
+                  color:
+                      isToday
+                          ? tokens.brand.withValues(alpha: 0.75)
+                          : isOddNight
+                          ? tokens.gold.withValues(alpha: 0.9)
+                          : Colors.transparent,
+                  width: isToday ? 1.6 : 1.4,
+                ),
               ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  localizeDigits(context, '$day'),
-                  style: AppTextStyles.display(
-                    context,
-                    fontSize: 16.5,
-                    height: 1.15,
-                    fontWeight:
-                        isToday || isSelected
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                    color: numberColour,
-                  ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      localizeDigits(context, '$day'),
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 16.5,
+                        height: 1.15,
+                        fontWeight:
+                            isToday || isSelected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                        color: numberColour,
+                      ),
+                    ),
+                    Text(
+                      localizeDigits(context, '$gregorianDay'),
+                      style: AppTextStyles.caption(
+                        context,
+                        fontSize: 10.5,
+                        height: 1.2,
+                        color: tokens.inkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    SizedBox(
+                      height: 5,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (hasEvent)
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: tokens.gold,
+                              ),
+                            ),
+                          if (hasEvent && isFasting) const SizedBox(width: 3),
+                          if (isFasting)
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: tokens.brand.withValues(alpha: 0.7),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  localizeDigits(context, '$gregorianDay'),
-                  style: AppTextStyles.caption(
-                    context,
-                    fontSize: 10.5,
-                    height: 1.2,
-                    color: tokens.inkMuted,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                SizedBox(
-                  height: 5,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (hasEvent)
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: tokens.gold,
-                          ),
-                        ),
-                      if (hasEvent && isFasting) const SizedBox(width: 3),
-                      if (isFasting)
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: tokens.brand.withValues(alpha: 0.7),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

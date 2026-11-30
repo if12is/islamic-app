@@ -57,7 +57,7 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
   /// cannot drive thirty-one scroll views, and syncing thirty-one of them is a
   /// jitter machine. Scrolling the table as a single object is both simpler
   /// and steadier.
-  static const double _dayWidth = 76;
+  static const double _dayWidth = 66;
   static const double _timeWidth = 47;
 
   final ScrollController _scroll = ScrollController();
@@ -178,9 +178,9 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
+        AppSpacing.md,
         0,
-        AppSpacing.page,
+        AppSpacing.md,
         AppSpacing.navClearance,
       ),
       child: LayoutBuilder(
@@ -675,9 +675,9 @@ class _MonthBar extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
+        AppSpacing.md,
         AppSpacing.sm,
-        AppSpacing.page,
+        AppSpacing.md,
         AppSpacing.md,
       ),
       child: AppCard(
@@ -704,14 +704,14 @@ class _MonthBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      label,
+                      localizeDigits(context, label),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.display(context, fontSize: 18),
                     ),
                     if (hijriLabel.isNotEmpty)
                       Text(
-                        hijriLabel,
+                        localizeDigits(context, hijriLabel),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.caption(

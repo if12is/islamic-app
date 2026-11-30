@@ -38,39 +38,44 @@ class MosqueRadar extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
-      child: AspectRatio(
-        aspectRatio: 1.08,
-        child: TweenAnimationBuilder<double>(
-          key: ValueKey('${mosques.length}-$radiusMetres'),
-          tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 900),
-          curve: Curves.easeOutCubic,
-          builder:
-              (context, t, _) => CustomPaint(
-                painter: _RadarPainter(
-                  t: t,
-                  mosques: mosques,
-                  nearest: nearest,
-                  radiusMetres: radiusMetres,
-                  ring: tokens.line,
-                  wash: tokens.brand,
-                  dot: tokens.brand,
-                  musalla: tokens.inkMuted,
-                  accent: tokens.gold,
-                  you: tokens.ink,
-                  label: tokens.inkMuted,
-                  north: tokens.danger,
-                  fontFamily: AppTextStyles.bodyFamily,
-                  ringLabels: [
-                    for (var i = 1; i <= 3; i++)
-                      localizeDigits(
-                        context,
-                        _distance(context, radiusMetres * i / 3),
-                      ),
-                  ],
-                  northLabel: context.tr('prayer_radar_north'),
-                ),
-              ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320, maxHeight: 320),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey('${mosques.length}-$radiusMetres'),
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder:
+                  (context, t, _) => CustomPaint(
+                    painter: _RadarPainter(
+                      t: t,
+                      mosques: mosques,
+                      nearest: nearest,
+                      radiusMetres: radiusMetres,
+                      ring: tokens.line,
+                      wash: tokens.brand,
+                      dot: tokens.brand,
+                      musalla: tokens.inkMuted,
+                      accent: tokens.gold,
+                      you: tokens.ink,
+                      label: tokens.inkMuted,
+                      north: tokens.danger,
+                      fontFamily: AppTextStyles.bodyFamily,
+                      ringLabels: [
+                        for (var i = 1; i <= 3; i++)
+                          localizeDigits(
+                            context,
+                            _distance(context, radiusMetres * i / 3),
+                          ),
+                      ],
+                      northLabel: context.tr('prayer_radar_north'),
+                    ),
+                  ),
+            ),
+          ),
         ),
       ),
     );
