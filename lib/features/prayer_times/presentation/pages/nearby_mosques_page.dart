@@ -343,6 +343,7 @@ class _MosqueRow extends StatelessWidget {
                   localizeDigits(
                     context,
                     [
+                      if (mosque.isMusalla) context.tr('musalla'),
                       _distance(context, mosque.distanceMetres),
                       context.tr(_octantKey(mosque.bearing)),
                       if (mosque.street.isNotEmpty) mosque.street,
@@ -359,10 +360,6 @@ class _MosqueRow extends StatelessWidget {
               ],
             ),
           ),
-          if (mosque.isMusalla) ...[
-            const SizedBox(width: AppSpacing.sm),
-            HintPill(text: context.tr('musalla'), tone: HintTone.neutral),
-          ],
           const SizedBox(width: AppSpacing.xs),
           AppIconButton(
             icon: Icons.directions_rounded,

@@ -202,13 +202,17 @@ class _PrayerRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 5),
-                        Text(
-                          status,
-                          style: AppTextStyles.caption(
-                            context,
-                            fontSize: 12,
-                            height: 1.3,
-                            color: current ? tokens.brand : tokens.goldInk,
+                        Flexible(
+                          child: Text(
+                            status,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption(
+                              context,
+                              fontSize: 12,
+                              height: 1.3,
+                              color: current ? tokens.brand : tokens.goldInk,
+                            ),
                           ),
                         ),
                       ],

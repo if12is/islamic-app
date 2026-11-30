@@ -82,23 +82,15 @@ class PrayerSettingsPage extends ConsumerWidget {
                   header: context.tr('asr_madhab'),
                   footer: context.tr('asr_madhab_desc'),
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: PillSelector<bool>(
-                        value: settings.hanafiAsr,
-                        scrollable: false,
-                        onChanged: notifier.setHanafiAsr,
-                        options: [
-                          PillOption(
-                            value: false,
-                            label: context.tr('madhab_shafi'),
-                          ),
-                          PillOption(
-                            value: true,
-                            label: context.tr('madhab_hanafi'),
-                          ),
-                        ],
-                      ),
+                    _ChoiceTile(
+                      title: context.tr('madhab_shafi'),
+                      selected: !settings.hanafiAsr,
+                      onTap: () => notifier.setHanafiAsr(false),
+                    ),
+                    _ChoiceTile(
+                      title: context.tr('madhab_hanafi'),
+                      selected: settings.hanafiAsr,
+                      onTap: () => notifier.setHanafiAsr(true),
                     ),
                   ],
                 ),

@@ -84,6 +84,21 @@ class _QiblaCompassState extends State<QiblaCompass>
   @override
   void initState() {
     super.initState();
+    _listen();
+  }
+
+  @override
+  void didUpdateWidget(QiblaCompass oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.headingStream != widget.headingStream) {
+      _subscription?.cancel();
+      _subscription = null;
+      _hasSensor = true;
+      _listen();
+    }
+  }
+
+  void _listen() {
     final injected = widget.headingStream;
     if (injected != null) {
       _subscription = injected.listen((heading) => _onHeading(heading, null));
