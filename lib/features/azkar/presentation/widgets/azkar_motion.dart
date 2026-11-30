@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
@@ -10,7 +11,13 @@ import '../../../../core/utils/test_environment.dart';
 /// setting, and under `flutter test`, where a running animation would stop
 /// `pumpAndSettle` from ever settling.
 bool azkarMotionOf(BuildContext context) =>
-    !MediaQuery.disableAnimationsOf(context) && !isRunningFlutterTest;
+    debugAzkarMotion ??
+    (!MediaQuery.disableAnimationsOf(context) && !isRunningFlutterTest);
+
+/// Lets a test switch the decorative motion on, to drive the springs and the
+/// burst frame by frame. Always `null` in the app.
+@visibleForTesting
+bool? debugAzkarMotion;
 
 /// A section that rises into place, one after another.
 ///
