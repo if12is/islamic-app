@@ -6,15 +6,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
-import '../../data/services/quran_local_service.dart';
 import '../../data/services/audio_download_service.dart';
-import '../../data/services/tilawa_engine.dart';
+import '../../data/services/quran_local_service.dart';
+import '../../data/services/tilawa_backend.dart';
 import '../../data/services/tilawa_store.dart';
+import '../../domain/entities/lag_watch.dart';
 import '../../domain/entities/passage_progress.dart';
+import '../../domain/entities/recitation_summary.dart';
 import '../../domain/entities/tilawa_event.dart';
+import '../widgets/tilawa_cards.dart';
+import '../widgets/tilawa_identify_view.dart';
+import '../widgets/tilawa_mic_button.dart';
+import '../widgets/tilawa_passage_view.dart';
+import '../widgets/tilawa_summary_card.dart';
 import 'surah_reader_page.dart';
 
 enum _Phase {
@@ -32,8 +41,9 @@ enum _Phase {
 /// Listening is done by [TilawaEngine]: entirely on the phone, no audio leaves
 /// it. Two ways in:
 ///
-///  * a known passage — each word lights up as it is recited and slips
-///    (a wrong, missed or extra word, a skipped verse) are marked live;
+///  * a known passage — the words are hidden (Tarteel-style, switchable) and
+///    each one appears as it is recited; slips (a wrong, missed or extra word,
+///    a skipped verse) are marked live;
 ///  * free recitation (the search field's door) — recite anything and the page
 ///    names the verse you are at.
 class RecitationPage extends ConsumerStatefulWidget {
@@ -42,10 +52,11 @@ class RecitationPage extends ConsumerStatefulWidget {
     required this.surahNumber,
     required this.fromAyah,
     required this.toAyah,
+    this.backend,
   }) : startInIdentifyMode = false;
 
   /// Open straight into "which verse is this?", with no passage in mind.
-  const RecitationPage.identify({super.key})
+  const RecitationPage.identify({super.key, this.backend})
     : surahNumber = 1,
       fromAyah = 1,
       toAyah = 1,
@@ -56,12 +67,27 @@ class RecitationPage extends ConsumerStatefulWidget {
   final int toAyah;
   final bool startInIdentifyMode;
 
+  /// A stand-in for the device's engine and model store. Only tests and design
+  /// previews pass it.
+  final TilawaBackend? backend;
+
   @override
   ConsumerState<RecitationPage> createState() => _RecitationPageState();
 }
 
+/// The live meter's inputs, kept apart from the page state so the ten-a-second
+/// level events repaint the mic and the status card only.
+class _Live {
+  const _Live(this.db, this.lagMs);
+
+  final double db;
+  final int? lagMs;
+}
+
 class _RecitationPageState extends ConsumerState<RecitationPage> {
-  TilawaEngine? _engine;
+  late final TilawaBackend _backend =
+      widget.backend ?? const DeviceTilawaBackend();
+  TilawaListener? _engine;
   StreamSubscription<TilawaEvent>? _sub;
 
   _Phase _phase = _Phase.checking;
@@ -73,40 +99,61 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
   /// The engine's own words for what went wrong, shown small under the
   /// message so a failure on a phone can be reported precisely.
   String? _errorDetail;
-  double _levelDb = -90;
+
+  final ValueNotifier<_Live> _live = ValueNotifier(const _Live(-90, null));
+
+  /// The model the listener is running on, once loaded.
+  TilawaTier? _tier;
+  final LagWatch _lag = LagWatch();
+  bool _lagHintDismissed = false;
 
   bool _identify = false;
   late PassageProgress _progress;
 
+  /// Tarteel-style: words stay hidden until they are recited.
+  bool _concealed = true;
+  bool _firstLetterHint = false;
+
   /// Free recitation: the verses heard, newest last.
   final List<(int, int)> _trail = [];
   List<TilawaMistake>? _finalMistakes;
+  RecitationSummary? _summary;
+
+  final ScrollController _scroll = ScrollController();
+  final Map<int, GlobalKey> _verseKeys = {};
+  int _scrolledToAyah = -1;
 
   @override
   void initState() {
     super.initState();
     _identify = widget.startInIdentifyMode;
     _progress = _buildProgress();
-    if (!TilawaEngine.isSupported) {
+    if (!_backend.isSupported) {
       _phase = _Phase.failed;
       _errorKey = 'recite_unavailable';
       return;
     }
-    final engine = TilawaEngine();
-    _engine = engine;
-    _sub = engine.events.listen(_onEvent);
+    _attach(_backend.createListener());
     unawaited(_prepare());
+  }
+
+  void _attach(TilawaListener listener) {
+    _engine = listener;
+    _sub = listener.events.listen(_onEvent);
   }
 
   /// Load the listener if everything is already on the phone; otherwise ask
   /// before downloading it.
   Future<void> _prepare() async {
-    final tier = await TilawaStore.installedTier();
+    final tier = await _backend.installedTier();
     if (!mounted) {
       return;
     }
     if (tier != null) {
-      setState(() => _phase = _Phase.loading);
+      setState(() {
+        _phase = _Phase.loading;
+        _tier = tier;
+      });
       await _engine?.load(tier);
     } else {
       setState(() => _phase = _Phase.needsDownload);
@@ -120,7 +167,8 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
       _downloadFraction = 0;
       _errorKey = null;
     });
-    _download = TilawaStore.download(tier).listen((progress) {
+    unawaited(_download?.cancel());
+    _download = _backend.download(tier).listen((progress) {
       if (!mounted) {
         return;
       }
@@ -143,11 +191,13 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
   @override
   void dispose() {
     if (_phase == _Phase.downloading) {
-      TilawaStore.cancel();
+      _backend.cancelDownload();
     }
     unawaited(_download?.cancel());
     unawaited(_sub?.cancel());
     unawaited(_engine?.dispose());
+    _live.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -165,38 +215,80 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
     if (!mounted) {
       return;
     }
-    setState(() {
-      switch (event) {
-        case TilawaProgress():
-          _loadFraction = event.fraction;
-        case TilawaReady():
-          _phase = _Phase.ready;
-        case TilawaListening():
-          _phase = _Phase.listening;
-        case TilawaLevel():
-          _levelDb = event.db;
-        case TilawaPosition():
-          if (_identify) {
-            final at = event.observed;
-            if (at != null &&
-                (_trail.isEmpty || _trail.last != (at.surah, at.ayah))) {
-              _trail.add((at.surah, at.ayah));
-            }
-          } else {
-            _progress.apply(event);
+    switch (event) {
+      case TilawaLevel():
+        final raised = _lag.update(event.lagMs, DateTime.now());
+        _live.value = _Live(event.db, _lag.smoothedMs);
+        if (raised) {
+          setState(() {});
+        }
+        return;
+      case TilawaProgress():
+        setState(() => _loadFraction = event.fraction);
+      case TilawaReady():
+        setState(() => _phase = _Phase.ready);
+      case TilawaListening():
+        setState(() => _phase = _Phase.listening);
+      case TilawaPosition():
+        if (_identify) {
+          final at = event.observed;
+          if (at != null &&
+              (_trail.isEmpty || _trail.last != (at.surah, at.ayah))) {
+            setState(() => _trail.add((at.surah, at.ayah)));
           }
-        case TilawaChecker():
-          if (!_identify) {
-            _progress.apply(event);
-          }
-        case TilawaDone():
+        } else if (_progress.apply(event)) {
+          setState(() {});
+          _followReciter();
+        }
+      case TilawaChecker():
+        if (!_identify && _progress.apply(event)) {
+          setState(() {});
+        }
+      case TilawaDone():
+        setState(() {
           _phase = _Phase.ready;
           _finalMistakes = event.mistakes;
-        case TilawaFailure():
-          _fail(event);
-        case TilawaBooted():
-          break;
+          if (!_identify) {
+            _summary = RecitationSummary.of(
+              _progress,
+              mistakes: event.mistakes,
+            );
+          }
+        });
+      case TilawaFailure():
+        setState(() => _fail(event));
+      case TilawaBooted():
+        break;
+    }
+  }
+
+  /// Keep the verse the reciter is at on screen.
+  void _followReciter() {
+    final furthest = _progress.furthestHeard;
+    if (furthest < 0 || _phase != _Phase.listening) {
+      return;
+    }
+    final ayah = _progress.keyAt(furthest).ayah;
+    if (ayah == _scrolledToAyah) {
+      return;
+    }
+    _scrolledToAyah = ayah;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _verseKeys[ayah]?.currentContext;
+      if (!mounted || target == null) {
+        return;
       }
+      unawaited(
+        Scrollable.ensureVisible(
+          target,
+          alignment: 0.28,
+          duration:
+              MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppMotion.slow,
+          curve: AppMotion.enter,
+        ),
+      );
     });
   }
 
@@ -218,8 +310,12 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
     _progress = _buildProgress();
     _trail.clear();
     _finalMistakes = null;
+    _summary = null;
     _errorKey = null;
     _errorDetail = null;
+    _scrolledToAyah = -1;
+    _lag.reset();
+    _lagHintDismissed = false;
   }
 
   Future<void> _retryLoad() async {
@@ -244,6 +340,18 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
       return;
     }
     setState(_reset);
+    if (_scroll.hasClients) {
+      unawaited(
+        _scroll.animateTo(
+          0,
+          duration:
+              MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppMotion.slow,
+          curve: AppMotion.enter,
+        ),
+      );
+    }
     final granted = await engine.start(
       surah: _identify ? null : widget.surahNumber,
       fromAyah: widget.fromAyah,
@@ -254,11 +362,54 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
     }
   }
 
+  /// The reciter chose the lighter model after the lag hint. Never automatic.
+  Future<void> _switchToLite() async {
+    await _backend.preferTier(TilawaTier.lite);
+    if (_phase == _Phase.listening) {
+      await _engine?.stop();
+    }
+    final installed = await _backend.isInstalled(TilawaTier.lite);
+    if (!mounted) {
+      return;
+    }
+    if (!installed) {
+      _startDownload(TilawaTier.lite);
+      return;
+    }
+    // A fresh listener: simplest way to be sure the heavy model is gone.
+    await _sub?.cancel();
+    await _engine?.dispose();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _phase = _Phase.loading;
+      _loadFraction = 0;
+      _tier = TilawaTier.lite;
+      _lag.reset();
+      _lagHintDismissed = false;
+    });
+    final listener = _backend.createListener();
+    _attach(listener);
+    await listener.load(TilawaTier.lite);
+  }
+
+  void _openReader(int surah, int ayah) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder:
+              (_) => SurahReaderPage(surahNumber: surah, initialVerse: ayah),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final surah = QuranLocalService.surahInfo(widget.surahNumber);
     final listening = _phase == _Phase.listening;
+    final active = _phase == _Phase.ready || listening;
 
     return AppScaffold(
       showBack: true,
@@ -268,17 +419,19 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton:
-          _phase == _Phase.ready || listening
-              ? FloatingActionButton.extended(
-                onPressed: _toggle,
-                backgroundColor:
-                    listening ? colorScheme.error : colorScheme.primary,
-                icon: Icon(listening ? Icons.stop : Icons.mic),
-                label: Text(
-                  listening
-                      ? context.tr('recite_stop')
-                      : context.tr('recite_start'),
-                ),
+          active
+              ? ValueListenableBuilder<_Live>(
+                valueListenable: _live,
+                builder:
+                    (context, live, _) => TilawaMicButton(
+                      listening: listening,
+                      levelDb: live.db,
+                      label:
+                          listening
+                              ? context.tr('recite_stop')
+                              : context.tr('recite_start'),
+                      onPressed: _toggle,
+                    ),
               )
               : null,
       body: Stack(
@@ -292,431 +445,210 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
               height: 1,
               child: IgnorePointer(child: _engine!.view),
             ),
-          ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-            children: [
-              if (!widget.startInIdentifyMode)
-                Text(
-                  '${context.tr('surah_word')} ${surah.nameAr} · '
-                  '${widget.fromAyah}-${widget.toAyah}',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.display(context, fontSize: 17),
-                ),
-              const SizedBox(height: 6),
-              Text(
-                context.tr('recite_experimental'),
-                textAlign: TextAlign.center,
-                style: AppTextStyles.caption(context),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                context.tr('recite_privacy'),
-                textAlign: TextAlign.center,
-                style: AppTextStyles.caption(context),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (!widget.startInIdentifyMode)
-                Center(
-                  child: PillSelector<bool>(
-                    compact: true,
-                    scrollable: false,
-                    value: _identify,
-                    onChanged:
-                        (value) => setState(() {
-                          if (_phase == _Phase.listening) {
-                            return;
-                          }
-                          _identify = value;
-                          _reset();
-                        }),
-                    options: [
-                      PillOption(
-                        value: false,
-                        label: context.tr('recite_mode_check'),
-                      ),
-                      PillOption(
-                        value: true,
-                        label: context.tr('recite_mode_identify'),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 16),
-              if (_phase == _Phase.needsDownload ||
-                  _phase == _Phase.downloading)
-                _downloadCard(context),
-              if (_phase == _Phase.loading) _loading(context),
-              if (_errorKey != null) _error(context, colorScheme),
-              if (_phase == _Phase.ready || _phase == _Phase.listening) ...[
-                if (listening) _listeningBar(context),
-                if (_identify)
-                  _identifyResults(context)
-                else ...[
-                  _scoreBar(context, colorScheme),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: colorScheme.outlineVariant),
-                    ),
-                    child: _colouredText(context, colorScheme),
-                  ),
-                  const SizedBox(height: 16),
-                  _legend(context, colorScheme),
-                  if (_finalMistakes != null) _mistakeList(context),
-                ],
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _loading(BuildContext context) {
-    return AppCard(
-      child: Column(
-        children: [
-          Text(
-            context.tr('recite_loading'),
-            style: AppTextStyles.display(context, fontSize: 15),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          LinearProgressIndicator(
-            value: _loadFraction > 0 ? _loadFraction : null,
-            minHeight: 6,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The one-time download of everything the listener needs.
-  Widget _downloadCard(BuildContext context) {
-    String size(TilawaTier tier) =>
-        AudioDownloadService.formatBytes(TilawaStore.totalBytesFor(tier));
-    final downloading = _phase == _Phase.downloading;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              context.tr('recite_download_title'),
-              style: AppTextStyles.display(context, fontSize: 15),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              context.tr('recite_download_desc'),
-              style: AppTextStyles.caption(context),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            if (downloading) ...[
-              LinearProgressIndicator(
-                value: _downloadFraction > 0 ? _downloadFraction : null,
-                minHeight: 6,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${(_downloadFraction * 100).round()}%',
-                      style: AppTextStyles.caption(context),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: TilawaStore.cancel,
-                    child: Text(context.tr('recite_download_cancel')),
-                  ),
-                ],
-              ),
-            ] else ...[
-              FilledButton.icon(
-                onPressed: () => _startDownload(TilawaTier.full),
-                icon: const Icon(Icons.download_rounded),
-                label: Text(
-                  context
-                      .tr('recite_download_full')
-                      .replaceAll('{size}', size(TilawaTier.full)),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: () => _startDownload(TilawaTier.lite),
-                icon: const Icon(Icons.download_rounded),
-                label: Text(
-                  context
-                      .tr('recite_download_lite')
-                      .replaceAll('{size}', size(TilawaTier.lite)),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _listeningBar(BuildContext context) {
-    final tokens = context.tokens;
-    // -60 dBFS is near silence, -10 is loud speech.
-    final level = ((_levelDb + 60) / 50).clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Row(
-        children: [
-          Icon(Icons.graphic_eq, size: 18, color: tokens.brand),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            context.tr('recite_listening'),
-            style: AppTextStyles.caption(context, color: tokens.brand),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(value: level, minHeight: 4),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Which verse the reciter is at, and the ones before it.
-  Widget _identifyResults(BuildContext context) {
-    final tokens = context.tokens;
-
-    if (_trail.isEmpty) {
-      return AppCard(
-        child: Column(
-          children: [
-            Icon(
-              _phase == _Phase.listening ? Icons.graphic_eq : Icons.search,
-              size: 28,
-              color: tokens.inkFaint,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              _phase == _Phase.listening
-                  ? context.tr('recite_finding')
-                  : context.tr('recite_identify_hint'),
-              textAlign: TextAlign.center,
-              style: AppTextStyles.caption(context),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final newestFirst = _trail.reversed.take(6).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < newestFirst.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: _verseCard(
-              context,
-              surahNumber: newestFirst[i].$1,
-              ayah: newestFirst[i].$2,
-              current: i == 0,
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _verseCard(
-    BuildContext context, {
-    required int surahNumber,
-    required int ayah,
-    required bool current,
-  }) {
-    final tokens = context.tokens;
-    final verse = QuranLocalService.verse(surahNumber, ayah);
-    return AppCard(
-      // Tapping opens the reader exactly there.
-      onTap:
-          () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder:
-                  (_) => SurahReaderPage(
-                    surahNumber: surahNumber,
-                    initialVerse: ayah,
-                  ),
-            ),
-          ),
-      child: Opacity(
-        opacity: current ? 1 : 0.6,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${QuranLocalService.surahInfo(surahNumber).nameAr}'
-                    ' · $ayah',
-                    style: AppTextStyles.display(context, fontSize: 15),
-                  ),
-                ),
-                if (current)
-                  Text(
-                    context.tr('recite_position'),
-                    style: AppTextStyles.caption(
-                      context,
-                      fontSize: 11,
-                      color: tokens.brand,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              verse.text,
-              textAlign: TextAlign.center,
-              textDirection: TextDirection.rtl,
-              style: AppTextStyles.quran(context, fontSize: 20),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _error(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.mic_off, color: colorScheme.onErrorContainer, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr(_errorKey!),
-                  style: AppTextStyles.caption(
-                    context,
-                    color: colorScheme.onErrorContainer,
-                  ),
-                ),
-                if (_errorDetail != null)
-                  SelectableText(
-                    _errorDetail!,
-                    textDirection: TextDirection.ltr,
-                    style: AppTextStyles.caption(
-                      context,
-                      fontSize: 10,
-                      color: colorScheme.onErrorContainer.withValues(
-                        alpha: 0.7,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (_phase == _Phase.failed && _engine != null)
-            TextButton(
-              onPressed: _retryLoad,
-              child: Text(context.tr('recite_retry')),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _scoreBar(BuildContext context, ColorScheme colorScheme) {
-    final total = _progress.length;
-    final reached = _progress.heardCount;
-    final value = total == 0 ? 0.0 : reached / total;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${context.tr('recite_progress')}: $reached/$total',
-          style: AppTextStyles.caption(context),
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: value,
-            minHeight: 8,
-            backgroundColor: colorScheme.surfaceContainerHighest,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _colouredText(BuildContext context, ColorScheme colorScheme) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      textDirection: TextDirection.rtl,
-      spacing: 8,
-      runSpacing: 10,
-      children: [
-        for (var i = 0; i < _progress.length; i++)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: _colourFor(_progress.statusAt(i), colorScheme),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              _progress.textAt(i),
-              textDirection: TextDirection.rtl,
-              style: AppTextStyles.quran(
+          Builder(
+            builder: (context) {
+              final padding = AppScaffold.scrollPaddingOf(
                 context,
-                fontSize: 22,
-                color: switch (_progress.statusAt(i)) {
-                  WordStatus.pending ||
-                  WordStatus.tentative => colorScheme.onSurfaceVariant,
-                  _ => colorScheme.onSurface,
-                },
-              ),
-            ),
+              ).copyWith(bottom: 190);
+              return ListView(
+                controller: _scroll,
+                padding: padding,
+                children: [
+                  if (!widget.startInIdentifyMode) ...[
+                    Text(
+                      '${context.tr('surah_word')} ${surah.nameAr} · '
+                      '${localizeDigits(context, '${widget.fromAyah}-${widget.toAyah}')}',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.display(context, fontSize: 19),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  Text(
+                    '${context.tr('recite_experimental')}\n'
+                    '${context.tr('recite_privacy')}',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.caption(context, fontSize: 12),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  if (!widget.startInIdentifyMode)
+                    Center(
+                      child: PillSelector<bool>(
+                        compact: true,
+                        scrollable: false,
+                        value: _identify,
+                        onChanged:
+                            (value) => setState(() {
+                              if (_phase == _Phase.listening) {
+                                return;
+                              }
+                              _identify = value;
+                              _reset();
+                            }),
+                        options: [
+                          PillOption(
+                            value: false,
+                            label: context.tr('recite_mode_check'),
+                          ),
+                          PillOption(
+                            value: true,
+                            label: context.tr('recite_mode_identify'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  ..._body(context, listening),
+                ],
+              );
+            },
           ),
-      ],
+        ],
+      ),
     );
   }
 
-  Color _colourFor(WordStatus status, ColorScheme colorScheme) =>
-      switch (status) {
-        WordStatus.pending => Colors.transparent,
-        // Heard, but the engine has not moved on enough to be sure.
-        WordStatus.tentative => colorScheme.primary.withValues(alpha: 0.08),
-        WordStatus.recited => colorScheme.primary.withValues(alpha: 0.22),
-        WordStatus.unverified => colorScheme.secondary.withValues(alpha: 0.22),
-        WordStatus.wrong => colorScheme.error.withValues(alpha: 0.24),
-      };
+  List<Widget> _body(BuildContext context, bool listening) {
+    String size(TilawaTier tier) =>
+        AudioDownloadService.formatBytes(_backend.totalBytesFor(tier));
 
-  Widget _legend(BuildContext context, ColorScheme colorScheme) {
-    Widget item(Color color, String labelKey) => Row(
+    Widget gap(Widget child) => Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: TilawaEntrance(child: child),
+    );
+
+    return [
+      if (_phase == _Phase.needsDownload || _phase == _Phase.downloading)
+        gap(
+          TilawaDownloadCard(
+            downloading: _phase == _Phase.downloading,
+            fraction: _downloadFraction,
+            fullSize: size(TilawaTier.full),
+            liteSize: size(TilawaTier.lite),
+            onFull: () => _startDownload(TilawaTier.full),
+            onLite: () => _startDownload(TilawaTier.lite),
+            onCancel: _backend.cancelDownload,
+          ),
+        ),
+      if (_phase == _Phase.loading)
+        gap(TilawaLoadingCard(fraction: _loadFraction)),
+      if (_errorKey != null)
+        gap(
+          TilawaErrorCard(
+            messageKey: _errorKey!,
+            detail: _errorDetail,
+            onRetry:
+                _phase == _Phase.failed && _engine != null ? _retryLoad : null,
+          ),
+        ),
+      if (_phase == _Phase.ready || listening) ...[
+        if (_identify) ...[
+          if (listening) gap(_statusCard(listening, showProgress: false)),
+          if (_showLiteHint) gap(_liteHint()),
+          TilawaIdentifyView(
+            trail: _trail,
+            listening: listening,
+            onOpen: _openReader,
+          ),
+        ] else ...[
+          gap(
+            AppSettingsSection(
+              children: [
+                AppSwitchTile(
+                  icon: Icons.visibility_off_rounded,
+                  title: context.tr('recite_x_hidden_title'),
+                  subtitle: context.tr('recite_x_hidden_sub'),
+                  value: _concealed,
+                  onChanged: (v) => setState(() => _concealed = v),
+                ),
+                if (_concealed)
+                  AppSwitchTile(
+                    icon: Icons.abc_rounded,
+                    title: context.tr('recite_x_letter_hint'),
+                    value: _firstLetterHint,
+                    onChanged: (v) => setState(() => _firstLetterHint = v),
+                  ),
+              ],
+            ),
+          ),
+          gap(_statusCard(listening)),
+          if (_showLiteHint) gap(_liteHint()),
+          AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.lg,
+            ),
+            child: TilawaPassageView(
+              progress: _progress,
+              concealed: _concealed,
+              hint: _firstLetterHint,
+              verseKeys: _verseKeys,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          _legend(context),
+          if (_summary != null && !listening)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.lg),
+              child: TilawaEntrance(
+                child: TilawaSummaryCard(
+                  summary: _summary!,
+                  mistakes: _finalMistakes ?? const [],
+                  concealed: _concealed,
+                  onAgain: _toggle,
+                  onToggleText: () => setState(() => _concealed = !_concealed),
+                ),
+              ),
+            ),
+        ],
+      ],
+    ];
+  }
+
+  bool get _showLiteHint =>
+      _lag.raised && !_lagHintDismissed && _tier != TilawaTier.lite;
+
+  Widget _liteHint() => TilawaLiteHint(
+    onSwitch: () => unawaited(_switchToLite()),
+    onDismiss: () => setState(() => _lagHintDismissed = true),
+  );
+
+  Widget _statusCard(bool listening, {bool showProgress = true}) {
+    return ValueListenableBuilder<_Live>(
+      valueListenable: _live,
+      builder:
+          (context, live, _) => TilawaStatusCard(
+            listening: listening,
+            reached: _progress.heardCount,
+            total: _progress.length,
+            lagMs: listening && _lag.hasReading ? live.lagMs : null,
+            lagHigh: _lag.over,
+            showProgress: showProgress && !_identify,
+          ),
+    );
+  }
+
+  Widget _legend(BuildContext context) {
+    final tokens = context.tokens;
+    Widget item(Color color, String labelKey, {bool dashed = false}) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 14,
-          height: 14,
+          width: 16,
+          height: 10,
           decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(4),
+            color: color.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            border: Border.all(
+              color: color.withValues(alpha: dashed ? 0.95 : 0.6),
+              width: dashed ? 1.4 : 0.8,
+            ),
           ),
         ),
         const SizedBox(width: 6),
-        Text(context.tr(labelKey), style: AppTextStyles.caption(context)),
+        Text(
+          context.tr(labelKey),
+          style: AppTextStyles.caption(context, fontSize: 12),
+        ),
       ],
     );
 
@@ -725,47 +657,10 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
       runSpacing: 8,
       alignment: WrapAlignment.center,
       children: [
-        item(colorScheme.primary.withValues(alpha: 0.4), 'recite_legend_ok'),
-        item(
-          colorScheme.secondary.withValues(alpha: 0.45),
-          'recite_legend_unverified',
-        ),
-        item(colorScheme.error.withValues(alpha: 0.45), 'recite_legend_wrong'),
+        item(tokens.brand, 'recite_legend_ok'),
+        item(tokens.gold, 'recite_legend_unverified', dashed: true),
+        item(tokens.danger, 'recite_legend_wrong'),
       ],
-    );
-  }
-
-  /// The slips the engine confirmed, once the session has ended.
-  Widget _mistakeList(BuildContext context) {
-    final mistakes = _finalMistakes!;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.lg),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              mistakes.isEmpty
-                  ? context.tr('recite_no_mistakes')
-                  : context.tr('recite_mistakes'),
-              style: AppTextStyles.display(context, fontSize: 15),
-            ),
-            for (final m in mistakes)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(
-                  '${context.tr(switch (m.kind) {
-                    MistakeKind.wrongWord => 'recite_err_wrong_word',
-                    MistakeKind.omittedWord => 'recite_err_omitted_word',
-                    MistakeKind.addedWord => 'recite_err_added_word',
-                    MistakeKind.skippedPassage => 'recite_err_skipped_passage',
-                  })} · ${m.location.ayah}:${m.location.word}',
-                  style: AppTextStyles.caption(context),
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

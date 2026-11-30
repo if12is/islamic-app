@@ -98,6 +98,22 @@ class PassageProgress {
 
   int get wrongCount => _status.where((s) => s == WordStatus.wrong).length;
 
+  /// How many words stand at [status] right now (read-only: this applies the
+  /// same rules as [statusAt], it does not change them).
+  int countOf(WordStatus status) {
+    var n = 0;
+    for (var i = 0; i < length; i++) {
+      if (statusAt(i) == status) {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  /// Index of the furthest word the engine has heard (recited or tentative),
+  /// or -1 before anything is heard. The reader's "you are here".
+  int get furthestHeard => _furthest;
+
   /// The word's index, with its ayah and word clamped into the passage; null
   /// when it is in another surah altogether.
   int? _indexOf(WordPosition at) {
