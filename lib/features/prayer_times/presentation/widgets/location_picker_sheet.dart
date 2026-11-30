@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../shared/providers/app_providers.dart';
 
 /// Choose where the app thinks you are: follow the device, or pin a city.
@@ -16,10 +20,9 @@ class LocationPickerSheet extends ConsumerStatefulWidget {
   const LocationPickerSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return AppSheet.show<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      title: context.tr('location_settings'),
       builder: (_) => const LocationPickerSheet(),
     );
   }
@@ -85,101 +88,84 @@ class _LocationPickerSheetState extends ConsumerState<LocationPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final isManual = ref.watch(locationIsManualProvider);
     final label = ref.watch(locationLabelProvider).value ?? '';
 
     return Directionality(
       textDirection: context.appTextDirection,
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr('location_settings'),
-              style: AppTextStyles.display(context, fontSize: 19),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.tr('location_settings_desc'),
-              style: AppTextStyles.caption(context),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                Icons.my_location,
-                color: Theme.of(context).colorScheme.primary,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            context.tr('location_settings_desc'),
+            style: AppTextStyles.caption(context, color: tokens.inkMuted),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppSettingsSection(
+            children: [
+              AppListTile(
+                icon: Icons.my_location_rounded,
+                title: context.tr('location_automatic'),
+                subtitle:
+                    isManual
+                        ? context.tr('location_automatic_desc')
+                        : (label.isEmpty ? context.tr('location') : label),
+                trailing:
+                    isManual
+                        ? null
+                        : Icon(Icons.check_circle_rounded, color: tokens.brand),
+                onTap: _useAutomatic,
               ),
-              title: Text(context.tr('location_automatic')),
-              subtitle: Text(
-                isManual
-                    ? context.tr('location_automatic_desc')
-                    : (label.isEmpty ? context.tr('location') : label),
+            ],
+          ),
+          AppTextField(
+            controller: _controller,
+            onChanged: _onQueryChanged,
+            textInputAction: TextInputAction.search,
+            prefixIcon: Icons.search_rounded,
+            hintText: context.tr('location_search_hint'),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (_searching)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+              child: Center(child: AppProgress.circular()),
+            )
+          else if (_results.isEmpty && _controller.text.trim().length >= 2)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Text(
+                context.tr('location_no_results'),
+                textAlign: TextAlign.center,
+                style: AppTextStyles.caption(context, color: tokens.inkMuted),
               ),
-              trailing:
-                  isManual
-                      ? null
-                      : Icon(
-                        Icons.check_circle,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-              onTap: _useAutomatic,
-            ),
-            const Divider(height: 24),
-            TextField(
-              controller: _controller,
-              onChanged: _onQueryChanged,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                labelText: context.tr('location_search'),
-                hintText: context.tr('location_search_hint'),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (_searching)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 18),
-                child: Center(child: CircularProgressIndicator.adaptive()),
-              )
-            else if (_results.isEmpty && _controller.text.trim().length >= 2)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  context.tr('location_no_results'),
-                  style: AppTextStyles.caption(context),
-                ),
-              )
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 260),
-                child: ListView(
-                  shrinkWrap: true,
+            )
+          else if (_results.isNotEmpty)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: SingleChildScrollView(
+                child: AppSettingsSection(
                   children: [
                     for (final place in _results)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.place_outlined),
-                        title: Text(place.label),
-                        subtitle: Text(
-                          '${place.latitude.toStringAsFixed(3)}, '
-                          '${place.longitude.toStringAsFixed(3)}',
-                          style: AppTextStyles.caption(context),
+                      AppListTile(
+                        leading: const AppIconTile(
+                          Icons.place_outlined,
+                          role: AppIconRole.row,
+                          tone: AppIconTone.neutral,
                         ),
+                        title: place.label,
+                        subtitle:
+                            '${place.latitude.toStringAsFixed(3)}, '
+                            '${place.longitude.toStringAsFixed(3)}',
                         onTap: () => _pick(place),
                       ),
                   ],
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

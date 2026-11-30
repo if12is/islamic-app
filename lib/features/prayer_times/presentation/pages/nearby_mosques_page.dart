@@ -7,15 +7,20 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/utils/geo.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../domain/nearby_mosque.dart';
 import '../providers/nearby_mosques_provider.dart';
 import '../widgets/mosque_map_view.dart';
+import '../widgets/mosque_radar.dart';
 
 /// The mosques around you: a map, and a list sorted by distance.
 ///
@@ -27,6 +32,9 @@ import '../widgets/mosque_map_view.dart';
 /// been told about. Below both sits a button that hands the whole search to
 /// whichever maps app is already installed, which is the only part that works
 /// with no key at all.
+///
+/// Where there is no map (the web, or a build without a key) the plan of the
+/// same list takes its place, so the screen always has something to point at.
 class NearbyMosquesPage extends ConsumerStatefulWidget {
   const NearbyMosquesPage({super.key});
 
@@ -60,9 +68,9 @@ class _NearbyMosquesPageState extends ConsumerState<NearbyMosquesPage> {
       title: 'nearby_mosques',
       showBack: true,
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: context.tr('refresh'),
-          icon: Icon(Icons.refresh_rounded, color: tokens.ink, size: 20),
+          icon: Icons.refresh_rounded,
           onPressed:
               state.loading
                   ? null
@@ -71,101 +79,154 @@ class _NearbyMosquesPageState extends ConsumerState<NearbyMosquesPage> {
                       .load(refresh: true),
         ),
       ],
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          AppSpacing.sm,
-          AppSpacing.page,
-          AppSpacing.navClearance,
-        ),
-        children: [
-          PillSelector<int>(
-            value: state.radiusMetres,
-            onChanged:
-                (value) =>
-                    ref.read(nearbyMosquesProvider.notifier).setRadius(value),
-            options: [
-              for (final metres in MosqueSearch.radiusChoices)
-                PillOption(value: metres, label: _radiusLabel(context, metres)),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
+      body: Builder(
+        builder:
+            (context) => ListView(
+              padding: AppScaffold.scrollPaddingOf(context),
+              children: [
+                PillSelector<int>(
+                  value: state.radiusMetres,
+                  onChanged:
+                      (value) => ref
+                          .read(nearbyMosquesProvider.notifier)
+                          .setRadius(value),
+                  options: [
+                    for (final metres in MosqueSearch.radiusChoices)
+                      PillOption(
+                        value: metres,
+                        label: _radiusLabel(context, metres),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
 
-          // The map goes above the list, and is drawn whatever the search
-          // returned. It is the part that knows about the mosques Overpass
-          // has never been told exist.
-          if (MosqueMapView.isAvailable && coordinates != null) ...[
-            MosqueMapView(
-              latitude: coordinates.latitude,
-              longitude: coordinates.longitude,
-              radiusMetres: state.radiusMetres,
-              language: language,
+                // The map goes above the list, and is drawn whatever the
+                // search returned. It is the part that knows about the
+                // mosques Overpass has never been told exist.
+                if (MosqueMapView.isAvailable && coordinates != null) ...[
+                  MosqueMapView(
+                    latitude: coordinates.latitude,
+                    longitude: coordinates.longitude,
+                    radiusMetres: state.radiusMetres,
+                    language: language,
+                    overlay: _MapChip(
+                      text: _radiusLabel(context, state.radiusMetres),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                ] else if (!state.loading &&
+                    state.failure == null &&
+                    state.mosques.isNotEmpty) ...[
+                  MosqueRadar(
+                    mosques: state.mosques,
+                    radiusMetres: state.radiusMetres,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+
+                if (state.loading)
+                  const _Waiting()
+                else if (state.failure != null)
+                  _Problem(
+                    messageKey:
+                        MosqueLookupException(state.failure!).messageKey,
+                    onRetry:
+                        () => ref
+                            .read(nearbyMosquesProvider.notifier)
+                            .load(refresh: true),
+                  )
+                else if (state.searchedAndEmpty)
+                  _Empty(radiusMetres: state.radiusMetres)
+                else ...[
+                  _Summary(state: state),
+                  const SizedBox(height: AppSpacing.md),
+                  for (final mosque in state.mosques) ...[
+                    _MosqueRow(
+                      mosque: mosque,
+                      language: language,
+                      fromLatitude: coordinates?.latitude,
+                      fromLongitude: coordinates?.longitude,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                ],
+
+                // Offered whatever the search returned, not only when it
+                // returned nothing. A short list is the more misleading case:
+                // it looks like the whole answer, and in a thinly mapped city
+                // it is a fraction of one. This says so, and hands the search
+                // to the app that has the rest of it.
+                if (!state.loading) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _SearchElsewhere(
+                    latitude: coordinates?.latitude,
+                    longitude: coordinates?.longitude,
+                    sparse: state.mosques.length < 4,
+                  ),
+                ],
+
+                if (state.mosques.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    context.tr('mosques_attribution'),
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.inkFaint,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-
-          if (state.loading)
-            const _Waiting()
-          else if (state.failure != null)
-            _Problem(
-              messageKey: MosqueLookupException(state.failure!).messageKey,
-              onRetry:
-                  () => ref
-                      .read(nearbyMosquesProvider.notifier)
-                      .load(refresh: true),
-            )
-          else if (state.searchedAndEmpty)
-            _Empty(radiusMetres: state.radiusMetres)
-          else ...[
-            _Summary(state: state),
-            const SizedBox(height: AppSpacing.md),
-            for (final mosque in state.mosques) ...[
-              _MosqueRow(
-                mosque: mosque,
-                language: language,
-                fromLatitude: coordinates?.latitude,
-                fromLongitude: coordinates?.longitude,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-          ],
-
-          // Offered whatever the search returned, not only when it returned
-          // nothing. A short list is the more misleading case: it looks like
-          // the whole answer, and in a thinly mapped city it is a fraction of
-          // one. This says so, and hands the search to the app that has the
-          // rest of it.
-          if (!state.loading) ...[
-            const SizedBox(height: AppSpacing.md),
-            _SearchElsewhere(
-              latitude: coordinates?.latitude,
-              longitude: coordinates?.longitude,
-              sparse: state.mosques.length < 4,
-            ),
-          ],
-
-          if (state.mosques.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              context.tr('mosques_attribution'),
-              textAlign: TextAlign.center,
-              style: AppTextStyles.caption(
-                context,
-                color: tokens.inkFaint,
-                fontSize: 11,
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }
 
   String _radiusLabel(BuildContext context, int metres) {
     if (metres < 1000) {
-      return '$metres ${context.tr('unit_metre')}';
+      return localizeDigits(context, '$metres ${context.tr('unit_metre')}');
     }
-    return '${metres ~/ 1000} ${context.tr('unit_km')}';
+    return localizeDigits(
+      context,
+      '${metres ~/ 1000} ${context.tr('unit_km')}',
+    );
+  }
+}
+
+/// A small label floating over the map.
+class _MapChip extends StatelessWidget {
+  const _MapChip({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.surface.withValues(alpha: 0.9),
+        borderRadius: AppRadii.pillAll,
+        boxShadow: AppShadows.soft(tokens.ink),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs + 2,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.radar_rounded, size: 16, color: tokens.brand),
+            const SizedBox(width: 6),
+            Text(
+              text,
+              style: AppTextStyles.caption(context, color: tokens.ink),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -181,36 +242,49 @@ class _Summary extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final tokens = context.tokens;
     final language = Localizations.localeOf(context).languageCode;
     final count = state.mosques.length;
     final capped = count >= MosqueSearch.maxShown;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          AppLocalizations.translate(
-            language,
-            capped ? 'mosques_found_capped' : 'mosques_found',
-            replacements: {'count': '$count'},
-          ),
-          style: AppTextStyles.caption(context),
-        ),
-        if (result.fromCache) ...[
-          const SizedBox(height: AppSpacing.xs),
-          // Saying when the list was gathered matters more than it looks: a
-          // cached answer shown as live is a promise the app cannot keep once
-          // a mosque has opened or closed since.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Text(
-            context.tr('mosques_from_cache'),
-            style: AppTextStyles.caption(
+            localizeDigits(
               context,
-              color: context.tokens.inkFaint,
-              fontSize: 11,
+              AppLocalizations.translate(
+                language,
+                capped ? 'mosques_found_capped' : 'mosques_found',
+                replacements: {'count': '$count'},
+              ),
+            ),
+            style: AppTextStyles.body(
+              context,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              height: 1.5,
+              color: tokens.ink,
             ),
           ),
+          if (result.fromCache) ...[
+            const SizedBox(height: AppSpacing.xs),
+            // Saying when the list was gathered matters more than it looks: a
+            // cached answer shown as live is a promise the app cannot keep
+            // once a mosque has opened or closed since.
+            Text(
+              context.tr('mosques_from_cache'),
+              style: AppTextStyles.caption(
+                context,
+                color: tokens.inkMuted,
+                fontSize: 12,
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -234,14 +308,16 @@ class _MosqueRow extends StatelessWidget {
     final name = mosque.displayName(language);
 
     return AppCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.lg,
+        AppSpacing.sm + 2,
+        AppSpacing.sm,
+        AppSpacing.sm + 2,
       ),
       onTap: () => _open(context),
       child: Row(
         children: [
-          _Arrow(bearing: mosque.bearing),
+          _Arrow(bearing: mosque.bearing, musalla: mosque.isMusalla),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -255,21 +331,29 @@ class _MosqueRow extends StatelessWidget {
                       : name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body(context, fontSize: 14.5),
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 15,
+                    height: 1.5,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.ink,
+                  ),
                 ),
-                const SizedBox(height: 2),
                 Text(
-                  [
-                    _distance(context, mosque.distanceMetres),
-                    context.tr(_octantKey(mosque.bearing)),
-                    if (mosque.street.isNotEmpty) mosque.street,
-                  ].join(' · '),
+                  localizeDigits(
+                    context,
+                    [
+                      _distance(context, mosque.distanceMetres),
+                      context.tr(_octantKey(mosque.bearing)),
+                      if (mosque.street.isNotEmpty) mosque.street,
+                    ].join(' · '),
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption(
                     context,
-                    color: tokens.inkFaint,
-                    fontSize: 11.5,
+                    color: tokens.inkMuted,
+                    fontSize: 12,
                   ),
                 ),
               ],
@@ -280,10 +364,11 @@ class _MosqueRow extends StatelessWidget {
             HintPill(text: context.tr('musalla'), tone: HintTone.neutral),
           ],
           const SizedBox(width: AppSpacing.xs),
-          GhostIconButton(
-            icon: Icons.directions_outlined,
+          AppIconButton(
+            icon: Icons.directions_rounded,
             tooltip: context.tr('mosques_directions'),
-            onTap: () => _open(context, directions: true),
+            flat: true,
+            onPressed: () => _open(context, directions: true),
           ),
         ],
       ),
@@ -297,7 +382,6 @@ class _MosqueRow extends StatelessWidget {
   /// maps app, or the web build — the OpenStreetMap page is the fallback, and
   /// that is a real page rather than a dead end.
   Future<void> _open(BuildContext context, {bool directions = false}) async {
-    final messenger = ScaffoldMessenger.of(context);
     final failed = context.tr('mosques_open_failed');
 
     final targets = <Uri>[
@@ -318,9 +402,9 @@ class _MosqueRow extends StatelessWidget {
       }
     }
 
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(failed)));
+    if (context.mounted) {
+      AppToast.show(context, failed, type: AppToastType.error);
+    }
   }
 
   static String _distance(BuildContext context, double metres) {
@@ -345,9 +429,10 @@ class _MosqueRow extends StatelessWidget {
 
 /// A needle pointing the way, which reads faster than a compass word.
 class _Arrow extends StatelessWidget {
-  const _Arrow({required this.bearing});
+  const _Arrow({required this.bearing, required this.musalla});
 
   final double bearing;
+  final bool musalla;
 
   @override
   Widget build(BuildContext context) {
@@ -360,18 +445,25 @@ class _Arrow extends StatelessWidget {
       height: box,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: tokens.brand.withValues(alpha: 0.11),
+        color: (musalla ? tokens.inkMuted : tokens.brand).withValues(
+          alpha: 0.12,
+        ),
         borderRadius: BorderRadius.circular(box / 3),
       ),
       // Not AppIconTile, because the glyph turns: the bearing is measured
       // from north and the arrow points up, so the rotation is the bearing
       // itself. Everything around it is the tile's own geometry.
-      child: Transform.rotate(
-        angle: bearing * math.pi / 180,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: bearing),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutBack,
+        builder:
+            (context, value, child) =>
+                Transform.rotate(angle: value * math.pi / 180, child: child),
         child: Icon(
           Icons.navigation_rounded,
           size: AppIconTile.glyphFor(AppIconRole.row),
-          color: tokens.brand,
+          color: musalla ? tokens.inkMuted : tokens.brand,
         ),
       ),
     );
@@ -387,12 +479,16 @@ class _Waiting extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
       child: Column(
         children: [
-          const CircularProgressIndicator.adaptive(),
+          const AppProgress.circular(size: 28),
           const SizedBox(height: AppSpacing.lg),
           Text(
             context.tr('mosques_searching'),
             textAlign: TextAlign.center,
-            style: AppTextStyles.caption(context),
+            style: AppTextStyles.caption(
+              context,
+              color: context.tokens.inkMuted,
+              fontSize: 13.5,
+            ),
           ),
         ],
       ),
@@ -414,16 +510,16 @@ class _Problem extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
+              const AppIconTile(
                 Icons.cloud_off_rounded,
-                size: 20,
-                color: context.tokens.inkMuted,
+                role: AppIconRole.row,
+                tone: AppIconTone.neutral,
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   context.tr(messageKey),
-                  style: AppTextStyles.body(context, fontSize: 13.5),
+                  style: AppTextStyles.body(context, fontSize: 14, height: 1.6),
                 ),
               ),
             ],
@@ -431,9 +527,11 @@ class _Problem extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(
+            child: AppGlassButton(
+              label: context.tr('retry'),
+              icon: Icons.refresh_rounded,
+              style: AppButtonStyle.primary,
               onPressed: onRetry,
-              child: Text(context.tr('retry')),
             ),
           ),
         ],
@@ -459,13 +557,28 @@ class _Empty extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            AppLocalizations.translate(
-              language,
-              'mosques_none',
-              replacements: {'distance': distance},
-            ),
-            style: AppTextStyles.body(context, fontSize: 13.5),
+          Row(
+            children: [
+              const AppIconTile(
+                Icons.mosque_outlined,
+                role: AppIconRole.row,
+                tone: AppIconTone.neutral,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  localizeDigits(
+                    context,
+                    AppLocalizations.translate(
+                      language,
+                      'mosques_none',
+                      replacements: {'distance': distance},
+                    ),
+                  ),
+                  style: AppTextStyles.body(context, fontSize: 14, height: 1.6),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.sm),
           // The distinction that matters: the area was not surveyed and found
@@ -473,7 +586,10 @@ class _Empty extends StatelessWidget {
           // that would be a claim about the world made from a gap in a map.
           Text(
             context.tr('mosques_none_hint'),
-            style: AppTextStyles.caption(context),
+            style: AppTextStyles.caption(
+              context,
+              color: context.tokens.inkMuted,
+            ),
           ),
         ],
       ),
@@ -504,18 +620,33 @@ class _SearchElsewhere extends StatelessWidget {
     }
 
     return AppCard(
-      accent: sparse ? tokens.gold.withValues(alpha: 0.12) : null,
+      accent:
+          sparse
+              ? Color.alphaBlend(
+                tokens.gold.withValues(alpha: tokens.isDark ? 0.16 : 0.14),
+                tokens.surface,
+              )
+              : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.travel_explore_rounded, size: 19, color: tokens.gold),
-              const SizedBox(width: AppSpacing.sm),
+              const AppIconTile(
+                Icons.travel_explore_rounded,
+                role: AppIconRole.row,
+                tone: AppIconTone.accent,
+              ),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   context.tr('mosques_search_maps_title'),
-                  style: AppTextStyles.body(context, fontSize: 13.5),
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.5,
+                  ),
                 ),
               ),
             ],
@@ -525,15 +656,16 @@ class _SearchElsewhere extends StatelessWidget {
             context.tr(
               sparse ? 'mosques_coverage_thin' : 'mosques_search_maps_desc',
             ),
-            style: AppTextStyles.caption(context),
+            style: AppTextStyles.caption(context, color: tokens.inkMuted),
           ),
           const SizedBox(height: AppSpacing.md),
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: FilledButton.tonalIcon(
+            child: AppGlassButton(
+              label: context.tr('mosques_search_maps'),
+              icon: Icons.map_outlined,
+              style: AppButtonStyle.accent,
               onPressed: () => _search(context),
-              icon: const Icon(Icons.map_outlined, size: 17),
-              label: Text(context.tr('mosques_search_maps')),
             ),
           ),
         ],
@@ -542,7 +674,6 @@ class _SearchElsewhere extends StatelessWidget {
   }
 
   Future<void> _search(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
     final failed = context.tr('mosques_open_failed');
     // The search term follows the reader's language: a maps app searching for
     // "mosque" in Egypt finds fewer than one searching for "مسجد".
@@ -561,8 +692,8 @@ class _SearchElsewhere extends StatelessWidget {
       }
     }
 
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(failed)));
+    if (context.mounted) {
+      AppToast.show(context, failed, type: AppToastType.error);
+    }
   }
 }
