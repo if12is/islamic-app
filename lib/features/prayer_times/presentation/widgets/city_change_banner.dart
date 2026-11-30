@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../pages/travel_mode_page.dart';
 import '../providers/travel_provider.dart';
@@ -61,24 +63,32 @@ class _CityChangeBannerState extends ConsumerState<CityChangeBanner> {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: AppCard(
-        accent: tokens.gold.withValues(alpha: 0.13),
+        accent: Color.alphaBlend(
+          tokens.gold.withValues(alpha: tokens.isDark ? 0.16 : 0.14),
+          tokens.surface,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(
+                AppIconTile(
                   isPin
                       ? Icons.wrong_location_outlined
                       : Icons.flight_takeoff_rounded,
-                  size: 19,
-                  color: tokens.gold,
+                  role: AppIconRole.row,
+                  tone: AppIconTone.accent,
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(
                     context.tr('city_change_title'),
-                    style: AppTextStyles.body(context, fontSize: 14),
+                    style: AppTextStyles.body(
+                      context,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.5,
+                    ),
                   ),
                 ),
               ],
@@ -99,19 +109,22 @@ class _CityChangeBannerState extends ConsumerState<CityChangeBanner> {
               style: AppTextStyles.caption(context),
             ),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
-                TextButton(
+                AppGlassButton(
+                  label: context.tr('city_change_dismiss'),
+                  style: AppButtonStyle.quiet,
                   onPressed: _dismiss,
-                  child: Text(context.tr('city_change_dismiss')),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                FilledButton(
-                  onPressed: isPin ? _adoptHere : _openTravel,
-                  child: Text(
-                    context.tr(isPin ? 'city_change_accept' : 'travel_mode'),
+                AppGlassButton(
+                  label: context.tr(
+                    isPin ? 'city_change_accept' : 'travel_mode',
                   ),
+                  style: AppButtonStyle.primary,
+                  onPressed: isPin ? _adoptHere : _openTravel,
                 ),
               ],
             ),

@@ -6,8 +6,10 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/follow_up_reminders.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
-import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../data/prayer_log_store.dart';
 
 /// "How did you pray Fajr?" — the four answers, one tap each.
@@ -47,18 +49,19 @@ class PrayerLogSheet extends StatelessWidget {
     }
     final current = PrayerLogStore.read(prefs, day).recordFor(prayerId);
 
-    final chosen = await showModalBottomSheet<PrayerRecord>(
+    final language = Localizations.localeOf(context).languageCode;
+    final chosen = await AppSheet.show<PrayerRecord>(
       context: context,
-      showDragHandle: true,
+      title: AppLocalizations.translate(
+        language,
+        'notif_log_title',
+        replacements: {
+          'prayer': AppLocalizations.translate(language, prayerId),
+        },
+      ),
       builder:
-          (sheetContext) => Directionality(
-            textDirection: sheetContext.appTextDirection,
-            child: PrayerLogSheet(
-              prayerId: prayerId,
-              date: day,
-              current: current,
-            ),
-          ),
+          (sheetContext) =>
+              PrayerLogSheet(prayerId: prayerId, date: day, current: current),
     );
     if (chosen == null) {
       return;
@@ -86,27 +89,20 @@ class PrayerLogSheet extends StatelessWidget {
     required String prayerId,
     required PrayerRecord record,
   }) {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) {
-      return;
-    }
     final language = Localizations.localeOf(context).languageCode;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.translate(
-              language,
-              'prayer_log_saved',
-              replacements: {
-                'prayer': AppLocalizations.translate(language, prayerId),
-                'how': AppLocalizations.translate(language, labelKey(record)),
-              },
-            ),
-          ),
-        ),
-      );
+    AppToast.show(
+      context,
+      AppLocalizations.translate(
+        language,
+        'prayer_log_saved',
+        replacements: {
+          'prayer': AppLocalizations.translate(language, prayerId),
+          'how': AppLocalizations.translate(language, labelKey(record)),
+        },
+      ),
+      type: AppToastType.success,
+      icon: iconFor(record),
+    );
   }
 
   static String labelKey(PrayerRecord record) => switch (record) {
@@ -128,43 +124,26 @@ class PrayerLogSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final language = Localizations.localeOf(context).languageCode;
     final now = DateTime.now();
     final isToday =
         date.year == now.year && date.month == now.month && date.day == now.day;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          0,
-          AppSpacing.page,
-          AppSpacing.lg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              AppLocalizations.translate(
-                language,
-                'notif_log_title',
-                replacements: {
-                  'prayer': AppLocalizations.translate(language, prayerId),
-                },
-              ),
-              style: AppTextStyles.display(context, fontSize: 18),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!isToday)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(
+              PrayerLogStore.dayKey(date),
+              style: AppTextStyles.caption(context, color: tokens.inkMuted),
             ),
-            if (!isToday)
-              Text(
-                PrayerLogStore.dayKey(date),
-                style: AppTextStyles.caption(context, color: tokens.inkFaint),
-              ),
-            const SizedBox(height: AppSpacing.md),
+          ),
+        AppSettingsSection(
+          children: [
             for (final choice in choices)
-              AppListRow(
-                dense: true,
-                selected: choice == current,
+              AppListTile(
                 leading: AppIconTile(
                   iconFor(choice),
                   role: AppIconRole.row,
@@ -184,19 +163,24 @@ class PrayerLogSheet extends StatelessWidget {
                   Navigator.of(context).pop(choice);
                 },
               ),
-            if (current.isPrayed)
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(PrayerRecord.none),
-                child: Text(context.tr('prayer_log_clear')),
-              )
-            else
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(context.tr('prayer_log_not_yet')),
-              ),
           ],
         ),
-      ),
+        Align(
+          child:
+              current.isPrayed
+                  ? AppGlassButton(
+                    label: context.tr('prayer_log_clear'),
+                    style: AppButtonStyle.quiet,
+                    onPressed:
+                        () => Navigator.of(context).pop(PrayerRecord.none),
+                  )
+                  : AppGlassButton(
+                    label: context.tr('prayer_log_not_yet'),
+                    style: AppButtonStyle.quiet,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+        ),
+      ],
     );
   }
 }

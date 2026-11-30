@@ -21,6 +21,7 @@ class MosqueMapView extends StatefulWidget {
     required this.longitude,
     required this.radiusMetres,
     required this.language,
+    this.overlay,
   });
 
   final double latitude;
@@ -30,6 +31,9 @@ class MosqueMapView extends StatefulWidget {
   /// Passed in rather than read from the tree: the controller is built in
   /// `initState`, where inherited widgets are not yet safe to look up.
   final String language;
+
+  /// A small control or label floated over the map's top corner.
+  final Widget? overlay;
 
   /// Whether this build can show a map at all.
   ///
@@ -128,15 +132,25 @@ class _MosqueMapViewState extends State<MosqueMapView> {
     }
 
     return ClipRRect(
-      borderRadius: AppRadii.mdAll,
+      borderRadius: BorderRadius.circular(AppRadii.lg),
       child: SizedBox(
         height: MosqueMapView.height,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border.all(color: tokens.line),
-            borderRadius: AppRadii.mdAll,
+            borderRadius: BorderRadius.circular(AppRadii.lg),
           ),
-          child: WebViewWidget(controller: controller),
+          child: Stack(
+            children: [
+              Positioned.fill(child: WebViewWidget(controller: controller)),
+              if (widget.overlay != null)
+                PositionedDirectional(
+                  top: AppSpacing.md,
+                  start: AppSpacing.md,
+                  child: widget.overlay!,
+                ),
+            ],
+          ),
         ),
       ),
     );
