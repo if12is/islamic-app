@@ -100,8 +100,11 @@ bare glass. Text that sits directly on glass (sheet, mini-player) uses
 * Back arrow: `AppBackButton` points the right way; icons that mean a *direction*
   must flip, icons that mean a *thing* (forward-30, play) must not.
 * Package RTL gotchas already handled for you: `GlassTabBar.minimizable` /
-  `.searchable` pin their trailing button to the physical right (the shell uses
-  `.bottom` + `extraButton` so search is on the trailing side); the scrollable
+  `.searchable` pin their trailing button to the physical right, so in RTL the
+  shell lays the bar out left-to-right, mirrors it with `Transform.flip` and flips
+  every piece of content back (see `ShellTabBar`) — search ends up on the
+  trailing (left) side and the condensed bar keeps the package's real spring
+  morph; the scrollable
   `GlassSegmentedControl` keeps its lens in physical coordinates (`PillSelector`
   mirrors it). If you use a package widget not wrapped here, **test it in Arabic**.
 
@@ -189,7 +192,15 @@ render flat. Pass `solid: true` for a sheet that is opaque at every detent.
 ### The shell (read-only for pages)
 
 * `ShellTabBar` / `ShellDestination` — the floating capsule: icon + label tabs, a lifted
-  lens pill for the selected one, a round search button at the trailing end.
+  lens pill for the selected one, a round search button at the trailing end. It is
+  `GlassTabBar.minimizable`: **scrolling a tab page down condenses the bar into the
+  selected tab's circle and the mini-player shrinks beside it into a compact
+  icon + title + play chip; scrolling up, reaching the top, switching tab (tap, deep
+  link or notification) or a track starting springs it all back.** `HomePage` feeds
+  one `GlassTabBarMinimizeController` from a `NotificationListener` around the
+  `IndexedStack` (vertical, depth 0 only — carousels, nested scrollables and pushed
+  pages such as the reader never reach it). Pages do nothing to take part. Under
+  reduce-motion the package's springs snap instead of animating.
 * `MiniPlayer` (+ `NowPlayingStrip`, the old name, kept for the Broadcasts page) —
   glass capsule with icon tile, title/subtitle, play-pause, skip-30s (next verse for
   verse audio, none for live radio). Tap opens the full player; swipe down or
@@ -243,8 +254,10 @@ They are merged once at start-up; a duplicate key asserts in debug.
   reduce-motion / solid mode / when covered by a route. Do not stack more animated
   full-screen layers on it.
 * On web / Skia the package uses its lighter shader automatically; design so both look right.
-* The shell condenses nothing on scroll (see RTL note) — keep `AppShellScope`
-  bottom clearance instead of hiding chrome.
+* The bar condensing is the package's own morph (one backdrop read, springs). The
+  content clearance (`AppShellScope.extraBottomInset`, `navClearance`) deliberately
+  does **not** change with it, so nothing under the bar jumps while scrolling; keep
+  using `AppScaffold.scrollPaddingOf`.
 
 ---
 
@@ -270,7 +283,7 @@ NODE_PATH=$(npm root -g) node tool/web_check/glass_shot.cjs http://127.0.0.1:881
   '[{"wait":6000},{"shot":"home"},{"click":[285,793]},{"wait":1500},{"shot":"quran"}]' dark ar
 ```
 `glass_shot.cjs` seeds theme + language (`light|dark`, `ar|en`) through localStorage,
-supports `scroll`, `type`, `burst`; `SEED='{"flutter.glass_quality":"\"solid\""}'` seeds
+supports `drag`, `scroll`, `type`, `burst` (use `drag` — a mouse wheel carries no scroll direction, so it will not condense the bar); `SEED='{"flutter.glass_quality":"\"solid\""}'` seeds
 any preference (e.g. test solid mode). Tab centres on a 390×844 viewport, Arabic:
 Home x≈343, Quran 285, Azkar 230, Wird 173, Prayer 118 (y≈793), search button x≈47
 (English mirrors: Home 46 … search 343). **Look at every screenshot** — alignment,
@@ -292,7 +305,11 @@ software-rendered browser.
 * The premium lens shader (Impeller: iOS Metal / Android Vulkan/GLES) cannot run on
   the web; the look there is the package's `standard` tier. Premium is untested on a
   physical device in this repository's CI.
-* The tab bar does not condense while scrolling (RTL trailing-button limitation, §3).
+* In RTL the bar is mirrored with `Transform.flip` (the package cannot place its
+  trailing button on the left). The premium shader samples the backdrop in local
+  coordinates; a left-right flip of a symmetric capsule should be invisible but was
+  only verified on the web's `standard` tier. If it ever shows, `solid` quality or
+  `GlassTabBar.bottom` + `extraButton(placement: left)` (no condensing) is the fallback.
 * `AppToast` floats at the top; a plain `SnackBar` still works but looks Material.
 * Only the pages that already use `AppScaffold` get the glass header; the few that
   build a raw `Scaffold` (`settings_page`, `surah_reader_page`, `hifz_quiz_page`,

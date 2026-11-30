@@ -10,7 +10,7 @@ import 'package:islamic_app/core/widgets/ayah_block.dart';
 import 'package:islamic_app/core/widgets/shortcut_grid.dart';
 import 'package:islamic_app/features/home/presentation/widgets/shell_tab_bar.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassScaffold;
+    show GlassScaffold, GlassTabBarMinimizeController, GlassBarMinimizeBehavior;
 import 'package:islamic_app/features/quran/data/services/quran_local_service.dart';
 import 'package:islamic_app/features/quran/presentation/widgets/surah_cover_art.dart';
 
@@ -36,6 +36,9 @@ Widget _shellBarHost({TextDirection direction = TextDirection.rtl}) {
           onSelected: (_) {},
           onSearch: () {},
           searchLabel: 'بحث',
+          minimizeController: GlassTabBarMinimizeController(
+            behavior: GlassBarMinimizeBehavior.onScrollDown,
+          ),
           destinations: const [
             ShellDestination(
               tabIndex: 0,
