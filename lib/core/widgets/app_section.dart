@@ -1,7 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    hide GlassContainer;
 
 import '../theme/app_text_styles.dart';
 import '../theme/design_tokens.dart';
+import 'app_glass_scope.dart';
 
 /// A section title with an optional control on the far side.
 ///
@@ -109,15 +114,29 @@ class PillOption<T> {
 
   final T value;
   final String label;
+
+  /// Shown above the label (the package's segment layout), so options with an
+  /// icon make the control taller.
   final IconData? icon;
 }
 
-/// The filter control: a track of pills where the chosen one lifts.
+/// The filter / mode control: a glass track where the chosen option lifts as a
+/// refractive lens that slides and jellies between options.
 ///
-/// The selected pill is a raised surface rather than a block of accent colour.
-/// That is the whole trick behind how calm the reference designs feel — the
-/// selection reads through elevation, so the accent stays free for things that
-/// are actually live.
+/// ```dart
+/// PillSelector<int>(
+///   value: _tab,
+///   onChanged: (v) => setState(() => _tab = v),
+///   options: [
+///     PillOption(value: 0, label: context.tr('surahs_tab')),
+///     PillOption(value: 1, label: context.tr('juz_tab')),
+///   ],
+/// )
+/// ```
+///
+/// A drop-in for `SegmentedButton`. It sizes itself to its labels (equal-width
+/// segments, like iOS), and switches to a horizontally scrolling track when the
+/// labels do not fit the width it is given, so long filter sets never squeeze.
 class PillSelector<T> extends StatelessWidget {
   const PillSelector({
     super.key,
@@ -139,102 +158,116 @@ class PillSelector<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final solid = AppGlass.of(context).isSolid;
+    final selectedIndex = options.indexWhere((o) => o.value == value);
+    final hasIcons = options.any((o) => o.icon != null);
+    final height = hasIcons ? 56.0 : (compact ? 36.0 : 42.0);
+    final fontSize = compact ? 12.5 : 13.5;
+    final labelPad = compact ? 12.0 : 16.0;
 
-    final track = Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: tokens.groundAlt,
-        borderRadius: AppRadii.pillAll,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final option in options)
-            _Pill(
-              option: option,
-              selected: option.value == value,
-              compact: compact,
-              onTap: () => onChanged(option.value),
-            ),
-        ],
-      ),
+    final selectedStyle = TextStyle(
+      fontFamily: AppTextStyles.bodyFamily,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w700,
+      color: tokens.ink,
+    );
+    final unselectedStyle = selectedStyle.copyWith(
+      fontWeight: FontWeight.w500,
+      color: tokens.inkMuted,
     );
 
-    if (!scrollable) {
-      return track;
-    }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const ClampingScrollPhysics(),
-      child: track,
-    );
-  }
-}
-
-class _Pill<T> extends StatelessWidget {
-  const _Pill({
-    required this.option,
-    required this.selected,
-    required this.compact,
-    required this.onTap,
-  });
-
-  final PillOption<T> option;
-  final bool selected;
-  final bool compact;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-
-    return AnimatedContainer(
-      duration: AppMotion.fast,
-      curve: AppMotion.enter,
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-      decoration: BoxDecoration(
-        color: selected ? tokens.surfaceRaised : Colors.transparent,
-        borderRadius: AppRadii.pillAll,
-        boxShadow: selected ? AppShadows.soft(tokens.ink) : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadii.pillAll,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? AppSpacing.md : AppSpacing.lg,
-              vertical: compact ? 6 : AppSpacing.sm,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (option.icon != null) ...[
-                  Icon(
-                    option.icon,
-                    size: 15,
-                    color: selected ? tokens.brand : tokens.inkFaint,
-                  ),
-                  const SizedBox(width: 5),
-                ],
-                Text(
-                  option.label,
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.bodyFamily,
-                    fontSize: compact ? 12.5 : 13.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? tokens.ink : tokens.inkFaint,
-                  ),
-                ),
-              ],
-            ),
-          ),
+    final segments = [
+      for (final option in options)
+        GlassSegment(
+          label: option.label,
+          icon: option.icon == null ? null : Icon(option.icon),
         ),
-      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Equal-width segments, as wide as the longest label needs.
+        final scaler = MediaQuery.textScalerOf(context);
+        final direction = Directionality.of(context);
+        var longest = 0.0;
+        for (final option in options) {
+          final painter = TextPainter(
+            text: TextSpan(text: option.label, style: selectedStyle),
+            textDirection: direction,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          longest = math.max(longest, painter.width);
+        }
+        final segment = longest + labelPad * 2 + 4;
+        final natural = segment * options.length + 4;
+        final available = constraints.maxWidth;
+        final fits = !available.isFinite || natural <= available;
+
+        final Widget control;
+        if (fits || !scrollable) {
+          control = SizedBox(
+            width: fits ? natural : available,
+            child: GlassSegmentedControl(
+              segments: segments,
+              selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
+              onSegmentSelected: (i) => onChanged(options[i].value),
+              height: height,
+              selectedTextStyle: selectedStyle,
+              unselectedTextStyle: unselectedStyle,
+              backgroundColor: tokens.groundAlt.withValues(alpha: 0.7),
+              selectedIconColor: tokens.brand,
+              unselectedIconColor: tokens.inkFaint,
+              iconSize: 18,
+              quality: solid ? GlassQuality.minimal : null,
+            ),
+          );
+        } else {
+          // The package's scrollable track keeps its lens in physical (left to
+          // right) coordinates and does not mirror for Arabic, so in RTL it is
+          // laid out left-to-right with the segments reversed — the first
+          // option still ends up at the right edge, and the lens lands on the
+          // option that is actually selected.
+          final rtl = direction == TextDirection.rtl;
+          final count = options.length;
+          final shown = rtl ? segments.reversed.toList() : segments;
+          final current = selectedIndex < 0 ? 0 : selectedIndex;
+          control = SizedBox(
+            width: available,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: GlassSegmentedControl.scrollable(
+                segments: shown,
+                selectedIndex: rtl ? count - 1 - current : current,
+                onSegmentSelected:
+                    (i) => onChanged(options[rtl ? count - 1 - i : i].value),
+                height: height,
+                labelPadding: EdgeInsets.symmetric(horizontal: labelPad),
+                selectedTextStyle: selectedStyle,
+                unselectedTextStyle: unselectedStyle,
+                backgroundColor: tokens.groundAlt.withValues(alpha: 0.7),
+                selectedIconColor: tokens.brand,
+                unselectedIconColor: tokens.inkFaint,
+                iconSize: 18,
+                quality: solid ? GlassQuality.minimal : null,
+              ),
+            ),
+          );
+        }
+        return Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: control,
+        );
+      },
     );
   }
 }
+
+/// New-code alias for [PillSelector]: the shared glass segmented control.
+typedef AppSegmentedControl<T> = PillSelector<T>;
+
+/// New-code alias for [PillOption].
+typedef AppSegment<T> = PillOption<T>;
 
 /// A single sentence telling the user what to do next.
 ///

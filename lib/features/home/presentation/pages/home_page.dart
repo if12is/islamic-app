@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassMaterialize, GlassScaffold;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
@@ -47,8 +50,10 @@ import '../../../../shared/providers/app_update_provider.dart';
 import '../providers/ayah_provider.dart';
 import '../providers/daily_wird_provider.dart';
 import '../widgets/daily_wird_card.dart';
+import '../../../../core/widgets/app_shell_scope.dart';
 import '../../../../core/widgets/now_playing_strip.dart';
-import '../widgets/glass_nav_bar.dart';
+import '../widgets/shell_search_sheet.dart';
+import '../widgets/shell_tab_bar.dart';
 import '../widgets/ramadan_card.dart';
 
 class _PrayerSlot {
@@ -64,8 +69,23 @@ class _PrayerSlot {
 }
 
 // --- MAIN PAGE (CONTROLS NAV) ---
+
+/// The live navigator: five tabs in an [IndexedStack] under a floating glass
+/// bar, with the mini-player above it while audio plays.
+///
+/// The shell paints the one living backdrop; every tab's `AppScaffold` stays
+/// transparent over it (see `AppShellScope`).
 class HomePage extends ConsumerStatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.startupGate, this.chromeVisible});
+
+  /// Completes when whatever covers the shell (the splash reveal, the seasonal
+  /// film) is gone. Notification taps and the update prompt wait for it so
+  /// nothing opens underneath an animation. `null` means "now".
+  final Future<void>? startupGate;
+
+  /// Whether the floating bar is shown. The splash holds it back and lets it
+  /// materialize last, after the page itself has been revealed.
+  final ValueListenable<bool>? chromeVisible;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -79,9 +99,18 @@ class _HomePageState extends ConsumerState<HomePage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       // Only now is it safe to open what a notification asked for: anything
-      // pushed over the splash went when the splash was replaced.
+      // pushed over the splash went when the splash was replaced — and, with
+      // the shell built *under* the splash reveal, anything pushed during the
+      // reveal would cover it, so the gate waits for the reveal to finish.
+      final gate = widget.startupGate;
+      if (gate != null) {
+        await gate;
+      }
+      if (!mounted) {
+        return;
+      }
       NotificationRouter.markReady();
       unawaited(_offerUpdateIfDue());
     });
@@ -133,6 +162,7 @@ class _HomePageState extends ConsumerState<HomePage>
   @override
   Widget build(BuildContext context) {
     final selectedNavIndex = ref.watch(mainTabIndexProvider);
+    final playing = ref.watch(nowPlayingActiveProvider);
     _openedTabs.add(selectedNavIndex);
     final tabs = <Widget>[
       _tabAt(0, _HomeDashboard(onOpenTab: _onTabTapped)),
@@ -142,65 +172,81 @@ class _HomePageState extends ConsumerState<HomePage>
       _tabAt(4, const PrayerTimesPage()),
     ];
 
+    final bar = ShellTabBar(
+      selectedTab: selectedNavIndex,
+      onSelected: _onTabTapped,
+      showMiniPlayer: playing,
+      searchLabel: context.tr('search'),
+      onSearch: () => ShellSearchSheet.show(context),
+      // Logical order: in Arabic the first sits at the right edge.
+      destinations: [
+        ShellDestination(
+          tabIndex: 0,
+          icon: Icons.home_outlined,
+          selectedIcon: Icons.home_rounded,
+          label: context.tr('home'),
+        ),
+        ShellDestination(
+          tabIndex: 1,
+          icon: Icons.menu_book_outlined,
+          selectedIcon: Icons.menu_book_rounded,
+          label: context.tr('quran'),
+        ),
+        ShellDestination(
+          tabIndex: 2,
+          // A sparkle said nothing about adhkar; a rising sun is what the
+          // morning and evening portions actually are.
+          icon: Icons.wb_twilight_outlined,
+          selectedIcon: Icons.wb_twilight_rounded,
+          label: context.tr('azkar'),
+        ),
+        ShellDestination(
+          tabIndex: 3,
+          // The wird took the Settings slot. Settings was reachable three ways
+          // from every screen and the wird none, which is the weight of the
+          // two exactly backwards.
+          icon: Icons.task_alt_outlined,
+          selectedIcon: Icons.task_alt_rounded,
+          label: context.tr('nav_wird'),
+          semanticLabel: context.tr('wird_title'),
+        ),
+        ShellDestination(
+          tabIndex: 4,
+          icon: Icons.mosque_outlined,
+          selectedIcon: Icons.mosque_rounded,
+          label: context.tr('nav_prayer'),
+          semanticLabel: context.tr('prayer_times'),
+        ),
+      ],
+    );
+
     return Directionality(
       textDirection: context.appTextDirection,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        // Content runs under the floating bar, which is what gives the glass
-        // something to blur.
+      child: GlassScaffold(
+        // One living backdrop for every tab. The package also samples it, so
+        // the bar's lens has something to bend even on the web's lighter tier.
+        background: const MeshBackground(child: SizedBox.expand()),
+        backgroundColor: context.tokens.ground,
         extendBody: true,
-        body: IndexedStack(index: selectedNavIndex, children: tabs),
-        // The strip sits between the content and the nav bar, so whatever is
-        // playing is reachable from every tab rather than only from the screen
-        // that started it. It takes no height when nothing is playing.
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const NowPlayingStrip(),
-            GlassNavBar(
-              selectedIndex: selectedNavIndex,
-              onSelected: _onTabTapped,
-              // Visual order; home sits in the middle and is drawn raised.
-              items: [
-                // The wird took the Settings slot. Settings was reachable
-                // three ways from every screen and the wird none, which is the
-                // weight of the two exactly backwards.
-                GlassNavItem(
-                  tabIndex: 3,
-                  icon: Icons.task_alt_outlined,
-                  selectedIcon: Icons.task_alt,
-                  label: context.tr('wird_title'),
-                ),
-                GlassNavItem(
-                  tabIndex: 2,
-                  // A sparkle said nothing about adhkar; a rising sun is what
-                  // the morning and evening portions actually are.
-                  icon: Icons.wb_twilight_outlined,
-                  selectedIcon: Icons.wb_twilight,
-                  label: context.tr('azkar'),
-                ),
-                GlassNavItem(
-                  tabIndex: 0,
-                  icon: Icons.home_outlined,
-                  selectedIcon: Icons.home_filled,
-                  label: context.tr('home'),
-                ),
-                GlassNavItem(
-                  tabIndex: 1,
-                  icon: Icons.menu_book_outlined,
-                  selectedIcon: Icons.menu_book,
-                  label: context.tr('quran'),
-                ),
-                GlassNavItem(
-                  tabIndex: 4,
-                  icon: Icons.mosque_outlined,
-                  selectedIcon: Icons.mosque,
-                  label: context.tr('prayer_times'),
-                ),
-              ],
-            ),
-          ],
+        // A soft fade behind the bar keeps its labels legible when content
+        // scrolls beneath it.
+        bottomEdgeFade: true,
+        topEdgeFade: false,
+        body: AppShellScope(
+          providesBackdrop: true,
+          extraBottomInset: playing ? MiniPlayer.height + AppSpacing.sm : 0,
+          child: IndexedStack(index: selectedNavIndex, children: tabs),
         ),
+        bottomBar:
+            widget.chromeVisible == null
+                ? bar
+                : ValueListenableBuilder<bool>(
+                  valueListenable: widget.chromeVisible!,
+                  child: bar,
+                  builder:
+                      (context, visible, child) =>
+                          GlassMaterialize(visible: visible, child: child!),
+                ),
       ),
     );
   }
@@ -358,6 +404,8 @@ class _HomeDashboardState extends ConsumerState<_HomeDashboard> {
       titleWidget: const _Greeting(),
       leading: const ShellThemeButton(),
       actions: const [ShellProfileButton()],
+      // The page scrolls under the glass header, which frosts in as it does.
+      scrollUnderBar: true,
       body: prayerTimesAsync.when(
         loading: () => const Center(child: CustomLoader()),
         error:
@@ -430,80 +478,94 @@ class _HomeDashboardState extends ConsumerState<_HomeDashboard> {
                   ? Duration.zero
                   : nextTime.difference(_currentTime);
 
-          return ListView(
-            padding: AppScaffold.scrollPaddingOf(context),
-            children: [
-              Center(
-                child: ArcGauge(
-                  progress: progress,
-                  headline: next == null ? '—' : _countdown(context, until),
-                  headlineParts:
-                      next == null ? const [] : remainingParts(context, until),
-                  caption:
-                      next == null
-                          ? null
-                          : '${context.tr('until_word')} '
-                              '${_prayerName(context, next.prayer.name)}'
-                              ' · ${_clock(context, next.time)}',
-                  footnote: locationLabel.isEmpty ? null : locationLabel,
-                  startLabel:
-                      current == null
-                          ? null
-                          : _prayerName(context, current.prayer.name),
-                  startTime:
-                      current == null ? null : _clock(context, current.time),
-                  startIcon:
-                      current == null
-                          ? Icons.wb_twilight_rounded
-                          : _prayerIcon(current.prayer.name),
-                  endLabel:
-                      next == null
-                          ? null
-                          : _prayerName(context, next.prayer.name),
-                  endTime: next == null ? null : _clock(context, next.time),
-                  endIcon:
-                      next == null
-                          ? Icons.bedtime_rounded
-                          : _prayerIcon(next.prayer.name),
+          // A Builder: the padding must be read from *inside* the scaffold, where
+          // the scroll-under header's height is known.
+          return Builder(
+            builder:
+                (context) => ListView(
+                  padding: AppScaffold.scrollPaddingOf(context),
+                  children: [
+                    Center(
+                      child: ArcGauge(
+                        progress: progress,
+                        headline:
+                            next == null ? '—' : _countdown(context, until),
+                        headlineParts:
+                            next == null
+                                ? const []
+                                : remainingParts(context, until),
+                        caption:
+                            next == null
+                                ? null
+                                : '${context.tr('until_word')} '
+                                    '${_prayerName(context, next.prayer.name)}'
+                                    ' · ${_clock(context, next.time)}',
+                        footnote: locationLabel.isEmpty ? null : locationLabel,
+                        startLabel:
+                            current == null
+                                ? null
+                                : _prayerName(context, current.prayer.name),
+                        startTime:
+                            current == null
+                                ? null
+                                : _clock(context, current.time),
+                        startIcon:
+                            current == null
+                                ? Icons.wb_twilight_rounded
+                                : _prayerIcon(current.prayer.name),
+                        endLabel:
+                            next == null
+                                ? null
+                                : _prayerName(context, next.prayer.name),
+                        endTime:
+                            next == null ? null : _clock(context, next.time),
+                        endIcon:
+                            next == null
+                                ? Icons.bedtime_rounded
+                                : _prayerIcon(next.prayer.name),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    _DashboardRail(onOpenTab: widget.onOpenTab),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    const _SeasonalHeader(),
+                    const _LastReadHero(),
+                    const RamadanCard(),
+                    const DailyWirdCard(),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    SectionHeader(
+                      title: context.tr('prayer_times'),
+                      trailingLabel: context.tr('view_all'),
+                      onTrailingTap: () => widget.onOpenTab(4),
+                    ),
+                    ...slots.map((slot) {
+                      return _PrayerRow(
+                        name: _prayerName(context, slot.prayer.name),
+                        time: _clock(context, slot.time),
+                        icon: _prayerIcon(slot.prayer.name),
+                        isCurrent: current?.id == slot.id,
+                        onTap: () => widget.onOpenTab(4),
+                      );
+                    }),
+
+                    const SizedBox(height: AppSpacing.lg),
+                    SectionHeader(title: context.tr('ayah_of_day')),
+                    const _AyahCard(),
+                    const SizedBox(height: AppSpacing.lg),
+                    Center(
+                      child: Text(
+                        _digits(context, entity.gregorianDate),
+                        style: AppTextStyles.caption(
+                          context,
+                          color: tokens.inkFaint,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              _DashboardRail(onOpenTab: widget.onOpenTab),
-              const SizedBox(height: AppSpacing.lg),
-
-              const _SeasonalHeader(),
-              const _LastReadHero(),
-              const RamadanCard(),
-              const DailyWirdCard(),
-              const SizedBox(height: AppSpacing.lg),
-
-              SectionHeader(
-                title: context.tr('prayer_times'),
-                trailingLabel: context.tr('view_all'),
-                onTrailingTap: () => widget.onOpenTab(4),
-              ),
-              ...slots.map((slot) {
-                return _PrayerRow(
-                  name: _prayerName(context, slot.prayer.name),
-                  time: _clock(context, slot.time),
-                  icon: _prayerIcon(slot.prayer.name),
-                  isCurrent: current?.id == slot.id,
-                  onTap: () => widget.onOpenTab(4),
-                );
-              }),
-
-              const SizedBox(height: AppSpacing.lg),
-              SectionHeader(title: context.tr('ayah_of_day')),
-              const _AyahCard(),
-              const SizedBox(height: AppSpacing.lg),
-              Center(
-                child: Text(
-                  _digits(context, entity.gregorianDate),
-                  style: AppTextStyles.caption(context, color: tokens.inkFaint),
-                ),
-              ),
-            ],
           );
         },
       ),

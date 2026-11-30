@@ -1,0 +1,417 @@
+import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    hide GlassContainer;
+
+import '../localization/app_localizations.dart';
+import '../theme/app_text_styles.dart';
+import '../theme/design_tokens.dart';
+import 'app_glass_scope.dart';
+
+/// How tall a sheet opens.
+enum AppSheetSize {
+  /// As tall as its content (capped at the full height). The default; best for
+  /// pickers, confirmations and short forms.
+  fitted,
+
+  /// Opens half-height and drags up to full — long lists and editors.
+  expandable,
+}
+
+/// The shared bottom sheet — a drop-in for `showModalBottomSheet`.
+///
+/// ```dart
+/// final picked = await AppSheet.show<String>(
+///   context: context,
+///   title: context.tr('language'),
+///   builder: (sheetContext) => Column(
+///     mainAxisSize: MainAxisSize.min,
+///     children: [
+///       AppListTile(
+///         title: 'Alafasy',
+///         onTap: () => Navigator.pop(sheetContext, 'alafasy'),
+///       ),
+///     ],
+///   ),
+/// );
+/// ```
+///
+/// Glass sheet with spring physics, a drag handle and a rounded superellipse
+/// body. Its content is published as *solid* so buttons, switches and fields
+/// inside render flat (no glass in glass). Return a value with
+/// `Navigator.pop(sheetContext, value)`.
+class AppSheet {
+  AppSheet._();
+
+  static Future<T?> show<T>({
+    required BuildContext context,
+    required WidgetBuilder builder,
+    String? title,
+    AppSheetSize size = AppSheetSize.fitted,
+    bool solid = false,
+    bool dismissible = true,
+    EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(
+      AppSpacing.page,
+      AppSpacing.sm,
+      AppSpacing.page,
+      AppSpacing.xl,
+    ),
+  }) {
+    final isSolid = solid || AppGlass.of(context).isSolid;
+    final tokens = context.tokens;
+    final fitted = size == AppSheetSize.fitted;
+
+    return GlassModalSheet.show<T>(
+      context: context,
+      isDismissible: dismissible,
+      surfaceStyle: isSolid ? GlassSurfaceStyle.solid : GlassSurfaceStyle.glass,
+      expandedColor: tokens.surface,
+      expandedDarkColor: tokens.surface,
+      // A stronger cream / smoked-green tint than a bare glass control, so text
+      // stays legible over whatever scrolls behind the sheet.
+      settings: isSolid ? null : AppGlass.denseSettingsOf(context),
+      detents:
+          fitted
+              ? const {GlassSheetDetent.fitted}
+              : const {GlassSheetDetent.medium, GlassSheetDetent.large},
+      builder:
+          (sheetContext) => InheritedGlassSurfaceStyle(
+            surfaceStyle: GlassSurfaceStyle.solid,
+            child: Directionality(
+              textDirection: Directionality.of(context),
+              child: _SheetBody(
+                title: title,
+                fitted: fitted,
+                padding: padding,
+                child: builder(sheetContext),
+              ),
+            ),
+          ),
+    );
+  }
+}
+
+class _SheetBody extends StatelessWidget {
+  const _SheetBody({
+    required this.title,
+    required this.fitted,
+    required this.padding,
+    required this.child,
+  });
+
+  final String? title;
+  final bool fitted;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+
+    final header =
+        title == null
+            ? const SizedBox(height: AppSpacing.md)
+            : Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.lg + 6,
+                AppSpacing.page,
+                AppSpacing.sm,
+              ),
+              child: Text(
+                title!,
+                style: AppTextStyles.display(
+                  context,
+                  fontSize: 19,
+                  color: tokens.ink,
+                ),
+              ),
+            );
+
+    final content = Padding(
+      padding: padding.add(EdgeInsets.only(bottom: bottom)),
+      child: child,
+    );
+
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: fitted ? MainAxisSize.min : MainAxisSize.max,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          fitted ? Flexible(child: content) : Expanded(child: content),
+        ],
+      ),
+    );
+  }
+}
+
+/// One button in an [AppDialog].
+class AppDialogAction<T> {
+  const AppDialogAction({
+    required this.label,
+    this.value,
+    this.onPressed,
+    this.isPrimary = false,
+    this.isDestructive = false,
+  });
+
+  final String label;
+
+  /// What the dialog's future resolves to when this is pressed.
+  final T? value;
+
+  /// Runs after the dialog has closed.
+  final VoidCallback? onPressed;
+
+  /// The default action — filled with the brand colour, bound to Enter.
+  /// At most one per dialog.
+  final bool isPrimary;
+  final bool isDestructive;
+}
+
+/// The shared alert/confirm dialog — a drop-in for `showDialog` +
+/// `AlertDialog`.
+///
+/// ```dart
+/// final ok = await AppDialog.confirm(
+///   context: context,
+///   title: context.tr('delete'),
+///   message: context.tr('undo'),
+///   confirmLabel: context.tr('delete'),
+///   destructive: true,
+/// );
+/// ```
+class AppDialog {
+  AppDialog._();
+
+  /// A dialog with any actions. Buttons close the dialog by themselves.
+  static Future<T?> show<T>({
+    required BuildContext context,
+    required List<AppDialogAction<T>> actions,
+    String? title,
+    String? message,
+    Widget? content,
+    bool barrierDismissible = true,
+  }) {
+    final tokens = context.tokens;
+    return GlassDialog.show<T>(
+      context: context,
+      title: title,
+      message: message,
+      content: content,
+      barrierDismissible: barrierDismissible,
+      settings:
+          AppGlass.of(context).isSolid
+              ? null
+              : AppGlass.denseSettingsOf(context),
+      actionTextStyle: TextStyle(
+        fontFamily: AppTextStyles.bodyFamily,
+        fontWeight: FontWeight.w600,
+        fontSize: 16,
+      ),
+      actions: [
+        for (final action in actions)
+          GlassDialogAction(
+            label: action.label,
+            isPrimary: action.isPrimary,
+            isDestructive: action.isDestructive,
+            tintColor:
+                action.isPrimary && !action.isDestructive ? tokens.brand : null,
+            onPressed: () {
+              Navigator.of(context).pop<T>(action.value);
+              action.onPressed?.call();
+            },
+          ),
+      ],
+    );
+  }
+
+  /// Cancel / confirm. Resolves `true` only when confirmed.
+  static Future<bool> confirm({
+    required BuildContext context,
+    required String title,
+    String? message,
+    String? confirmLabel,
+    String? cancelLabel,
+    bool destructive = false,
+  }) async {
+    final result = await show<bool>(
+      context: context,
+      title: title,
+      message: message,
+      actions: [
+        AppDialogAction<bool>(
+          label: cancelLabel ?? context.tr('cancel'),
+          value: false,
+        ),
+        AppDialogAction<bool>(
+          label: confirmLabel ?? context.tr('ok'),
+          value: true,
+          isPrimary: true,
+          isDestructive: destructive,
+        ),
+      ],
+    );
+    return result ?? false;
+  }
+
+  /// A single "OK" for information.
+  static Future<void> alert({
+    required BuildContext context,
+    required String title,
+    String? message,
+    String? okLabel,
+  }) async {
+    await show<void>(
+      context: context,
+      title: title,
+      message: message,
+      actions: [
+        AppDialogAction<void>(
+          label: okLabel ?? context.tr('ok'),
+          isPrimary: true,
+        ),
+      ],
+    );
+  }
+}
+
+/// What a toast is about; picks its accent.
+enum AppToastType { success, info, warning, error, neutral }
+
+/// A short message that floats over the page — a drop-in for
+/// `ScaffoldMessenger…showSnackBar`.
+///
+/// ```dart
+/// AppToast.show(context, context.tr('copied'));
+/// AppToast.show(
+///   context,
+///   context.tr('delete'),
+///   type: AppToastType.warning,
+///   actionLabel: context.tr('undo'),
+///   onAction: _undo,
+/// );
+/// ```
+class AppToast {
+  AppToast._();
+
+  /// Returns a callback that dismisses it early.
+  static VoidCallback show(
+    BuildContext context,
+    String message, {
+    AppToastType type = AppToastType.neutral,
+    IconData? icon,
+    Duration duration = const Duration(seconds: 3),
+    String? actionLabel,
+    VoidCallback? onAction,
+    bool atBottom = false,
+  }) {
+    return GlassToast.show(
+      context,
+      message: message,
+      type: switch (type) {
+        AppToastType.success => GlassToastType.success,
+        AppToastType.info => GlassToastType.info,
+        AppToastType.warning => GlassToastType.warning,
+        AppToastType.error => GlassToastType.error,
+        AppToastType.neutral => GlassToastType.neutral,
+      },
+      icon: icon == null ? null : Icon(icon),
+      settings:
+          AppGlass.of(context).isSolid
+              ? null
+              : AppGlass.denseSettingsOf(context),
+      position: atBottom ? GlassToastPosition.bottom : GlassToastPosition.top,
+      duration: duration,
+      action:
+          actionLabel == null || onAction == null
+              ? null
+              : GlassToastAction(label: actionLabel, onPressed: onAction),
+    );
+  }
+}
+
+/// One row of an [AppMenuButton].
+class AppMenuItem {
+  const AppMenuItem({
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.destructive = false,
+    this.selected = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final bool destructive;
+
+  /// Shows a check — for "current choice" rows.
+  final bool selected;
+}
+
+/// A button that opens a glass pull-down menu — a drop-in for
+/// `PopupMenuButton`.
+///
+/// ```dart
+/// AppMenuButton(
+///   tooltip: context.tr('more'),
+///   items: [
+///     AppMenuItem(label: context.tr('copied'), icon: Icons.copy_rounded, onTap: _copy),
+///     AppMenuItem(label: context.tr('delete'), icon: Icons.delete_outline, destructive: true, onTap: _delete),
+///   ],
+/// )
+/// ```
+class AppMenuButton extends StatelessWidget {
+  const AppMenuButton({
+    super.key,
+    required this.items,
+    this.icon = Icons.more_horiz_rounded,
+    this.label,
+    this.tooltip,
+    this.width = 240,
+  });
+
+  final List<AppMenuItem> items;
+  final IconData icon;
+
+  /// Shows a labelled capsule trigger instead of a round icon.
+  final String? label;
+  final String? tooltip;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return GlassPullDownButton(
+      icon: Icon(icon, size: 21, color: tokens.ink),
+      label: label,
+      semanticLabel: tooltip,
+      menuWidth: width,
+      buttonHeight: 44,
+      items: [
+        for (final item in items)
+          GlassMenuItem(
+            title: item.label,
+            icon:
+                item.icon == null
+                    ? null
+                    : Icon(
+                      item.icon,
+                      color: item.destructive ? tokens.danger : tokens.ink,
+                    ),
+            isDestructive: item.destructive,
+            isSelected: item.selected,
+            semanticsSelected: item.selected,
+            trailing:
+                item.selected
+                    ? Icon(Icons.check_rounded, size: 18, color: tokens.brand)
+                    : null,
+            onTap: item.onTap,
+          ),
+      ],
+    );
+  }
+}

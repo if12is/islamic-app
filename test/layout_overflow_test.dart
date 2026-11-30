@@ -8,7 +8,9 @@ import 'package:islamic_app/core/widgets/app_section.dart';
 import 'package:islamic_app/core/widgets/arc_gauge.dart';
 import 'package:islamic_app/core/widgets/ayah_block.dart';
 import 'package:islamic_app/core/widgets/shortcut_grid.dart';
-import 'package:islamic_app/features/home/presentation/widgets/glass_nav_bar.dart';
+import 'package:islamic_app/features/home/presentation/widgets/shell_tab_bar.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassScaffold;
 import 'package:islamic_app/features/quran/data/services/quran_local_service.dart';
 import 'package:islamic_app/features/quran/presentation/widgets/surah_cover_art.dart';
 
@@ -19,6 +21,59 @@ import 'package:islamic_app/features/quran/presentation/widgets/surah_cover_art.
 /// tests squeeze each component into a narrow, short viewport with the longest
 /// strings the app can produce, in both directions, and fail if anything
 /// overflows by a single pixel.
+const _shellLabels = ['الرئيسية', 'القرآن', 'الأذكار', 'الورد', 'الصلاة'];
+
+/// The real shell bar inside a glass scaffold, as the home page mounts it.
+Widget _shellBarHost({TextDirection direction = TextDirection.rtl}) {
+  return MaterialApp(
+    theme: AppTheme.from(AppTokens.light),
+    home: Directionality(
+      textDirection: direction,
+      child: GlassScaffold(
+        body: const SizedBox.expand(),
+        bottomBar: ShellTabBar(
+          selectedTab: 0,
+          onSelected: (_) {},
+          onSearch: () {},
+          searchLabel: 'بحث',
+          destinations: const [
+            ShellDestination(
+              tabIndex: 0,
+              icon: Icons.home_outlined,
+              selectedIcon: Icons.home_rounded,
+              label: 'الرئيسية',
+            ),
+            ShellDestination(
+              tabIndex: 1,
+              icon: Icons.menu_book_outlined,
+              selectedIcon: Icons.menu_book_rounded,
+              label: 'القرآن',
+            ),
+            ShellDestination(
+              tabIndex: 2,
+              icon: Icons.wb_twilight_outlined,
+              selectedIcon: Icons.wb_twilight_rounded,
+              label: 'الأذكار',
+            ),
+            ShellDestination(
+              tabIndex: 3,
+              icon: Icons.task_alt_outlined,
+              selectedIcon: Icons.task_alt_rounded,
+              label: 'الورد',
+            ),
+            ShellDestination(
+              tabIndex: 4,
+              icon: Icons.mosque_outlined,
+              selectedIcon: Icons.mosque_rounded,
+              label: 'الصلاة',
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 void main() {
   Widget host(Widget child, {TextDirection direction = TextDirection.rtl}) {
     return MaterialApp(
@@ -440,106 +495,41 @@ void main() {
       );
     });
 
-    testWidgets('nav labels stay complete on a large phone', (tester) async {
+    testWidgets('the glass tab bar stays complete on a large phone', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(
-        host(
-          GlassNavBar(
-            selectedIndex: 0,
-            onSelected: (_) {},
-            items: const [
-              GlassNavItem(
-                tabIndex: 3,
-                icon: Icons.task_alt_outlined,
-                selectedIcon: Icons.task_alt,
-                label: 'الورد اليومي',
-              ),
-              GlassNavItem(
-                tabIndex: 2,
-                icon: Icons.wb_twilight_outlined,
-                selectedIcon: Icons.wb_twilight,
-                label: 'الأذكار',
-              ),
-              GlassNavItem(
-                tabIndex: 0,
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home_filled,
-                label: 'الرئيسية',
-              ),
-              GlassNavItem(
-                tabIndex: 1,
-                icon: Icons.menu_book_outlined,
-                selectedIcon: Icons.menu_book,
-                label: 'القرآن',
-              ),
-              GlassNavItem(
-                tabIndex: 4,
-                icon: Icons.mosque_outlined,
-                selectedIcon: Icons.mosque,
-                label: 'مواقيت الصلاة',
-              ),
-            ],
-          ),
-        ),
-      );
-      await tester.pump();
+      await tester.pumpWidget(_shellBarHost());
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(tester.takeException(), isNull);
-      expect(find.text('مواقيت الصلاة'), findsOneWidget);
-      expect(find.text('الورد اليومي'), findsOneWidget);
-      expect(find.text('الأذكار'), findsOneWidget);
-      expect(find.text('القرآن'), findsOneWidget);
+      for (final label in _shellLabels) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
     });
 
-    testWidgets('nav labels stay complete on a 320 phone', (tester) async {
-      await pumpTight(
-        tester,
-        host(
-          GlassNavBar(
-            selectedIndex: 0,
-            onSelected: (_) {},
-            items: const [
-              GlassNavItem(
-                tabIndex: 3,
-                icon: Icons.task_alt_outlined,
-                selectedIcon: Icons.task_alt,
-                label: 'الورد اليومي',
-              ),
-              GlassNavItem(
-                tabIndex: 2,
-                icon: Icons.wb_twilight_outlined,
-                selectedIcon: Icons.wb_twilight,
-                label: 'الأذكار',
-              ),
-              GlassNavItem(
-                tabIndex: 0,
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home_filled,
-                label: 'الرئيسية',
-              ),
-              GlassNavItem(
-                tabIndex: 1,
-                icon: Icons.menu_book_outlined,
-                selectedIcon: Icons.menu_book,
-                label: 'القرآن',
-              ),
-              GlassNavItem(
-                tabIndex: 4,
-                icon: Icons.mosque_outlined,
-                selectedIcon: Icons.mosque,
-                label: 'مواقيت الصلاة',
-              ),
-            ],
-          ),
-        ),
-      );
+    testWidgets('the glass tab bar stays complete on a 320 phone', (
+      tester,
+    ) async {
+      await pumpTight(tester, _shellBarHost());
 
       expect(tester.takeException(), isNull);
-      expect(find.text('مواقيت الصلاة'), findsOneWidget);
-      expect(find.text('الورد اليومي'), findsOneWidget);
+      for (final label in _shellLabels) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
+    });
+
+    testWidgets('the glass tab bar in English, left to right', (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_shellBarHost(direction: TextDirection.ltr));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('a hint pill with a long instruction', (tester) async {

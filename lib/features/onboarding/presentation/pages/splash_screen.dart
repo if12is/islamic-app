@@ -4,16 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/seasonal_intro_service.dart';
-import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/theme/design_tokens.dart';
-import '../../../../core/widgets/app_scaffold.dart';
-import '../../../../core/widgets/fajr_mark.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../../home/presentation/pages/home_page.dart';
+import '../widgets/splash_reveal.dart';
 import 'onboarding_page.dart';
 import 'seasonal_intro_screen.dart';
 
+/// The first thing every launch shows, and the host of the home shell.
+///
+/// It opens on the logo over the brand backdrop. For a returning user the home
+/// shell is built *underneath* from the first frame — so providers warm up
+/// while the logo is on screen — and when the (optional) seasonal film is done
+/// the logo pops and dissolves, the app is uncovered beneath it, and the glass
+/// bar materializes last ([SplashTimeline]). That is a true reveal, not a route
+/// replace: the shell never rebuilds.
+///
+/// A first launch still goes to onboarding, which later replaces this route.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -21,13 +28,60 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen> {
+class _SplashScreenState extends ConsumerState<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _reveal = AnimationController(
+    vsync: this,
+    duration: SplashTimeline.duration,
+  );
+
+  /// The bar stays hidden until the reveal has uncovered the page.
+  final ValueNotifier<bool> _chromeVisible = ValueNotifier<bool>(false);
+
+  /// Completes when nothing covers the shell any more; the shell waits on it
+  /// before opening a notification's screen or the update prompt.
+  final Completer<void> _gate = Completer<void>();
+
+  late final bool _showOnboarding;
+  bool _revealed = false;
+
   @override
   void initState() {
     super.initState();
+
+    // Decided up front, so a returning user's shell can be built under the
+    // splash instead of after it.
+    var showOnboarding = true;
+    try {
+      showOnboarding =
+          ref.read(firstLaunchProvider.notifier).shouldShowOnboarding;
+    } catch (e, stack) {
+      AppLogger.error('Could not read first-launch flag', e, stack);
+    }
+    _showOnboarding = showOnboarding;
+
+    _reveal.addListener(_syncChrome);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_openNextScreen());
     });
+  }
+
+  @override
+  void dispose() {
+    _reveal.removeListener(_syncChrome);
+    _reveal.dispose();
+    _chromeVisible.dispose();
+    if (!_gate.isCompleted) {
+      _gate.complete();
+    }
+    super.dispose();
+  }
+
+  void _syncChrome() {
+    if (!_chromeVisible.value && SplashTimeline.chromeVisible(_reveal.value)) {
+      _chromeVisible.value = true;
+    }
   }
 
   Future<void> _openNextScreen() async {
@@ -42,24 +96,37 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       return;
     }
 
-    var showOnboarding = true;
-    try {
-      showOnboarding =
-          ref.read(firstLaunchProvider.notifier).shouldShowOnboarding;
-    } catch (e, stack) {
-      AppLogger.error('Could not read first-launch flag', e, stack);
-    }
-
-    if (!mounted) {
+    if (_showOnboarding) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const OnboardingPage()),
+      );
       return;
     }
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder:
-            (_) => showOnboarding ? const OnboardingPage() : const HomePage(),
-      ),
-    );
+    await _playReveal();
+  }
+
+  /// Pop the logo and uncover the shell.
+  Future<void> _playReveal() async {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    _reveal.duration =
+        reduce ? SplashTimeline.reducedDuration : SplashTimeline.duration;
+    if (reduce) {
+      // No travel, no blur: the bar simply arrives with the page.
+      _chromeVisible.value = true;
+    }
+    try {
+      await _reveal.forward();
+    } on TickerCanceled {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => _revealed = true);
+    if (!_gate.isCompleted) {
+      _gate.complete();
+    }
   }
 
   /// Show the seasonal opening and wait for it to finish or be skipped.
@@ -102,65 +169,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
+    final reduce = MediaQuery.disableAnimationsOf(context);
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: MeshBackground(
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // The app's own mark. This was a generic brightness glyph in a
-                // green disc — the one screen every launch passes through was
-                // showing a logo the app does not have.
-                Container(
-                  width: 116,
-                  height: 116,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(116 / 3),
-                    color: tokens.brand.withValues(alpha: 0.11),
-                    boxShadow: AppShadows.glow(tokens.brand, alpha: 0.22),
-                  ),
-                  child: const FajrMark(size: 76),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  'الفجر',
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.displayFamily,
-                    fontSize: 58,
-                    fontWeight: FontWeight.w700,
-                    color: tokens.ink,
-                  ),
-                ),
-                Text(
-                  'AL - FAJR',
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.bodyFamily,
-                    fontSize: 13,
-                    letterSpacing: 7,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.gold,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xxl + AppSpacing.lg),
-                SizedBox(
-                  width: 26,
-                  height: 26,
-                  child: CircularProgressIndicator.adaptive(
-                    strokeWidth: 2.4,
-                    valueColor: AlwaysStoppedAnimation<Color>(tokens.brand),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (!_showOnboarding)
+          HomePage(startupGate: _gate.future, chromeVisible: _chromeVisible),
+        if (!_revealed) SplashCover(progress: _reveal, reduceMotion: reduce),
+      ],
     );
   }
 }
