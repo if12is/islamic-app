@@ -1,6 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show
+        GlassBarMinimizeBehavior,
+        GlassMaterialize,
+        GlassScaffold,
+        GlassTabBarMinimizeController;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
@@ -47,8 +54,10 @@ import '../../../../shared/providers/app_update_provider.dart';
 import '../providers/ayah_provider.dart';
 import '../providers/daily_wird_provider.dart';
 import '../widgets/daily_wird_card.dart';
+import '../../../../core/widgets/app_shell_scope.dart';
 import '../../../../core/widgets/now_playing_strip.dart';
-import '../widgets/glass_nav_bar.dart';
+import '../widgets/shell_search_sheet.dart';
+import '../widgets/shell_tab_bar.dart';
 import '../widgets/ramadan_card.dart';
 
 class _PrayerSlot {
@@ -64,8 +73,27 @@ class _PrayerSlot {
 }
 
 // --- MAIN PAGE (CONTROLS NAV) ---
+
+/// The live navigator: five tabs in an [IndexedStack] under a floating glass
+/// bar, with the mini-player above it while audio plays.
+///
+/// The shell paints the one living backdrop; every tab's `AppScaffold` stays
+/// transparent over it (see `AppShellScope`).
 class HomePage extends ConsumerStatefulWidget {
-  const HomePage({super.key});
+  const HomePage({
+    super.key,
+    this.startupGate,
+    this.chromeVisible,
+  });
+
+  /// Completes when whatever covers the shell (the splash reveal, the seasonal
+  /// film) is gone. Notification taps and the update prompt wait for it so
+  /// nothing opens underneath an animation. `null` means "now".
+  final Future<void>? startupGate;
+
+  /// Whether the floating bar is shown. The splash holds it back and lets it
+  /// materialize last, after the page itself has been revealed.
+  final ValueListenable<bool>? chromeVisible;
 
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
@@ -75,13 +103,27 @@ class _HomePageState extends ConsumerState<HomePage>
     with WidgetsBindingObserver {
   final Set<int> _openedTabs = {0};
 
+  /// Condenses the bar to the selected tab while a page scrolls down.
+  final GlassTabBarMinimizeController _minimize = GlassTabBarMinimizeController(
+    behavior: GlassBarMinimizeBehavior.onScrollDown,
+  );
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       // Only now is it safe to open what a notification asked for: anything
-      // pushed over the splash went when the splash was replaced.
+      // pushed over the splash went when the splash was replaced — and, with
+      // the shell built *under* the splash reveal, anything pushed during the
+      // reveal would cover it, so the gate waits for the reveal to finish.
+      final gate = widget.startupGate;
+      if (gate != null) {
+        await gate;
+      }
+      if (!mounted) {
+        return;
+      }
       NotificationRouter.markReady();
       unawaited(_offerUpdateIfDue());
     });
@@ -90,6 +132,7 @@ class _HomePageState extends ConsumerState<HomePage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _minimize.dispose();
     super.dispose();
   }
 
@@ -120,6 +163,8 @@ class _HomePageState extends ConsumerState<HomePage>
     setState(() {
       _openedTabs.add(index);
     });
+    // Bring the bar back: a new page starts at its top.
+    _minimize.expand();
     ref.read(mainTabIndexProvider.notifier).setIndex(index);
   }
 
@@ -133,6 +178,7 @@ class _HomePageState extends ConsumerState<HomePage>
   @override
   Widget build(BuildContext context) {
     final selectedNavIndex = ref.watch(mainTabIndexProvider);
+    final playing = ref.watch(nowPlayingActiveProvider);
     _openedTabs.add(selectedNavIndex);
     final tabs = <Widget>[
       _tabAt(0, _HomeDashboard(onOpenTab: _onTabTapped)),
@@ -142,65 +188,88 @@ class _HomePageState extends ConsumerState<HomePage>
       _tabAt(4, const PrayerTimesPage()),
     ];
 
+    final bar = ShellTabBar(
+      selectedTab: selectedNavIndex,
+      onSelected: _onTabTapped,
+      minimizeController: _minimize,
+      showMiniPlayer: playing,
+      searchLabel: context.tr('search'),
+      onSearch: () => ShellSearchSheet.show(context),
+      // Logical order: in Arabic the first sits at the right edge.
+      destinations: [
+        ShellDestination(
+          tabIndex: 0,
+          icon: Icons.home_outlined,
+          selectedIcon: Icons.home_rounded,
+          label: context.tr('home'),
+        ),
+        ShellDestination(
+          tabIndex: 1,
+          icon: Icons.menu_book_outlined,
+          selectedIcon: Icons.menu_book_rounded,
+          label: context.tr('quran'),
+        ),
+        ShellDestination(
+          tabIndex: 2,
+          // A sparkle said nothing about adhkar; a rising sun is what the
+          // morning and evening portions actually are.
+          icon: Icons.wb_twilight_outlined,
+          selectedIcon: Icons.wb_twilight_rounded,
+          label: context.tr('azkar'),
+        ),
+        ShellDestination(
+          tabIndex: 3,
+          // The wird took the Settings slot. Settings was reachable three ways
+          // from every screen and the wird none, which is the weight of the
+          // two exactly backwards.
+          icon: Icons.task_alt_outlined,
+          selectedIcon: Icons.task_alt_rounded,
+          label: context.tr('nav_wird'),
+          semanticLabel: context.tr('wird_title'),
+        ),
+        ShellDestination(
+          tabIndex: 4,
+          icon: Icons.mosque_outlined,
+          selectedIcon: Icons.mosque_rounded,
+          label: context.tr('nav_prayer'),
+          semanticLabel: context.tr('prayer_times'),
+        ),
+      ],
+    );
+
     return Directionality(
       textDirection: context.appTextDirection,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        // Content runs under the floating bar, which is what gives the glass
-        // something to blur.
+      child: GlassScaffold(
+        // One living backdrop for every tab. The package also samples it, so
+        // the bar's lens has something to bend even on the web's lighter tier.
+        background: const MeshBackground(child: SizedBox.expand()),
+        backgroundColor: context.tokens.ground,
         extendBody: true,
-        body: IndexedStack(index: selectedNavIndex, children: tabs),
-        // The strip sits between the content and the nav bar, so whatever is
-        // playing is reachable from every tab rather than only from the screen
-        // that started it. It takes no height when nothing is playing.
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const NowPlayingStrip(),
-            GlassNavBar(
-              selectedIndex: selectedNavIndex,
-              onSelected: _onTabTapped,
-              // Visual order; home sits in the middle and is drawn raised.
-              items: [
-                // The wird took the Settings slot. Settings was reachable
-                // three ways from every screen and the wird none, which is the
-                // weight of the two exactly backwards.
-                GlassNavItem(
-                  tabIndex: 3,
-                  icon: Icons.task_alt_outlined,
-                  selectedIcon: Icons.task_alt,
-                  label: context.tr('wird_title'),
-                ),
-                GlassNavItem(
-                  tabIndex: 2,
-                  // A sparkle said nothing about adhkar; a rising sun is what
-                  // the morning and evening portions actually are.
-                  icon: Icons.wb_twilight_outlined,
-                  selectedIcon: Icons.wb_twilight,
-                  label: context.tr('azkar'),
-                ),
-                GlassNavItem(
-                  tabIndex: 0,
-                  icon: Icons.home_outlined,
-                  selectedIcon: Icons.home_filled,
-                  label: context.tr('home'),
-                ),
-                GlassNavItem(
-                  tabIndex: 1,
-                  icon: Icons.menu_book_outlined,
-                  selectedIcon: Icons.menu_book,
-                  label: context.tr('quran'),
-                ),
-                GlassNavItem(
-                  tabIndex: 4,
-                  icon: Icons.mosque_outlined,
-                  selectedIcon: Icons.mosque,
-                  label: context.tr('prayer_times'),
-                ),
-              ],
-            ),
-          ],
+        edgeFade: false,
+        body: AppShellScope(
+          providesBackdrop: true,
+          extraBottomInset: playing ? MiniPlayer.height + AppSpacing.sm : 0,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              // One controller for every tab's scrollable, depth 0 only.
+              if (notification.depth == 0) {
+                _minimize.handleNotification(notification);
+              }
+              return false;
+            },
+            child: IndexedStack(index: selectedNavIndex, children: tabs),
+          ),
         ),
+        bottomBar:
+            widget.chromeVisible == null
+                ? bar
+                : ValueListenableBuilder<bool>(
+                  valueListenable: widget.chromeVisible!,
+                  child: bar,
+                  builder:
+                      (context, visible, child) =>
+                          GlassMaterialize(visible: visible, child: child!),
+                ),
       ),
     );
   }

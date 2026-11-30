@@ -1,21 +1,98 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    hide GlassContainer;
 
 import '../localization/app_localizations.dart';
 import '../theme/app_density.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/design_tokens.dart';
+import 'app_buttons.dart';
+import 'app_glass_scope.dart';
+import 'app_shell_scope.dart';
 import 'seasonal_decor.dart';
 
-/// The wash every page sits on.
+/// The living wash every page sits on.
 ///
-/// Two soft pools of colour — the accent at the top, the identity green at the
-/// bottom — over the flat ground. It is what stops a light interface from
-/// reading as a blank sheet, and it is where a season shows up first: change
-/// the two mesh tokens and every screen changes with them.
-class MeshBackground extends StatelessWidget {
-  const MeshBackground({super.key, required this.child});
+/// Glass needs something to refract. A flat cream or flat green gives the
+/// lens nothing to bend and the bar reads as a grey rectangle, so this paints
+/// four soft colour orbs in the brand palette — the green identity, the gold
+/// accent and a deeper green — that drift slowly behind everything. It is the
+/// reason the floating bars and buttons look like glass at all.
+///
+/// * **Seasonal:** every colour comes from [AppTokens], so Ramadan and the Eids
+///   re-tint it for free, and `SeasonalDecor` still paints on top.
+/// * **Cheap:** four radial gradients on one canvas, repainted ~25×/s (not at
+///   the display rate), inside its own `RepaintBoundary`. It stops entirely
+///   under reduce-motion, in solid mode, and whenever its route is covered.
+/// * **Single owner:** inside the home shell a tab's `AppScaffold` does not
+///   paint another one (see `AppShellScope`).
+class MeshBackground extends StatefulWidget {
+  const MeshBackground({super.key, required this.child, this.animated = true});
 
   final Widget child;
+
+  /// Set `false` for a static wash (screenshots, tests, heavy screens).
+  final bool animated;
+
+  @override
+  State<MeshBackground> createState() => _MeshBackgroundState();
+}
+
+class _MeshBackgroundState extends State<MeshBackground>
+    with SingleTickerProviderStateMixin {
+  /// Seconds of drift, advanced at ~25 fps.
+  final ValueNotifier<double> _clock = ValueNotifier<double>(0);
+  late final Ticker _ticker;
+  Duration _lastPaint = Duration.zero;
+
+  /// A pose that looks balanced when nothing moves.
+  static const double restingPose = 7;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock.value = restingPose;
+    _ticker = createTicker((elapsed) {
+      if ((elapsed - _lastPaint).inMilliseconds < 40) {
+        return;
+      }
+      _lastPaint = elapsed;
+      _clock.value = restingPose + elapsed.inMilliseconds / 1000.0;
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animate =
+        widget.animated &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        !AppGlass.of(context).isSolid;
+    if (animate && !_ticker.isActive) {
+      _ticker.start();
+    } else if (!animate && _ticker.isActive) {
+      _ticker.stop();
+      _clock.value = restingPose;
+    }
+  }
+
+  @override
+  void didUpdateWidget(MeshBackground oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animated != widget.animated) {
+      didChangeDependencies();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _clock.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,29 +101,12 @@ class MeshBackground extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(color: tokens.ground),
       child: Stack(
+        fit: StackFit.passthrough,
         children: [
           Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0.9, -1.05),
-                  radius: 1.25,
-                  colors: [tokens.meshTop, tokens.ground.withValues(alpha: 0)],
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(-0.95, 1.1),
-                  radius: 1.15,
-                  colors: [
-                    tokens.meshBottom,
-                    tokens.ground.withValues(alpha: 0),
-                  ],
-                ),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _MeshPainter(clock: _clock, tokens: tokens),
               ),
             ),
           ),
@@ -58,19 +118,247 @@ class MeshBackground extends StatelessWidget {
               child: const SizedBox.expand(),
             ),
           ),
-          child,
+          widget.child,
         ],
       ),
     );
   }
 }
 
+/// One drifting colour pool: where it lives, how far it wanders, how big.
+class _Orb {
+  const _Orb({
+    required this.anchor,
+    required this.sway,
+    required this.speed,
+    required this.phase,
+    required this.radius,
+  });
+
+  /// Rest position in unit coordinates (0..1 of width/height).
+  final Offset anchor;
+
+  /// How far it drifts, in unit coordinates.
+  final Offset sway;
+
+  /// Radians per second — all well under 0.1, so a lap takes over a minute.
+  final double speed;
+  final double phase;
+
+  /// Fraction of the screen's longer side.
+  final double radius;
+}
+
+class _MeshPainter extends CustomPainter {
+  _MeshPainter({required this.clock, required this.tokens})
+    : super(repaint: clock);
+
+  final ValueNotifier<double> clock;
+  final AppTokens tokens;
+
+  static const _orbs = [
+    _Orb(
+      anchor: Offset(0.88, 0.06),
+      sway: Offset(0.10, 0.05),
+      speed: 0.071,
+      phase: 0.0,
+      radius: 0.62,
+    ),
+    _Orb(
+      anchor: Offset(0.04, 0.44),
+      sway: Offset(0.09, 0.08),
+      speed: 0.053,
+      phase: 2.1,
+      radius: 0.56,
+    ),
+    _Orb(
+      anchor: Offset(0.80, 0.78),
+      sway: Offset(0.11, 0.07),
+      speed: 0.062,
+      phase: 4.0,
+      radius: 0.66,
+    ),
+    _Orb(
+      anchor: Offset(0.18, 0.96),
+      sway: Offset(0.12, 0.04),
+      speed: 0.046,
+      phase: 1.2,
+      radius: 0.5,
+    ),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = clock.value;
+    final longSide = math.max(size.width, size.height);
+    final dark = tokens.isDark;
+
+    // gold (accent) / brand / deep brand / brand — the order in [_orbs].
+    final colours = [
+      tokens.gold.withValues(alpha: dark ? 0.20 : 0.30),
+      tokens.brand.withValues(alpha: dark ? 0.30 : 0.24),
+      tokens.brand.withValues(alpha: dark ? 0.34 : 0.26),
+      (dark ? tokens.gold : tokens.goldBright).withValues(
+        alpha: dark ? 0.15 : 0.26,
+      ),
+    ];
+
+    for (var i = 0; i < _orbs.length; i++) {
+      final orb = _orbs[i];
+      final angle = t * orb.speed * math.pi * 2 + orb.phase;
+      final centre = Offset(
+        (orb.anchor.dx + math.sin(angle) * orb.sway.dx) * size.width,
+        (orb.anchor.dy + math.cos(angle * 0.83) * orb.sway.dy) * size.height,
+      );
+      final radius = orb.radius * longSide;
+      final rect = Rect.fromCircle(center: centre, radius: radius);
+      final paint =
+          Paint()
+            ..shader = RadialGradient(
+              colors: [colours[i], colours[i].withValues(alpha: 0)],
+              stops: const [0, 1],
+            ).createShader(rect);
+      canvas.drawCircle(centre, radius, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MeshPainter old) => old.tokens != tokens;
+}
+
+/// The collapsing large title. Put it first in a `CustomScrollView` whose
+/// `controller` is the same [GlassLargeTitleController]'s `scrollController`,
+/// and pass that controller to `AppScaffold(largeTitleController:)` so the bar's
+/// small title fades in as this one scrolls away.
+///
+/// ```dart
+/// final _title = GlassLargeTitleController();
+/// // …
+/// AppScaffold(
+///   title: 'quran',
+///   largeTitleController: _title,
+///   body: CustomScrollView(
+///     controller: _title.scrollController,
+///     slivers: [
+///       AppLargeTitle(text: context.tr('quran'), controller: _title),
+///       // …content slivers
+///     ],
+///   ),
+/// )
+/// ```
+class AppLargeTitle extends StatelessWidget {
+  const AppLargeTitle({
+    super.key,
+    required this.text,
+    required this.controller,
+    this.trailing,
+    this.searchBar,
+  });
+
+  final String text;
+  final GlassLargeTitleController controller;
+  final Widget? trailing;
+
+  /// Collapses after the title, like iOS's search field under a large title.
+  final Widget? searchBar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final page = AppDensity.of(context).pagePadding;
+
+    return DefaultTextStyle.merge(
+      style: const TextStyle(fontFamily: AppTextStyles.displayFamily),
+      child: GlassLargeTitle(
+        text: text,
+        controller: controller,
+        trailing: trailing,
+        searchBar: searchBar,
+        fontSize: 32,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0,
+        color: tokens.ink,
+        padding: EdgeInsetsDirectional.fromSTEB(page, 4, page, AppSpacing.md),
+      ),
+    );
+  }
+}
+
+/// The glass header every page wears: a glass back button, a centred title in
+/// the display face, glass action buttons — a `GlassAppBar` dressed for this
+/// app. [AppScaffold] builds it; use it directly only for custom scaffolds.
+class AppGlassBar extends StatelessWidget implements PreferredSizeWidget {
+  const AppGlassBar({
+    super.key,
+    this.title,
+    this.leading,
+    this.actions,
+    this.largeTitleController,
+    this.scrollUnder = false,
+  });
+
+  final Widget? title;
+  final Widget? leading;
+  final List<Widget>? actions;
+  final GlassLargeTitleController? largeTitleController;
+
+  /// Content scrolls under the bar, which then frosts in (iOS 27).
+  final bool scrollUnder;
+
+  static const double toolbarHeight = 56;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(toolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassAppBar(
+      toolbarHeight: toolbarHeight,
+      centerTitle: true,
+      title: title,
+      leading: leading,
+      largeTitleController: largeTitleController,
+      surfaceStyle:
+          scrollUnder
+              ? GlassAppBarSurfaceStyle.automatic
+              : GlassAppBarSurfaceStyle.transparent,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      actions: actions,
+    );
+  }
+}
+
+/// How much of the top of the screen a scroll-under bar covers, for the page's
+/// scrollable to clear. Only present when `AppScaffold(scrollUnderBar: true)`.
+class _BarInset extends InheritedWidget {
+  const _BarInset({required this.top, required super.child});
+
+  final double top;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_BarInset>()?.top ?? 0;
+
+  @override
+  bool updateShouldNotify(_BarInset oldWidget) => oldWidget.top != top;
+}
+
 /// The scaffold every screen uses.
 ///
-/// It carries three things no screen should have to remember: the wash, the
-/// right text direction, and the clearance the floating glass bar needs to
-/// have something scrolling underneath it. Glass with a flat colour behind it
-/// is not glass — it is a grey rectangle.
+/// It carries four things no screen should have to remember: the living glass
+/// backdrop ([MeshBackground]), the right text direction, a glass header, and
+/// the clearance the floating tab bar needs.
+///
+/// ```dart
+/// AppScaffold(
+///   title: 'bookmarks',                       // a localization key
+///   showBack: true,                           // glass back button
+///   actions: [AppIconButton(icon: Icons.add, onPressed: _add)],
+///   body: ListView(padding: AppScaffold.scrollPaddingOf(context), …),
+/// )
+/// ```
+///
+/// Inside the home shell (a tab page) it stays transparent over the shell's
+/// own backdrop; pushed over the shell it paints its own.
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
     super.key,
@@ -85,6 +373,8 @@ class AppScaffold extends StatelessWidget {
     this.floatingActionButtonLocation,
     this.bottomBar,
     this.extendBody = true,
+    this.scrollUnderBar = false,
+    this.largeTitleController,
   });
 
   final Widget body;
@@ -104,6 +394,14 @@ class AppScaffold extends StatelessWidget {
   final Widget? bottomBar;
   final bool extendBody;
 
+  /// Let the page scroll *under* the glass header (iOS 27): the bar frosts in
+  /// as content passes beneath it. The page's scrollable must then pad its top
+  /// with `AppScaffold.scrollPaddingOf(context)` (which adds the bar's height).
+  final bool scrollUnderBar;
+
+  /// Collapsing large title; see [AppLargeTitle].
+  final GlassLargeTitleController? largeTitleController;
+
   /// Padding for a scrollable that must clear the floating nav bar.
   static const EdgeInsets scrollPadding = EdgeInsets.fromLTRB(
     AppSpacing.page,
@@ -112,14 +410,17 @@ class AppScaffold extends StatelessWidget {
     AppSpacing.navClearance,
   );
 
-  /// [scrollPadding] with side gutters that shrink on a narrow phone.
+  /// [scrollPadding] with side gutters that shrink on a narrow phone, a bottom
+  /// that also clears the mini-player while it is up, and — under a
+  /// `scrollUnderBar` scaffold — a top that clears the glass header.
   static EdgeInsets scrollPaddingOf(BuildContext context) {
     final page = AppDensity.of(context).pagePadding;
+    final shell = AppShellScope.maybeOf(context);
     return EdgeInsets.fromLTRB(
       page,
-      AppSpacing.sm,
+      AppSpacing.sm + _BarInset.of(context),
       page,
-      AppSpacing.navClearance,
+      AppSpacing.navClearance + (shell?.extraBottomInset ?? 0),
     );
   }
 
@@ -128,99 +429,67 @@ class AppScaffold extends StatelessWidget {
     final tokens = context.tokens;
     final hasHeader =
         title != null || titleWidget != null || showBack || actions != null;
+    final shell = AppShellScope.maybeOf(context);
+    final scrollUnder = scrollUnderBar && hasHeader;
 
-    return Directionality(
-      textDirection: context.appTextDirection,
-      child: MeshBackground(
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          extendBody: extendBody,
-          // Behind the bar only when there is no bar: with a header, extending
-          // pushes the first row of content underneath the title and the two
-          // read as one stuck-together block.
-          extendBodyBehindAppBar: !hasHeader,
-          appBar:
-              hasHeader
-                  ? AppBar(
-                    backgroundColor: Colors.transparent,
-                    surfaceTintColor: Colors.transparent,
-                    elevation: 0,
-                    scrolledUnderElevation: 0,
-                    centerTitle: true,
-                    automaticallyImplyLeading: false,
-                    // Matching side widths keep the title optically centred.
-                    // A 64px theme button next to a 52px profile is what
-                    // shoved "صباح الخير" off the middle of the bar.
-                    leadingWidth: 56,
-                    titleSpacing: 0,
-                    leading: leading ?? (showBack ? _BackButton(onBack) : null),
-                    title:
-                        titleWidget ??
-                        (title == null
-                            ? null
-                            : FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                context.tr(title!),
-                                maxLines: 1,
-                                style: AppTextStyles.display(
-                                  context,
-                                  fontSize: 18,
-                                  color: tokens.ink,
-                                ),
-                              ),
-                            )),
-                    actions:
-                        actions == null
-                            ? null
-                            : [
-                              for (final action in actions!)
-                                SizedBox(
-                                  width: 56,
-                                  child: Center(child: action),
-                                ),
-                            ],
-                  )
-                  : null,
-          body: SafeArea(bottom: false, child: body),
-          bottomNavigationBar: bottomBar,
-          floatingActionButton: floatingActionButton,
-          floatingActionButtonLocation: floatingActionButtonLocation,
-        ),
-      ),
+    final bar =
+        hasHeader
+            ? AppGlassBar(
+              scrollUnder: scrollUnder,
+              largeTitleController: largeTitleController,
+              leading: leading ?? (showBack ? AppBackButton(onPressed: onBack) : null),
+              title:
+                  titleWidget ??
+                  (title == null
+                      ? null
+                      : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          context.tr(title!),
+                          maxLines: 1,
+                          style: AppTextStyles.display(
+                            context,
+                            fontSize: 18,
+                            color: tokens.ink,
+                          ),
+                        ),
+                      )),
+              actions:
+                  actions == null
+                      ? null
+                      : [
+                        for (final action in actions!)
+                          SizedBox(width: 44, child: Center(child: action)),
+                      ],
+            )
+            : null;
+
+    Widget content = Scaffold(
+      backgroundColor: Colors.transparent,
+      extendBody: extendBody,
+      // Behind the bar only when there is no bar or the page opted into
+      // scrolling under it: otherwise extending pushes the first row of content
+      // underneath the title and the two read as one stuck-together block.
+      extendBodyBehindAppBar: !hasHeader || scrollUnder,
+      appBar: bar,
+      body:
+          scrollUnder
+              ? _BarInset(
+                top:
+                    MediaQuery.paddingOf(context).top +
+                    AppGlassBar.toolbarHeight,
+                child: body,
+              )
+              : SafeArea(bottom: false, child: body),
+      bottomNavigationBar: bottomBar,
+      floatingActionButton: floatingActionButton,
+      floatingActionButtonLocation: floatingActionButtonLocation,
     );
-  }
-}
 
-class _BackButton extends StatelessWidget {
-  const _BackButton(this.onBack);
+    if (shell == null || !shell.providesBackdrop) {
+      content = MeshBackground(child: content);
+    }
 
-  final VoidCallback? onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-
-    return Center(
-      child: Material(
-        color: tokens.surface,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onBack ?? () => Navigator.of(context).maybePop(),
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(
-              context.isAppRtl
-                  ? Icons.arrow_forward_rounded
-                  : Icons.arrow_back_rounded,
-              size: 19,
-              color: tokens.ink,
-            ),
-          ),
-        ),
-      ),
-    );
+    return Directionality(textDirection: context.appTextDirection, child: content);
   }
 }
