@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:islamic_app/core/theme/design_tokens.dart';
-import 'package:islamic_app/core/utils/duration_words.dart';
 import 'package:islamic_app/core/widgets/app_glass_scope.dart';
 import 'package:islamic_app/core/widgets/app_section.dart';
 import 'package:islamic_app/features/prayer_times/data/services/mosque_finder.dart';
@@ -21,7 +20,8 @@ import 'package:islamic_app/features/prayer_times/presentation/providers/nearby_
 import 'package:islamic_app/features/prayer_times/presentation/widgets/mosque_radar.dart';
 import 'package:islamic_app/features/prayer_times/presentation/widgets/prayer_log_card.dart';
 import 'package:islamic_app/features/prayer_times/data/prayer_log_store.dart';
-import 'package:islamic_app/features/prayer_times/presentation/widgets/prayer_hero.dart';
+import 'package:islamic_app/features/prayer_times/domain/entities/prayer_times_entity.dart';
+import 'package:islamic_app/features/prayer_times/presentation/widgets/prayer_day_hero.dart';
 import 'package:islamic_app/features/prayer_times/presentation/widgets/prayer_times_card.dart';
 import 'package:islamic_app/features/prayer_times/presentation/widgets/qibla_compass.dart';
 import 'package:islamic_app/shared/providers/app_providers.dart';
@@ -136,25 +136,35 @@ void main() {
 
   const sizes = [Size(320, 640), Size(390, 844), Size(768, 1024)];
 
-  group('PrayerHero', () {
-    Widget hero({bool night = false}) => Scaffold(
+  group('PrayerDayPanel', () {
+    const prayers = [
+      PrayerEntity(name: 'Fajr', time: '05:00'),
+      PrayerEntity(name: 'Dhuhr', time: '12:30'),
+      PrayerEntity(name: 'Asr', time: '15:45'),
+      PrayerEntity(name: 'Maghrib', time: '18:20'),
+      PrayerEntity(name: 'Isha', time: '19:40'),
+    ];
+
+    DateTime at(int hour, [int minute = 0]) {
+      final n = DateTime.now();
+      return DateTime(n.year, n.month, n.day, hour, minute);
+    }
+
+    Widget panel(
+      DateTime now, {
+      VoidCallback? onPlace,
+      VoidCallback? onStrip,
+    }) => Scaffold(
       body: SingleChildScrollView(
-        child: PrayerHero(
-          progress: 0.42,
-          headline: 'ساعتان و٥٩ دقيقة',
-          headlineParts: const [
-            DurationPart(unit: 'ساعتان'),
-            DurationPart(value: '٥٩', unit: 'دقيقة'),
-          ],
-          isNight: night,
-          untilLabel: 'حتى العصر',
-          placeLabel: 'دمنهور، البحيرة، مصر',
-          onPlaceTap: () {},
-          dateLabel: '٢٠ جمادى الآخرة ١٤٤٨',
-          startLabel: 'الظهر',
-          startTime: '١٢:٣٦ م',
-          endLabel: 'العصر',
-          endTime: '٣:٥١ م',
+        child: PrayerDayPanel(
+          prayers: prayers,
+          now: now,
+          onTapStrip: onStrip,
+          header: PrayerHeroHeader(
+            dateLabel: '٢٠ جمادى الآخرة ١٤٤٨',
+            locationLabel: 'دمنهور، البحيرة، مصر',
+            onLocationTap: onPlace,
+          ),
         ),
       ),
     );
@@ -168,7 +178,12 @@ void main() {
             for (final scale in [1.0, 1.3]) {
               viewport(tester, size);
               await tester.pumpWidget(
-                app(hero(night: dark), dark: dark, rtl: rtl, textScale: scale),
+                app(
+                  panel(at(14), onPlace: () {}),
+                  dark: dark,
+                  rtl: rtl,
+                  textScale: scale,
+                ),
               );
               await settle(tester);
               expect(
@@ -182,45 +197,71 @@ void main() {
       }
     });
 
-    testWidgets('names the next prayer and keeps the digits large', (
+    testWidgets('names the next prayer and counts down to it', (tester) async {
+      viewport(tester, const Size(390, 844));
+      await tester.pumpWidget(app(panel(at(14))));
+      await settle(tester);
+
+      expect(find.textContaining('حتى العصر'), findsOneWidget);
+      // 14:00 to 15:45 is an hour and forty-five minutes.
+      expect(find.text('٤٥'), findsOneWidget);
+      // All five prayers are on the timeline.
+      for (final name in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) {
+        expect(find.text(name), findsWidgets);
+      }
+    });
+
+    testWidgets('after Isha it counts to tomorrow, not to zero', (
       tester,
     ) async {
       viewport(tester, const Size(390, 844));
-      await tester.pumpWidget(app(hero()));
+      await tester.pumpWidget(app(panel(at(22))));
       await settle(tester);
 
-      expect(find.text('حتى العصر'), findsOneWidget);
-      expect(find.text('٥٩'), findsOneWidget);
-      expect(find.text('العصر'), findsOneWidget);
-      // The countdown is the number the screen exists to show.
-      expect(tester.getRect(find.text('٥٩')).height, greaterThan(30));
+      expect(find.textContaining('حتى الفجر'), findsOneWidget);
+      expect(find.text('حان الآن'), findsNothing);
     });
 
-    testWidgets('the place chip is a 44px target', (tester) async {
+    testWidgets('the place chip is a 44px target and opens the picker', (
+      tester,
+    ) async {
       viewport(tester, const Size(390, 844));
       var taps = 0;
-      await tester.pumpWidget(
-        app(
-          Scaffold(
-            body: PrayerHero(
-              progress: 0.1,
-              headline: '—',
-              headlineParts: const [],
-              isNight: false,
-              placeLabel: 'القاهرة',
-              onPlaceTap: () => taps++,
-            ),
-          ),
-        ),
-      );
+      await tester.pumpWidget(app(panel(at(14), onPlace: () => taps++)));
       await settle(tester);
+
       final chip = find.ancestor(
-        of: find.text('القاهرة'),
+        of: find.text('دمنهور، البحيرة، مصر'),
         matching: find.byType(InkWell),
       );
       expect(tester.getSize(chip.first).height, greaterThanOrEqualTo(44));
-      await tester.tap(find.text('القاهرة'));
+      await tester.tap(find.text('دمنهور، البحيرة، مصر'));
       expect(taps, 1);
+    });
+
+    test('PrayerDayState knows what has passed', () {
+      final slots = PrayerSlot.fromEntities(prayers);
+
+      final afternoon = PrayerDayState.at(slots, at(14));
+      expect(afternoon.current?.id, 'dhuhr');
+      expect(afternoon.next?.id, 'asr');
+      expect(afternoon.pastIds, {'fajr'});
+      expect(afternoon.progress, inInclusiveRange(0.0, 1.0));
+
+      // Before Fajr the prayer just gone is last night's Isha, and nothing
+      // of today has passed yet.
+      final small = PrayerDayState.at(slots, at(3));
+      expect(small.current?.id, 'isha');
+      expect(small.next?.id, 'fajr');
+      expect(small.pastIds, isEmpty);
+      expect(small.untilNext(at(3)), const Duration(hours: 2));
+
+      // After Isha the next Fajr is tomorrow's.
+      final night = PrayerDayState.at(slots, at(22));
+      expect(night.current?.id, 'isha');
+      expect(night.next?.id, 'fajr');
+      expect(night.untilNext(at(22)), const Duration(hours: 7));
+      expect(night.pastIds, {'fajr', 'dhuhr', 'asr', 'maghrib'});
     });
   });
 
