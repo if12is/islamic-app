@@ -4,6 +4,46 @@
 /// a key must not exist in the base dictionary or in another extra file.
 library;
 
-const Map<String, String> kEnPrayer = {};
+const Map<String, String> kEnPrayer = {
+  'prayer_next': 'Next',
+  'prayer_year_suffix': 'AH',
+  'prayer_legend_occasion': 'Occasion',
+  'prayer_legend_fasting': 'Fasting',
+  'prayer_legend_odd_night': 'Odd night',
+  'prayer_hijri_month_1': 'Muharram',
+  'prayer_hijri_month_2': 'Safar',
+  'prayer_hijri_month_3': "Rabi' al-awwal",
+  'prayer_hijri_month_4': "Rabi' al-thani",
+  'prayer_hijri_month_5': 'Jumada al-awwal',
+  'prayer_hijri_month_6': 'Jumada al-thani',
+  'prayer_hijri_month_7': 'Rajab',
+  'prayer_hijri_month_8': "Sha'ban",
+  'prayer_hijri_month_9': 'Ramadan',
+  'prayer_hijri_month_10': 'Shawwal',
+  'prayer_hijri_month_11': "Dhu al-Qi'dah",
+  'prayer_hijri_month_12': 'Dhu al-Hijjah',
+  'prayer_log_today_count': '{done} of {total} today',
+  'prayer_radar_north': 'N',
+};
 
-const Map<String, String> kArPrayer = {};
+const Map<String, String> kArPrayer = {
+  'prayer_next': 'التالية',
+  'prayer_year_suffix': 'هـ',
+  'prayer_legend_occasion': 'مناسبة',
+  'prayer_legend_fasting': 'صيام',
+  'prayer_legend_odd_night': 'ليلة وترية',
+  'prayer_hijri_month_1': 'محرم',
+  'prayer_hijri_month_2': 'صفر',
+  'prayer_hijri_month_3': 'ربيع الأول',
+  'prayer_hijri_month_4': 'ربيع الآخر',
+  'prayer_hijri_month_5': 'جمادى الأولى',
+  'prayer_hijri_month_6': 'جمادى الآخرة',
+  'prayer_hijri_month_7': 'رجب',
+  'prayer_hijri_month_8': 'شعبان',
+  'prayer_hijri_month_9': 'رمضان',
+  'prayer_hijri_month_10': 'شوال',
+  'prayer_hijri_month_11': 'ذو القعدة',
+  'prayer_hijri_month_12': 'ذو الحجة',
+  'prayer_log_today_count': '{done} من {total} اليوم',
+  'prayer_radar_north': 'ش',
+};
