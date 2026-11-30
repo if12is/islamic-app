@@ -99,3 +99,6 @@ tool/tilawa/node_modules/
 
 # Web build used by tool/web_check
 build/web/
+
+# Agent worktrees
+.claude/worktrees/
