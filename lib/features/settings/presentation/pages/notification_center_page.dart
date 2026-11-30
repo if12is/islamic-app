@@ -2197,9 +2197,7 @@ class _LinkRow extends StatelessWidget {
                 )
               else
                 Icon(
-                  rtl
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded,
+                  Icons.chevron_right_rounded,
                   size: 22,
                   color: tokens.inkFaint,
                 ),

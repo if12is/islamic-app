@@ -231,9 +231,7 @@ class _LastReadCardState extends State<LastReadCard> {
                                 ),
                                 const SizedBox(width: 6),
                                 Icon(
-                                  rtl
-                                      ? Icons.arrow_back_rounded
-                                      : Icons.arrow_forward_rounded,
+                                  Icons.arrow_forward_rounded,
                                   size: 18,
                                   color: tokens.goldBright,
                                 ),

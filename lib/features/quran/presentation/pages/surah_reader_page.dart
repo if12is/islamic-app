@@ -1407,10 +1407,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         surfaceStyle: lg.GlassSurfaceStyle.solid,
         child: AppGlassButton(
           style: AppButtonStyle.primary,
-          icon:
-              context.isAppRtl
-                  ? Icons.arrow_back_ios_new_rounded
-                  : Icons.arrow_forward_ios_rounded,
+          icon: Icons.arrow_forward_ios_rounded,
           label: context.tr('next_surah'),
           onPressed:
               () => Navigator.of(context).pushReplacement(

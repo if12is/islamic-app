@@ -292,9 +292,7 @@ class AppListTile extends StatelessWidget {
               if (chevron) ...[
                 const SizedBox(width: AppSpacing.sm),
                 Icon(
-                  rtl
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded,
+                  Icons.chevron_right_rounded,
                   size: 22,
                   color: tokens.inkFaint,
                 ),

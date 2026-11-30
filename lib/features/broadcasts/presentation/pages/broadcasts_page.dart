@@ -308,12 +308,7 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Icon(
-              context.isAppRtl
-                  ? Icons.chevron_left_rounded
-                  : Icons.chevron_right_rounded,
-              color: tokens.inkFaint,
-            ),
+            Icon(Icons.chevron_right_rounded, color: tokens.inkFaint),
           ],
         ),
       ),
@@ -387,13 +382,7 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
             ),
           ),
           if (isCurrent && radio.playing) _LiveDot(colour: tokens.brand),
-          if (isTv)
-            Icon(
-              context.isAppRtl
-                  ? Icons.chevron_left_rounded
-                  : Icons.chevron_right_rounded,
-              color: tokens.inkFaint,
-            ),
+          if (isTv) Icon(Icons.chevron_right_rounded, color: tokens.inkFaint),
         ],
       ),
     );

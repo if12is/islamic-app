@@ -73,12 +73,7 @@ class HaramainTeaserCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              Icon(
-                context.isAppRtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                color: tokens.inkFaint,
-              ),
+              Icon(Icons.chevron_right_rounded, color: tokens.inkFaint),
             ],
           ),
         ),

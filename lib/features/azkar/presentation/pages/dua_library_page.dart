@@ -261,9 +261,7 @@ class _DuaShelfPage extends StatelessWidget {
                           '${localizeDigits(context, '${category.azkar.length}')} '
                           '${context.tr('zekr_word')}',
                       trailing: Icon(
-                        context.isAppRtl
-                            ? Icons.chevron_left_rounded
-                            : Icons.chevron_right_rounded,
+                        Icons.chevron_right_rounded,
                         size: 22,
                         color: tokens.inkFaint,
                       ),

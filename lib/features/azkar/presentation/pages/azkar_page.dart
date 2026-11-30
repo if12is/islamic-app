@@ -382,9 +382,7 @@ class _AzkarPageState extends ConsumerState<AzkarPage> {
               ),
               if (chevron)
                 Icon(
-                  context.isAppRtl
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded,
+                  Icons.chevron_right_rounded,
                   size: 22,
                   color: tokens.inkFaint,
                 ),
@@ -523,9 +521,7 @@ class _AzkarPageState extends ConsumerState<AzkarPage> {
               ),
             ),
             Icon(
-              context.isAppRtl
-                  ? Icons.chevron_left_rounded
-                  : Icons.chevron_right_rounded,
+              Icons.chevron_right_rounded,
               size: 22,
               color: context.tokens.inkFaint,
             ),

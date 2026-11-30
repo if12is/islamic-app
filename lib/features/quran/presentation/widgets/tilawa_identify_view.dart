@@ -241,9 +241,7 @@ class _VerseCard extends StatelessWidget {
                 ),
               const SizedBox(width: 4),
               Icon(
-                context.isAppRtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
+                Icons.chevron_right_rounded,
                 size: 20,
                 color: tokens.inkFaint,
               ),

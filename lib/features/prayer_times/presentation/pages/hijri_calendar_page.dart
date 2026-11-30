@@ -284,7 +284,7 @@ class _MonthHeader extends StatelessWidget {
       children: [
         AppIconButton(
           tooltip: context.tr('previous_month'),
-          icon: rtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+          icon: Icons.chevron_left_rounded,
           flat: true,
           onPressed: onPrevious,
         ),
@@ -326,7 +326,7 @@ class _MonthHeader extends StatelessWidget {
         ),
         AppIconButton(
           tooltip: context.tr('next_month'),
-          icon: rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+          icon: Icons.chevron_right_rounded,
           flat: true,
           onPressed: onNext,
         ),

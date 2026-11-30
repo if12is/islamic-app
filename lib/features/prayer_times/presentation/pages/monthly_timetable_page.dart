@@ -691,10 +691,7 @@ class _MonthBar extends StatelessWidget {
               tooltip: context.tr('previous_month'),
               onPressed: onPrevious,
               flat: true,
-              icon:
-                  rtl
-                      ? Icons.chevron_right_rounded
-                      : Icons.chevron_left_rounded,
+              icon: Icons.chevron_left_rounded,
             ),
             Expanded(
               child: AnimatedSwitcher(
@@ -741,10 +738,7 @@ class _MonthBar extends StatelessWidget {
               tooltip: context.tr('next_month'),
               onPressed: onNext,
               flat: true,
-              icon:
-                  rtl
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded,
+              icon: Icons.chevron_right_rounded,
             ),
             AppIconButton(
               tooltip: context.tr('share_image'),

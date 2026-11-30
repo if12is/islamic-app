@@ -256,9 +256,7 @@ class _TaskRow extends ConsumerWidget {
                 ),
                 const SizedBox(width: 2),
                 Icon(
-                  context.isAppRtl
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded,
+                  Icons.chevron_right_rounded,
                   size: 20,
                   color: tokens.inkFaint,
                 ),
