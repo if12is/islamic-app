@@ -2149,7 +2149,6 @@ class _LinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,

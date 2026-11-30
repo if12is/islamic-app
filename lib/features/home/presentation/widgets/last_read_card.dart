@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/star_outline.dart';
@@ -56,7 +55,6 @@ class _LastReadCardState extends State<LastReadCard> {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final ink = tokens.onGold;
-    final rtl = context.isAppRtl;
 
     return PressScale(
       pressed: _pressed,

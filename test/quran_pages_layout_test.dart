@@ -6,7 +6,6 @@ import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:islamic_app/core/theme/design_tokens.dart';
 import 'package:islamic_app/core/widgets/app_glass_scope.dart';
 import 'package:islamic_app/features/quran/data/bookmark_store.dart';
-import 'package:islamic_app/features/quran/data/services/quran_local_service.dart';
 import 'package:islamic_app/features/quran/domain/entities/khatmah_plan.dart';
 import 'package:islamic_app/features/quran/presentation/pages/bookmarks_page.dart';
 import 'package:islamic_app/features/quran/presentation/pages/notes_page.dart';
