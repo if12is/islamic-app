@@ -94,7 +94,22 @@ window.host = {
         ? tilawa.startMemorization(passage, POLICY)
         : tilawa.startFreeRecitation(POLICY);
       unsubscribe = session.subscribe(onEvent);
-      const options = { onLevel: (db) => post({ t: "level", db }) };
+      // Level and lag, ten times a second at most (the engine calls back every
+      // 20 ms and every message crosses the JavaScript channel). Lag is how far
+      // behind real time the engine is: wall-clock since listening began minus
+      // the audio it has been fed. A phone that cannot keep up shows it here.
+      const live = session;
+      let startedAt = 0;
+      let lastPost = 0;
+      const options = {
+        onLevel: (db) => {
+          const now = performance.now();
+          if (!startedAt) startedAt = now;
+          if (now - lastPost < 100) return;
+          lastPost = now;
+          post({ t: "level", db, lagMs: Math.max(0, Math.round(now - startedAt - live.now())) });
+        },
+      };
       mic = await tilawa.listen(session, options);
       post({ t: "listening" });
     } catch (e) {

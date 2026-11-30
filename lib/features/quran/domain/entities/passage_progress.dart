@@ -45,8 +45,10 @@ class PassageProgress {
   /// Confirmed mistakes below this are ignored.
   static const double minMistakeConfidence = 0.75;
 
-  /// A word must be this many words behind the span's end to count as recited.
-  static const int settleWords = 2;
+  /// A word must be this many words behind the span's end to count as
+  /// recited. One keeps the screen close behind the reciter; the faint
+  /// "tentative" state covers the last word.
+  static const int settleWords = 1;
 
   /// Split display text into words, dropping tokens that carry no letters
   /// (stop-mark glyphs and verse numbers sit between words in some texts and

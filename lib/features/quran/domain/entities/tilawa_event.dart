@@ -84,7 +84,10 @@ sealed class TilawaEvent {
       case 'listening':
         return const TilawaListening();
       case 'level':
-        return TilawaLevel((json['db'] as num?)?.toDouble() ?? -90);
+        return TilawaLevel(
+          (json['db'] as num?)?.toDouble() ?? -90,
+          (json['lagMs'] as num?)?.toInt() ?? 0,
+        );
       case 'position':
         final observed = json['observed'];
         final top =
@@ -173,9 +176,13 @@ class TilawaListening extends TilawaEvent {
 }
 
 class TilawaLevel extends TilawaEvent {
-  const TilawaLevel(this.db);
+  const TilawaLevel(this.db, [this.lagMs = 0]);
 
   final double db;
+
+  /// How far behind real time the engine is, in ms: near zero when the phone
+  /// keeps up, growing when it cannot.
+  final int lagMs;
 }
 
 class TilawaPosition extends TilawaEvent {

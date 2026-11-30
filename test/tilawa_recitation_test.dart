@@ -136,14 +136,12 @@ void main() {
       () {
         final progress = _passage();
         progress.apply(TilawaEvent.parse(_position(1, 2))!);
-        expect(progress.statusAt(0), WordStatus.tentative);
+        expect(progress.statusAt(0), WordStatus.recited);
         expect(progress.statusAt(1), WordStatus.tentative);
         expect(progress.statusAt(2), WordStatus.pending);
 
         progress.apply(TilawaEvent.parse(_position(1, 4))!);
-        expect(progress.statusAt(0), WordStatus.recited);
-        expect(progress.statusAt(1), WordStatus.recited);
-        expect(progress.statusAt(2), WordStatus.tentative);
+        expect(progress.statusAt(2), WordStatus.recited);
         expect(progress.statusAt(3), WordStatus.tentative);
         expect(progress.heardCount, 4);
       },
