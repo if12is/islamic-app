@@ -7,7 +7,7 @@ library;
 const Map<String, String> kEnHifz = {
   // Recitation check — hidden-words mode
   'recite_x_hidden_title': 'Hide the words',
-  'recite_x_hidden_sub': 'Each word appears as you recite it.',
+  'recite_x_hidden_sub': 'Words appear as you recite.',
   'recite_x_letter_hint': 'First-letter hint',
   'recite_x_word_hidden': 'Hidden word',
   'recite_x_idle': 'Ready when you are',
