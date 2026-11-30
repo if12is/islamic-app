@@ -59,6 +59,7 @@ dependencies:
   ffmpeg_kit_flutter_new_min_gpl: ^2.6.2
   webview_flutter: ^4.14.1
   webview_flutter_android: ^4.14.0
+  liquid_glass_widgets: ^1.23.0
 
 dev_dependencies:
   flutter_test:

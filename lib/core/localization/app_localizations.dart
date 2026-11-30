@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
+
+import 'extra/strings_extra.dart';
 
 /// Lightweight in-app localization for Arabic and English.
 class AppLocalizations {
@@ -11,7 +14,7 @@ class AppLocalizations {
   static Set<String> keysFor(String languageCode) =>
       (_localizedValues[languageCode] ?? const {}).keys.toSet();
 
-  static const Map<String, Map<String, String>> _localizedValues = {
+  static const Map<String, Map<String, String>> _baseValues = {
     'en': {
       // Imsakiya poster: weekday names and captions.
       'weekday': 'Day',
@@ -2875,6 +2878,50 @@ class AppLocalizations {
       'compass_nw': 'شمالاً غرباً',
     },
   };
+
+  /// The base dictionary plus every file in `extra/`, merged once on first
+  /// use (startup calls [ensureMerged] so a duplicate surfaces immediately in
+  /// debug). Pages add strings in `extra/strings_*.dart`, never here, so many
+  /// people can add keys at once without a merge conflict.
+  static final Map<String, Map<String, String>> _localizedValues = mergeExtras(
+    _baseValues,
+    kExtraStrings,
+  );
+
+  /// Forces the one-time merge now. Called from `main()` so that a duplicate
+  /// key between an extra file and the base dictionary trips the debug assert
+  /// on launch rather than on the first screen that happens to need it.
+  static void ensureMerged() => _localizedValues.length;
+
+  /// Merges extra dictionaries into [base] without ever overriding it.
+  ///
+  /// A key that already exists — in the base dictionary or in an earlier extra
+  /// file — is an authoring mistake: debug builds assert, release builds keep
+  /// the first definition so the app shows *something* sensible.
+  @visibleForTesting
+  static Map<String, Map<String, String>> mergeExtras(
+    Map<String, Map<String, String>> base,
+    List<(String, Map<String, String>, Map<String, String>)> extras,
+  ) {
+    final merged = <String, Map<String, String>>{
+      for (final entry in base.entries) entry.key: {...entry.value},
+    };
+    for (final (label, english, arabic) in extras) {
+      for (final (language, strings) in [('en', english), ('ar', arabic)]) {
+        final target = merged.putIfAbsent(language, () => {});
+        for (final entry in strings.entries) {
+          assert(
+            !target.containsKey(entry.key),
+            'Duplicate localization key "${entry.key}" ($language) in $label: '
+            'it is already defined in the base dictionary or another extra '
+            'file. Extras never override existing keys.',
+          );
+          target.putIfAbsent(entry.key, () => entry.value);
+        }
+      }
+    }
+    return merged;
+  }
 
   static String tr(BuildContext context, String key) {
     final languageCode = Localizations.localeOf(context).languageCode;
