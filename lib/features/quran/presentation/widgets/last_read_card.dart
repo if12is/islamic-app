@@ -212,7 +212,10 @@ class _HeroPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final foreground = filled ? tokens.surfaceRaised : tokens.onGold;
+    final foreground =
+        filled
+            ? (tokens.isDark ? tokens.ink : tokens.surfaceRaised)
+            : tokens.onGold;
 
     return Semantics(
       button: true,

@@ -565,7 +565,13 @@ class _Artwork extends StatelessWidget {
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          Positioned.fill(
+          // A pool of light that fades out well beyond the tile, so it has no
+          // edge of its own to show.
+          Positioned(
+            left: -size * 0.35,
+            right: -size * 0.35,
+            top: -size * 0.35,
+            bottom: -size * 0.35,
             child: IgnorePointer(
               child: AnimatedOpacity(
                 duration: AppMotion.slow,
@@ -573,7 +579,7 @@ class _Artwork extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
-                      radius: 0.85,
+                      radius: 0.5,
                       colors: [
                         tokens.gold.withValues(
                           alpha: tokens.isDark ? 0.22 : 0.34,
@@ -729,19 +735,32 @@ class _SeekbarState extends State<_Seekbar> {
             // Time runs one way whatever the language: the bar always fills
             // from the start edge of the reading direction, and the slider
             // follows the ambient direction by itself.
-            AppSlider(
-              value: value.toDouble(),
-              max: max <= 0 ? 1 : max,
-              // Nothing loaded yet: a bar that can be dragged but does
-              // nothing is worse than one that plainly cannot.
-              onChanged:
-                  max <= 0 ? null : (raw) => setState(() => _dragging = raw),
-              onChangeEnd: (raw) async {
-                await widget.onSeek(Duration(milliseconds: raw.round()));
-                if (mounted) {
-                  setState(() => _dragging = null);
-                }
-              },
+            // A plain, high-contrast track: the shared glass slider's idle
+            // track vanishes against the glass panel it sits on, and a seek
+            // bar that cannot be seen cannot be used.
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 5,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
+                activeTrackColor: tokens.brand,
+                inactiveTrackColor: tokens.ink.withValues(alpha: 0.16),
+                thumbColor: tokens.brand,
+              ),
+              child: Slider(
+                value: value.toDouble(),
+                max: max <= 0 ? 1 : max,
+                // Nothing loaded yet: a bar that can be dragged but does
+                // nothing is worse than one that plainly cannot.
+                onChanged:
+                    max <= 0 ? null : (raw) => setState(() => _dragging = raw),
+                onChangeEnd: (raw) async {
+                  await widget.onSeek(Duration(milliseconds: raw.round()));
+                  if (mounted) {
+                    setState(() => _dragging = null);
+                  }
+                },
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),

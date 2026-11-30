@@ -274,8 +274,10 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
           Expanded(
             child: Text(
               '${context.tr('downloads_size')}: '
-              '${AudioDownloadService.formatBytes(state.totalBytes)} · '
-              '${state.downloads.length}',
+              // Isolated, so "0 B" keeps its own left-to-right order inside an
+              // Arabic line instead of being shuffled around the separator.
+              '\u2066${AudioDownloadService.formatBytes(state.totalBytes)}\u2069'
+              ' · ${localizeDigits(context, '${state.downloads.length}')}',
               style: AppTextStyles.caption(context, color: tokens.inkMuted),
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
 import '../../../../core/widgets/app_controls.dart';
@@ -274,7 +275,7 @@ class _PlaylistsPageState extends ConsumerState<PlaylistsPage> {
                 Text(
                   playlist.isEmpty
                       ? context.tr('playlist_empty')
-                      : '${playlist.surahs.length} '
+                      : '${localizeDigits(context, '${playlist.surahs.length}')} '
                           '${context.tr('surah_word')}'
                           '${playlist.isDailyWird ? ' · ${context.tr('playlist_daily')}' : ''}',
                   maxLines: 1,
@@ -445,11 +446,11 @@ class _PlaylistEditorPageState extends State<_PlaylistEditorPage> {
 
                     return AppListRow(
                       dense: true,
-                      badge: '${info.id}',
+                      badge: localizeDigits(context, '${info.id}'),
                       title: context.isAppRtl ? info.nameAr : info.nameEn,
                       meta:
-                          '${info.versesCount} ${context.tr('verses')}'
-                          '${count > 0 ? ' · ×$count' : ''}',
+                          '${localizeDigits(context, '${info.versesCount}')} ${context.tr('verses')}'
+                          '${count > 0 ? ' · ×${localizeDigits(context, '$count')}' : ''}',
                       trailing: Icon(
                         Icons.add_circle_outline_rounded,
                         size: 22,
