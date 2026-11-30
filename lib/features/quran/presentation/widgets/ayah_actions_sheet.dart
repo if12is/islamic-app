@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/widgets/app_cards.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
@@ -42,7 +43,8 @@ class AyahActionsSheet extends ConsumerStatefulWidget {
       context: context,
       title:
           '${context.tr('surah_word')} ${verse.surahNameAr} · '
-          '${context.tr('ayah_word')} ${verse.numberInSurah}',
+          '${context.tr('ayah_word')} '
+          '${localizeDigits(context, '${verse.numberInSurah}')}',
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
         0,

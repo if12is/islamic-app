@@ -815,7 +815,19 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                 child: Center(
                   child: _ChromeTheme(
                     palette: palette,
-                    child: _Rise(child: _toolbar(palette, audio)),
+                    child: _Rise(
+                      // Five labelled buttons are wider than a 320 px phone;
+                      // shrink the capsule rather than clip it.
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width - 24,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _toolbar(palette, audio),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1108,7 +1120,10 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           isPlaying
               ? palette.highlight
               : isSelected
-              ? palette.highlight.withValues(alpha: 0.5)
+              // A step softer than the playing highlight. It used to set an
+              // absolute 0.5 alpha, which made a mere selection three times
+              // stronger than the verse being recited.
+              ? palette.highlight.withValues(alpha: palette.highlight.a * 0.8)
               : isBookmarked
               ? palette.accent.withValues(alpha: 0.12)
               : null;
