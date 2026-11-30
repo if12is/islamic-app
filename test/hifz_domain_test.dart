@@ -33,7 +33,10 @@ void main() {
     test('stays quiet while the engine keeps up', () {
       final watch = LagWatch();
       for (var i = 0; i < 100; i++) {
-        expect(watch.update(700, t0.add(Duration(milliseconds: i * 100))), isFalse);
+        expect(
+          watch.update(700, t0.add(Duration(milliseconds: i * 100))),
+          isFalse,
+        );
       }
       expect(watch.raised, isFalse);
       expect(watch.over, isFalse);

@@ -43,12 +43,15 @@ void main() {
 
   final due = HifzItem.fresh(surahNumber: 114, fromAyah: 1, toAyah: 6);
   final due2 = HifzItem.fresh(surahNumber: 112, fromAyah: 1, toAyah: 4);
-  final later = HifzItem.fresh(surahNumber: 78, fromAyah: 1, toAyah: 5)
-      .copyWith(
-        box: 3,
-        reviews: 4,
-        dueDate: DateTime.now().add(const Duration(days: 6)),
-      );
+  final later = HifzItem.fresh(
+    surahNumber: 78,
+    fromAyah: 1,
+    toAyah: 5,
+  ).copyWith(
+    box: 3,
+    reviews: 4,
+    dueDate: DateTime.now().add(const Duration(days: 6)),
+  );
 
   Widget host(
     Widget home, {
@@ -170,26 +173,26 @@ void main() {
       await tester.tap(find.text('Easy'));
       await settle(tester);
       expect(find.text('Review complete'), findsOneWidget);
-      expect(find.text('2 passages reviewed today. See you tomorrow.'),
-          findsOneWidget);
+      expect(
+        find.text('2 passages reviewed today. See you tomorrow.'),
+        findsOneWidget,
+      );
       expect(find.text('Done'), findsOneWidget);
     });
   });
 
   group('quiz', () {
     testWidgets('a round ends on a result and plays again', (tester) async {
-      viewport(tester, const Size(390, 1000));
+      viewport(tester, const Size(390, 3000));
       await tester.pumpWidget(host(const HifzQuizPage()));
       await settle(tester);
 
       for (var i = 0; i < 10; i++) {
-        expect(find.text('${i + 1}/10'), findsOneWidget);
-        // Tap the first option (the letter badge's row).
-        await tester.tap(find.byType(InkWell).first);
+        expect(find.text('${i + 1}/10'), findsOneWidget, reason: 'round $i');
+        // Tap the first option through its letter badge.
+        await tester.tap(find.text('أ'));
         await settle(tester);
-        await tester.tap(
-          find.text(i == 9 ? 'See the result' : 'Next'),
-        );
+        await tester.tap(find.text(i == 9 ? 'See the result' : 'Next'));
         await settle(tester);
       }
       expect(find.text('Round complete'), findsOneWidget);
@@ -212,7 +215,9 @@ void main() {
           ) async {
             viewport(tester, size);
             tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-            addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
 
             for (final page in [
               const HifzPage(),
@@ -220,12 +225,7 @@ void main() {
               const HifzQuizPage(),
             ]) {
               await tester.pumpWidget(
-                host(
-                  page,
-                  items: [due, due2, later],
-                  lang: lang,
-                  dark: dark,
-                ),
+                host(page, items: [due, due2, later], lang: lang, dark: dark),
               );
               await settle(tester);
               expect(tester.takeException(), isNull, reason: '$page');

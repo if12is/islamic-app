@@ -144,50 +144,48 @@ class _TilawaMicButtonState extends State<TilawaMicButton>
                   ),
                 ),
               ),
-              Semantics(
-                button: true,
-                label: widget.label,
-                child: GlassIconButton(
-                  icon: Icon(
-                    listening ? Icons.stop_rounded : Icons.mic_rounded,
-                    color: iconColor,
-                  ),
-                  onPressed: () {
-                    HapticFeedback.mediumImpact();
-                    widget.onPressed();
-                  },
-                  size: size,
-                  iconSize: 32,
-                  style: GlassButtonStyle.prominent,
-                  tintColor: tint,
-                  surfaceStyle: solid ? GlassSurfaceStyle.solid : null,
-                  color: solid ? tint : null,
-                  semanticLabel: widget.label,
+              GlassIconButton(
+                icon: Icon(
+                  listening ? Icons.stop_rounded : Icons.mic_rounded,
+                  color: iconColor,
                 ),
+                onPressed: () {
+                  HapticFeedback.mediumImpact();
+                  widget.onPressed();
+                },
+                size: size,
+                iconSize: 32,
+                style: GlassButtonStyle.prominent,
+                tintColor: tint,
+                surfaceStyle: solid ? GlassSurfaceStyle.solid : null,
+                color: solid ? tint : null,
+                semanticLabel: widget.label,
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
         // A readable plate: the label sits on the page backdrop, not on glass.
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: tokens.surface.withValues(alpha: 0.86),
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(
-              color: tokens.glassEdge.withValues(alpha: 0.5),
-              width: 0.8,
+        ExcludeSemantics(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: tokens.surface.withValues(alpha: 0.86),
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(
+                color: tokens.glassEdge.withValues(alpha: 0.5),
+                width: 0.8,
+              ),
             ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-            child: Text(
-              widget.label,
-              style: TextStyle(
-                fontFamily: AppTextStyles.bodyFamily,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: tokens.ink,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              child: Text(
+                widget.label,
+                style: TextStyle(
+                  fontFamily: AppTextStyles.bodyFamily,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.ink,
+                ),
               ),
             ),
           ),

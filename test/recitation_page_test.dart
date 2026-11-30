@@ -281,36 +281,40 @@ void main() {
     expect(find.text('First-letter hint'), findsOneWidget);
   });
 
-  testWidgets('the end of a session shows an honest summary and recites again', (
-    tester,
-  ) async {
-    viewport(tester, const Size(390, 1400));
-    final backend = _FakeBackend();
-    await tester.pumpWidget(host(backend));
-    await boot(tester);
-    await tester.tap(find.bySemanticsLabel('Start reciting'));
-    await tester.pump();
+  testWidgets(
+    'the end of a session shows an honest summary and recites again',
+    (tester) async {
+      viewport(tester, const Size(390, 1400));
+      final backend = _FakeBackend();
+      await tester.pumpWidget(host(backend));
+      await boot(tester);
+      await tester.tap(find.bySemanticsLabel('Start reciting'));
+      await tester.pump();
 
-    backend.listener.controller
-      ..add(_at(2, 2))
-      ..add(
-        const TilawaDone([
-          TilawaMistake(MistakeKind.wrongWord, WordPosition(114, 4, 1)),
-        ]),
-      );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+      backend.listener.controller
+        ..add(_at(2, 2))
+        ..add(
+          const TilawaDone([
+            TilawaMistake(MistakeKind.wrongWord, WordPosition(114, 4, 1)),
+          ]),
+        );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('This session'), findsOneWidget);
-    expect(find.text('Wrong word'), findsWidgets);
-    expect(find.textContaining('A mirror, not a judge'), findsOneWidget);
+      expect(find.text('This session'), findsOneWidget);
+      expect(find.text('Wrong word'), findsWidgets);
+      expect(find.textContaining('A mirror, not a judge'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Recite again'));
-    await tester.tap(find.text('Recite again'));
-    await tester.pump();
-    expect(backend.listener.starts, 2);
-    expect(find.text('This session'), findsNothing);
-  });
+      await tester.ensureVisible(find.text('Recite again'));
+      // Scroll the button clear of the floating mic.
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pump();
+      await tester.tap(find.text('Recite again'));
+      await tester.pump();
+      expect(backend.listener.starts, 2);
+      expect(find.text('This session'), findsNothing);
+    },
+  );
 
   testWidgets('a laggy engine suggests Lite, and only suggests it', (
     tester,
@@ -352,8 +356,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     await tester.tap(find.text('Use Lite'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(backend.preferred, TilawaTier.lite);
@@ -407,6 +413,7 @@ void main() {
     tester,
   ) async {
     viewport(tester);
+    viewport(tester, const Size(390, 1400));
     final backend = _FakeBackend(installed: null);
     await tester.pumpWidget(host(backend));
     await boot(tester);
@@ -468,7 +475,9 @@ void main() {
           ) async {
             viewport(tester, size);
             tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-            addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
             final backend = _FakeBackend();
             await tester.pumpWidget(host(backend, lang: lang, dark: dark));
             await boot(tester);
@@ -524,11 +533,12 @@ void main() {
       await boot(tester);
       expect(tester.takeException(), isNull);
 
+      await tester.pumpWidget(const SizedBox.shrink());
       final failing = _FakeBackend();
       await tester.pumpWidget(host(failing, lang: 'ar', dark: true));
       await boot(tester);
       failing.listener.controller.add(
-        const TilawaFailure(
+        TilawaFailure(
           stage: 'load',
           name: 'TilawaLoadError',
           message: 'a long engine message ' * 6,

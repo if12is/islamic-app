@@ -295,21 +295,20 @@ class _TierOption extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Flexible(
-                              child: Text(
-                                title,
-                                style: AppTextStyles.display(
-                                  context,
-                                  fontSize: 15,
-                                ),
+                            Text(
+                              title,
+                              style: AppTextStyles.display(
+                                context,
+                                fontSize: 15,
                               ),
                             ),
-                            if (recommended) ...[
-                              const SizedBox(width: 8),
+                            if (recommended)
                               _Badge(label: context.tr('recite_x_recommended')),
-                            ],
                           ],
                         ),
                         const SizedBox(height: 2),
@@ -803,15 +802,16 @@ class TilawaLiteHint extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
             children: [
               AppGlassButton(
                 label: context.tr('recite_x_not_now'),
                 style: AppButtonStyle.quiet,
                 onPressed: onDismiss,
               ),
-              const SizedBox(width: AppSpacing.sm),
               AppGlassButton(
                 label: context.tr('recite_x_use_lite'),
                 icon: Icons.bolt_rounded,
