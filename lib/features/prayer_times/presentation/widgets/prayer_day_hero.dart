@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/hijri_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
@@ -292,27 +293,40 @@ class _PrayerDayPanelState extends State<PrayerDayPanel> {
   }
 }
 
-/// The date on one side, the place on the other. With [onLocationTap] the
-/// place becomes a 44px chip that opens the location sheet.
+/// "٢٠ جمادى الآخرة ١٤٤٨": today in the Hijri calendar, in the reader's
+/// language and digits. The one date line both screens put in the hero.
+String prayerHijriDateLabel(
+  BuildContext context, {
+  required DateTime now,
+  int offsetDays = 0,
+}) {
+  final hijri = HijriService.fromGregorian(now, offsetDays: offsetDays);
+  final month = context.tr('prayer_hijri_month_${hijri.hMonth}');
+  return localizeDigits(context, '${hijri.hDay} $month ${hijri.hYear}');
+}
+
+/// The hero's header: the Hijri date on one side, and the place on the other
+/// as a 44px chip (a locator or a pin, the name, a drop-down arrow) that opens
+/// the location sheet. The same on the dashboard and on the prayer tab.
 class PrayerHeroHeader extends StatelessWidget {
   const PrayerHeroHeader({
     super.key,
     required this.dateLabel,
-    this.locationLabel,
-    this.onLocationTap,
-    this.locationIcon = Icons.place_outlined,
+    required this.locationLabel,
+    required this.onLocationTap,
+    this.locationIcon = Icons.my_location_rounded,
   });
 
   final String dateLabel;
-  final String? locationLabel;
-  final VoidCallback? onLocationTap;
+  final String locationLabel;
+  final VoidCallback onLocationTap;
+
+  /// A pin when the place was chosen by hand, a locator when it is the device.
   final IconData locationIcon;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final place = locationLabel;
-    final hasPlace = place != null && place.isNotEmpty;
 
     final dateText = Row(
       mainAxisSize: MainAxisSize.min,
@@ -334,87 +348,52 @@ class PrayerHeroHeader extends StatelessWidget {
       ],
     );
 
-    if (!hasPlace) {
-      return Row(children: [Flexible(child: dateText)]);
-    }
-
-    final placeStyle = AppTextStyles.caption(
-      context,
-      color: tokens.inkMuted,
-      fontSize: 12.5,
-    );
-
-    final placeWidget =
-        onLocationTap == null
-            ? Row(
+    Widget chipFor(bool narrow) => Material(
+      color: tokens.brand.withValues(alpha: 0.10),
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onLocationTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(locationIcon, size: 14, color: tokens.inkFaint),
-                const SizedBox(width: 2),
+                Icon(locationIcon, size: 16, color: tokens.brand),
+                const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    place,
+                    locationLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: placeStyle,
-                  ),
-                ),
-              ],
-            )
-            : Material(
-              color: tokens.brand.withValues(alpha: 0.10),
-              shape: const StadiumBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onLocationTap,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(locationIcon, size: 16, color: tokens.brand),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            place,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.body(
-                              context,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              height: 1.3,
-                              color: tokens.ink,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          Icons.expand_more_rounded,
-                          size: 18,
-                          color: tokens.inkMuted,
-                        ),
-                      ],
+                    style: AppTextStyles.body(
+                      context,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.3,
+                      color: tokens.ink,
                     ),
                   ),
                 ),
-              ),
-            );
+                if (!narrow) ...[
+                  const SizedBox(width: 2),
+                  Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: tokens.inkMuted,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
 
-    if (onLocationTap == null) {
-      return Row(
-        children: [
-          Flexible(child: dateText),
-          const SizedBox(width: AppSpacing.md),
-          Flexible(child: placeWidget),
-        ],
-      );
-    }
-
-    // With a chip to tap the date keeps its natural width (up to half the line)
-    // and the place takes what is left, trimming its name rather than the date.
+    // The date keeps its natural width (up to half the line) and the place
+    // takes what is left, trimming its name rather than the date.
     return LayoutBuilder(
       builder:
           (context, c) => Row(
@@ -427,7 +406,7 @@ class PrayerHeroHeader extends StatelessWidget {
               Expanded(
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: placeWidget,
+                  child: chipFor(c.maxWidth < 300),
                 ),
               ),
             ],

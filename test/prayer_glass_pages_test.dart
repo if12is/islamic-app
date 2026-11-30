@@ -163,7 +163,7 @@ void main() {
           header: PrayerHeroHeader(
             dateLabel: '٢٠ جمادى الآخرة ١٤٤٨',
             locationLabel: 'دمنهور، البحيرة، مصر',
-            onLocationTap: onPlace,
+            onLocationTap: onPlace ?? () {},
           ),
         ),
       ),

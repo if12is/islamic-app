@@ -7,8 +7,6 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
-import '../../../../core/utils/arabic_numerals.dart';
-import '../../../../core/services/hijri_service.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_scaffold.dart';
@@ -57,17 +55,6 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
-  }
-
-  String _localizeDigits(BuildContext context, String input) =>
-      localizeDigits(context, input);
-
-  /// "٢٠ جمادى الأولى ١٤٤٨" — today in the Hijri calendar.
-  String _hijriLabel(BuildContext context) {
-    final offset = ref.watch(prayerCalculationSettingsProvider).hijriOffsetDays;
-    final hijri = HijriService.fromGregorian(_currentTime, offsetDays: offset);
-    final name = context.tr('prayer_hijri_month_${hijri.hMonth}');
-    return _localizeDigits(context, '${hijri.hDay} $name ${hijri.hYear}');
   }
 
   @override
@@ -174,7 +161,14 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
                   prayers: entity.prayers,
                   now: _currentTime,
                   header: PrayerHeroHeader(
-                    dateLabel: _hijriLabel(context),
+                    dateLabel: prayerHijriDateLabel(
+                      context,
+                      now: _currentTime,
+                      offsetDays:
+                          ref
+                              .watch(prayerCalculationSettingsProvider)
+                              .hijriOffsetDays,
+                    ),
                     locationLabel: locationText,
                     locationIcon:
                         isManualLocation

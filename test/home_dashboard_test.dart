@@ -263,6 +263,46 @@ void main() {
       expect(find.textContaining('until'), findsOneWidget);
     });
 
+    testWidgets(
+      'the place is the prayer tab\'s 44px chip and opens its sheet',
+      (tester) async {
+        await boot();
+        var taps = 0;
+        await pump(
+          tester,
+          app(
+            Scaffold(
+              body: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  PrayerHero(
+                    prayers: prayers,
+                    dateLabel: 'today',
+                    locationLabel: 'Damanhur',
+                    onLocationTap: () => taps++,
+                    onOpenPrayers: () {},
+                  ),
+                ],
+              ),
+            ),
+            language: 'en',
+            dark: false,
+          ),
+          size: const Size(390, 844),
+        );
+
+        final chip = find.ancestor(
+          of: find.text('Damanhur'),
+          matching: find.byType(InkWell),
+        );
+        expect(tester.getSize(chip.first).height, greaterThanOrEqualTo(44));
+        await tester.tap(find.text('Damanhur'));
+        await tester.pump();
+        expect(taps, 1);
+        expect(find.byIcon(Icons.expand_more_rounded), findsOneWidget);
+      },
+    );
+
     testWidgets('tapping the timeline opens the prayer tab', (tester) async {
       await boot();
       var opened = 0;

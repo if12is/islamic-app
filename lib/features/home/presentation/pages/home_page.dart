@@ -39,6 +39,7 @@ import '../../../prayer_times/presentation/pages/hijri_calendar_page.dart';
 import '../../../prayer_times/presentation/pages/prayer_times_page.dart';
 import '../../../prayer_times/presentation/pages/qibla_page.dart';
 import '../../../prayer_times/presentation/providers/prayer_times_providers.dart';
+import '../../../prayer_times/presentation/widgets/location_picker_sheet.dart';
 import '../../../quran/data/services/quran_local_service.dart';
 import '../../../quran/presentation/pages/quran_page.dart';
 import '../../../quran/presentation/pages/recitation_page.dart';
@@ -288,47 +289,6 @@ class _HomeDashboard extends ConsumerWidget {
 
   const _HomeDashboard({required this.onOpenTab});
 
-  static const List<String> _weekdays = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
-  static const List<String> _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  /// Arabic reads the Hijri date; English has no month names for it, so it
-  /// reads the day of the week and the date instead.
-  String _dateLabel(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
-    if (context.isAppRtl) {
-      final offset =
-          ref.watch(prayerCalculationSettingsProvider).hijriOffsetDays;
-      final h = HijriService.fromGregorian(now, offsetDays: offset);
-      return localizeDigits(
-        context,
-        '${h.hDay} ${HijriService.monthName(h.hMonth)} ${h.hYear}',
-      );
-    }
-    return '${_weekdays[now.weekday - 1]}, ${now.day} '
-        '${_months[now.month - 1]} ${now.year}';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
@@ -388,9 +348,20 @@ class _HomeDashboard extends ConsumerWidget {
                       index: 0,
                       child: PrayerHero(
                         prayers: entity.prayers,
-                        dateLabel: _dateLabel(context, ref),
+                        dateLabel: prayerHijriDateLabel(
+                          context,
+                          now: DateTime.now(),
+                          offsetDays:
+                              ref
+                                  .watch(prayerCalculationSettingsProvider)
+                                  .hijriOffsetDays,
+                        ),
                         locationLabel: locationLabel,
                         onOpenPrayers: () => onOpenTab(4),
+                        onLocationTap: () async {
+                          await LocationPickerSheet.show(context);
+                          ref.invalidate(prayerTimesProvider);
+                        },
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
