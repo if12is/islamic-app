@@ -2,38 +2,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/islamic_ornaments.dart';
 import '../providers/reader_settings_provider.dart';
 
-/// Original vector ornament in the spirit of the printed Madinah Mushaf: the
-/// banner each surah opens with, the illuminated frame round the page it opens
-/// on, and the rosette that closes every verse.
+/// Original vector art in the spirit of the printed Madinah Mushaf: the title
+/// each surah opens with, in four shapes.
 ///
 /// Nothing here is traced or scanned. It is generated geometry — eight-pointed
 /// stars, scalloped rings, petals, a woven strip — drawn from one small set of
 /// helpers, so it is sharp at any size, costs no asset, and takes every colour
-/// from the reader's [OrnamentPalette]: change the page colour and the
-/// ornament changes with it.
+/// from the reader's [OrnamentPalette]: change the page colour and the title
+/// changes with it.
 ///
-/// The ornaments sit at the edges of the page and above the text, never behind
-/// it. The reading surface stays as quiet as it was.
+/// Only the title is ornamented. The reading surface — the margins, the verse
+/// markers, the text — is exactly as plain as it always was.
 
 // ---------------------------------------------------------------- geometry
-
-/// A star with [points] tips, between an outer and an inner radius.
-Path _starPath(Offset c, double outer, double inner, int points) {
-  final path = Path();
-  for (var i = 0; i < points * 2; i++) {
-    final radius = i.isEven ? outer : inner;
-    final angle = -math.pi / 2 + i * math.pi / points;
-    final p = c + Offset(math.cos(angle), math.sin(angle)) * radius;
-    if (i == 0) {
-      path.moveTo(p.dx, p.dy);
-    } else {
-      path.lineTo(p.dx, p.dy);
-    }
-  }
-  return path..close();
-}
 
 /// A circle edged with [bumps] shallow arcs, like the scalloped rim of a
 /// Mushaf medallion.
@@ -145,36 +129,174 @@ Paint _line(Color color, double width) =>
       ..strokeCap = StrokeCap.round
       ..color = color;
 
-// ----------------------------------------------------------------- banner
+// ------------------------------------------------------------------ shapes
 
-/// The surah banner: a long cartouche with a scalloped medallion at each end,
-/// a woven field between them, and a calm plaque in the middle for the name.
-class MushafBannerPainter extends CustomPainter {
-  const MushafBannerPainter({required this.palette});
+/// The Mushaf-style shapes a surah title can take. Each is a distinct piece
+/// of generated vector art, drawn in the page's [OrnamentPalette].
+enum MushafTitleShape {
+  /// A pointed-arch cartouche between ruled wings and small rosettes.
+  arch,
 
+  /// A rectangular plaque with a lobed medallion at each end.
+  plaque,
+
+  /// A round-ended banner with a khatam star at each end.
+  khatam,
+
+  /// A quiet bar: ruled wings, a rosette at each end, nothing else.
+  bar;
+
+  /// The shape each page uses when the title style is automatic, so that
+  /// changing the page colour changes the title's shape with its colours.
+  static MushafTitleShape autoFor(ReaderTheme theme) => switch (theme) {
+    ReaderTheme.auto => MushafTitleShape.plaque,
+    ReaderTheme.light => MushafTitleShape.arch,
+    ReaderTheme.sepia => MushafTitleShape.bar,
+    ReaderTheme.dark => MushafTitleShape.khatam,
+    ReaderTheme.green => MushafTitleShape.arch,
+    ReaderTheme.mushafGreen => MushafTitleShape.plaque,
+    ReaderTheme.mushafBlue => MushafTitleShape.khatam,
+  };
+
+  /// The shape to draw for a chosen [style] on [theme]; null for the plain
+  /// title, which the reader draws itself.
+  static MushafTitleShape? resolve(ReaderTitleStyle style, ReaderTheme theme) =>
+      switch (style) {
+        ReaderTitleStyle.auto => autoFor(theme),
+        ReaderTitleStyle.arch => MushafTitleShape.arch,
+        ReaderTitleStyle.plaque => MushafTitleShape.plaque,
+        ReaderTitleStyle.khatam => MushafTitleShape.khatam,
+        ReaderTitleStyle.bar => MushafTitleShape.bar,
+        ReaderTitleStyle.plain => null,
+      };
+}
+
+/// Draws one [shape] of surah title across the whole [Size] it is given, and
+/// says where the name goes.
+///
+/// Everything is proportional to the height, so a taller title (larger text)
+/// is the same drawing larger.
+class MushafTitlePainter extends CustomPainter {
+  const MushafTitlePainter({required this.shape, required this.palette});
+
+  final MushafTitleShape shape;
   final OrnamentPalette palette;
 
-  /// How wide the name plaque is, as a fraction of the space between the
-  /// medallions. The widget lays the lettering out over exactly this.
-  static const double plaqueFraction = 0.58;
-
-  /// The radius of an end medallion for a banner of this [height].
-  static double endRadius(double height) => height * 0.44;
+  /// Where the name and the verse count sit, for a title of [size]. It is
+  /// always a flat field in the plaque colour, so the text reads at AAA.
+  static Rect contentRect(MushafTitleShape shape, Size size) {
+    final w = size.width;
+    final h = size.height;
+    switch (shape) {
+      case MushafTitleShape.arch:
+        final aw = math.min(w * 0.6, h * 3.6);
+        return Rect.fromLTRB(
+          (w - aw) / 2 + aw * 0.12,
+          h * 0.3,
+          (w + aw) / 2 - aw * 0.12,
+          h - 5,
+        );
+      case MushafTitleShape.plaque:
+        final endR = h * 0.46;
+        final span = w - endR * 1.8;
+        final pw = span * 0.54;
+        return Rect.fromCenter(
+          center: Offset(w / 2, h / 2),
+          width: pw - h * 0.3,
+          height: h * 0.64,
+        );
+      case MushafTitleShape.khatam:
+        final pad = h * 0.98;
+        return Rect.fromLTRB(pad, h * 0.17, w - pad, h * 0.83);
+      case MushafTitleShape.bar:
+        final cw = math.min(w * 0.46, h * 3.1);
+        return Rect.fromCenter(
+          center: Offset(w / 2, h / 2),
+          width: cw,
+          height: h * 0.8,
+        );
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = palette;
-    final h = size.height;
-    final w = size.width;
-    final cy = h / 2;
-    final endR = endRadius(h);
-    if (w < endR * 4) {
+    if (size.width < size.height * 2.2) {
       return;
     }
+    switch (shape) {
+      case MushafTitleShape.arch:
+        _arch(canvas, size);
+      case MushafTitleShape.plaque:
+        _plaque(canvas, size);
+      case MushafTitleShape.khatam:
+        _khatamBanner(canvas, size);
+      case MushafTitleShape.bar:
+        _bar(canvas, size);
+    }
+  }
 
-    // The bar between the medallions.
-    final barTop = h * 0.2;
-    final barBottom = h * 0.8;
+  // -- arch ---------------------------------------------------------------
+
+  void _arch(Canvas canvas, Size size) {
+    final p = palette;
+    final w = size.width;
+    final h = size.height;
+    final cy = h * 0.62;
+    final aw = math.min(w * 0.6, h * 3.6);
+    final frame = Rect.fromLTWH((w - aw) / 2, 2, aw, h - 4);
+
+    // The wings: a double rule out to each edge, with a flower and a dot.
+    const wingGap = 4.0;
+    for (final side in const [-1.0, 1.0]) {
+      final inner = w / 2 + side * (aw / 2 - 2);
+      final outer = w / 2 + side * (w / 2 - 3);
+      for (final dy in const [-wingGap, wingGap]) {
+        canvas.drawLine(
+          Offset(inner, cy + dy),
+          Offset(outer, cy + dy),
+          _line(dy < 0 ? p.line : p.gold, dy < 0 ? 1 : 0.7),
+        );
+      }
+      final flower = Offset(w / 2 + side * (aw / 2 + (w - aw) / 4), cy);
+      if ((w - aw) / 4 > h * 0.22) {
+        _rosette(canvas, flower, h * 0.17, p, outline: false);
+      }
+      canvas.drawCircle(Offset(outer, cy), 2, Paint()..color = p.gold);
+    }
+
+    // The arch, double-lined, with a scalloped sill.
+    final arch = IslamicOrnaments.archPath(frame, pointPixels: h * 0.46);
+    canvas
+      ..drawPath(arch, Paint()..color = p.band)
+      ..drawPath(arch, _line(p.line, 1.5));
+    final inner = IslamicOrnaments.archPath(
+      frame.deflate(4),
+      pointPixels: h * 0.4,
+    );
+    canvas
+      ..drawPath(inner, Paint()..color = p.plaque)
+      ..drawPath(inner, _line(p.gold, 0.9));
+    // A small rosette in the spandrels either side of the point, and a star at
+    // the crown.
+    _khatam(canvas, Offset(w / 2, h * 0.17), h * 0.075, _line(p.line, 0.8));
+    canvas.drawCircle(
+      Offset(w / 2, h * 0.17),
+      h * 0.028,
+      Paint()..color = p.petalA,
+    );
+  }
+
+  // -- plaque -------------------------------------------------------------
+
+  void _plaque(Canvas canvas, Size size) {
+    final p = palette;
+    final w = size.width;
+    final h = size.height;
+    final cy = h / 2;
+    final endR = h * 0.46;
+
+    final barTop = h * 0.16;
+    final barBottom = h * 0.84;
     final bar = RRect.fromLTRBR(
       endR * 0.9,
       barTop,
@@ -184,15 +306,12 @@ class MushafBannerPainter extends CustomPainter {
     );
     canvas
       ..drawRRect(bar, Paint()..color = p.band)
-      ..drawRRect(bar, _line(p.line, 1.4))
-      ..drawRRect(bar.deflate(2.6), _line(p.gold, 0.8));
+      ..drawRRect(bar, _line(p.line, 1.3))
+      ..drawRRect(bar.deflate(2.4), _line(p.gold, 0.7));
 
-    final inner = bar.deflate(4);
-
-    // The name plaque, with pointed ends, as tall as the bar allows so the
-    // lettering has room.
+    final inner = bar.deflate(3.5);
     final span = bar.width;
-    final plaqueW = span * plaqueFraction;
+    final plaqueW = span * 0.54;
     final plaqueRect = Rect.fromCenter(
       center: Offset(w / 2, cy),
       width: plaqueW,
@@ -210,144 +329,239 @@ class MushafBannerPainter extends CustomPainter {
           ..close();
     canvas
       ..drawPath(plaque, Paint()..color = p.plaque)
-      ..drawPath(plaque, _line(p.gold, 1.1));
+      ..drawPath(plaque, _line(p.gold, 1));
 
-    // The woven strips run along the edges of the two fields either side of
-    // the plaque.
-    final weave1 = _line(p.line.withValues(alpha: 0.75), 0.9);
-    final weave2 = _line(p.gold.withValues(alpha: 0.95), 0.9);
-    const strip = 6.0;
-    final fieldLeft = Rect.fromLTRB(
-      inner.left,
-      inner.top,
-      plaqueRect.left + point - 2,
-      inner.bottom,
-    );
-    final fieldRight = Rect.fromLTRB(
-      plaqueRect.right - point + 2,
-      inner.top,
-      inner.right,
-      inner.bottom,
-    );
-    for (final field in [fieldLeft, fieldRight]) {
-      if (field.width <= 12) {
+    // Woven edges and a star in each field beside the plaque.
+    final weave1 = _line(p.line.withValues(alpha: 0.75), 0.8);
+    final weave2 = _line(p.gold.withValues(alpha: 0.95), 0.8);
+    for (final side in const [-1.0, 1.0]) {
+      final fieldInner = w / 2 + side * (plaqueW / 2 + 3);
+      // Out to the edge of the medallion, no further, so the field is clear.
+      final fieldOuter = w / 2 + side * (w / 2 - endR * 1.9);
+      final left = math.min(fieldInner, fieldOuter);
+      final right = math.max(fieldInner, fieldOuter);
+      if (right - left <= 12) {
         continue;
       }
       _weave(
         canvas,
-        Rect.fromLTWH(field.left, field.top, field.width, strip),
+        Rect.fromLTRB(left, inner.top, right, inner.top + 5),
         weave1,
         weave2,
-        period: 14,
+        period: 12,
       );
       _weave(
         canvas,
-        Rect.fromLTWH(field.left, field.bottom - strip, field.width, strip),
+        Rect.fromLTRB(left, inner.bottom - 5, right, inner.bottom),
         weave1,
         weave2,
-        period: 14,
+        period: 12,
+      );
+      final c = Offset((left + right) / 2, cy);
+      final unit = math.min((right - left) / 2.6, inner.height * 0.32);
+      _khatam(canvas, c, unit * 0.9, _line(p.line, 0.8));
+      _rosette(canvas, c, unit * 0.55, p, outline: false);
+    }
+
+    for (final x in [endR, w - endR]) {
+      final c = Offset(x, cy);
+      final scallop = _scallopPath(c, endR * 0.92, 16, depth: 0.045);
+      canvas
+        ..drawPath(scallop, Paint()..color = p.band)
+        ..drawPath(scallop, _line(p.line, 1.3))
+        ..drawCircle(c, endR * 0.7, Paint()..color = p.plaque)
+        ..drawCircle(c, endR * 0.7, _line(p.gold, 0.9));
+      _khatam(canvas, c, endR * 0.6, _line(p.line, 0.8));
+      _rosette(canvas, c, endR * 0.36, p);
+    }
+  }
+
+  // -- khatam -------------------------------------------------------------
+
+  void _khatamBanner(Canvas canvas, Size size) {
+    final p = palette;
+    final w = size.width;
+    final h = size.height;
+    final cy = h / 2;
+
+    final pill = RRect.fromLTRBR(
+      2,
+      h * 0.14,
+      w - 2,
+      h * 0.86,
+      Radius.circular(h),
+    );
+    canvas
+      ..drawRRect(pill, Paint()..color = p.band)
+      ..drawRRect(pill, _line(p.line, 1.3))
+      ..drawRRect(pill.deflate(2.6), _line(p.gold, 0.7));
+
+    // The name sits on a flat inner pill.
+    final field = contentRect(MushafTitleShape.khatam, size);
+    final inner = RRect.fromRectAndRadius(field.inflate(2), Radius.circular(h));
+    canvas
+      ..drawRRect(inner, Paint()..color = p.plaque)
+      ..drawRRect(inner, _line(p.gold, 0.8));
+
+    // A khatam star in a ring at each end, with a flower between star and name.
+    for (final side in const [-1.0, 1.0]) {
+      final c = Offset(w / 2 + side * (w / 2 - h * 0.5), cy);
+      canvas
+        ..drawCircle(c, h * 0.36, Paint()..color = p.plaque)
+        ..drawCircle(c, h * 0.36, _line(p.line, 1))
+        ..drawCircle(c, h * 0.3, _line(p.gold, 0.6));
+      _khatam(canvas, c, h * 0.27, _line(p.line, 0.9));
+      _rosette(canvas, c, h * 0.15, p, outline: false);
+    }
+    // Pairs of dots either side of the inner pill.
+    for (final side in const [-1.0, 1.0]) {
+      final x = w / 2 + side * (field.width / 2 + h * 0.3);
+      for (final dy in const [-0.1, 0.1]) {
+        canvas.drawCircle(
+          Offset(x, cy + dy * h),
+          1.6,
+          Paint()..color = dy < 0 ? p.petalA : p.petalB,
+        );
+      }
+    }
+  }
+
+  // -- bar ----------------------------------------------------------------
+
+  void _bar(Canvas canvas, Size size) {
+    final p = palette;
+    final w = size.width;
+    final h = size.height;
+    final cy = h / 2;
+    final field = contentRect(MushafTitleShape.bar, size);
+
+    // Ruled wings from the end rosettes in towards the name.
+    for (final side in const [-1.0, 1.0]) {
+      final start = w / 2 + side * (w / 2 - h * 0.62);
+      final end = w / 2 + side * (field.width / 2 - 2);
+      for (final dy in const [-2.5, 2.5]) {
+        canvas.drawLine(
+          Offset(start, cy + dy),
+          Offset(end, cy + dy),
+          _line(dy < 0 ? p.line : p.gold, dy < 0 ? 1.1 : 0.7),
+        );
+      }
+      // Diamonds along the rules.
+      final step = (end - start) / 4;
+      for (var i = 1; i < 4; i++) {
+        final c = Offset(start + step * i, cy);
+        final d = i.isOdd ? 2.2 : 1.6;
+        canvas.drawPath(
+          Path()
+            ..moveTo(c.dx, c.dy - d)
+            ..lineTo(c.dx + d, c.dy)
+            ..lineTo(c.dx, c.dy + d)
+            ..lineTo(c.dx - d, c.dy)
+            ..close(),
+          Paint()..color = i.isOdd ? p.petalA : p.gold,
+        );
+      }
+      _rosette(
+        canvas,
+        Offset(w / 2 + side * (w / 2 - h * 0.3), cy),
+        h * 0.26,
+        p,
       );
     }
 
-    // Stars and flowers fill the field on either side of the plaque.
-    final fieldWidth = (span - plaqueW) / 2 - point * 0.5;
-    if (fieldWidth > 14) {
-      final unit = math.min(fieldWidth / 1.4, inner.height * 0.3);
-      final starPaint = _line(p.line, 0.9);
-      for (final side in const [-1.0, 1.0]) {
-        final start =
-            w / 2 + side * (plaqueW / 2 + point * 0.5 + fieldWidth / 2);
-        final c = Offset(start, cy);
-        _khatam(canvas, c, unit * 0.78, starPaint);
-        _rosette(canvas, c, unit * 0.5, p, outline: false);
-      }
-    }
-
-    // The scalloped medallions at the ends.
-    for (final x in [endR, w - endR]) {
-      _medallion(canvas, Offset(x, cy), endR, p);
-    }
-  }
-
-  void _medallion(Canvas canvas, Offset c, double r, OrnamentPalette p) {
-    final scallop = _scallopPath(c, r * 0.9, 16, depth: 0.045);
+    // The name's own ground: a long hexagon in the plaque colour.
+    final point = field.height * 0.3;
+    final hex =
+        Path()
+          ..moveTo(field.left - point, field.center.dy)
+          ..lineTo(field.left, field.top)
+          ..lineTo(field.right, field.top)
+          ..lineTo(field.right + point, field.center.dy)
+          ..lineTo(field.right, field.bottom)
+          ..lineTo(field.left, field.bottom)
+          ..close();
     canvas
-      ..drawPath(scallop, Paint()..color = p.band)
-      ..drawPath(scallop, _line(p.line, 1.4))
-      ..drawCircle(
-        c,
-        r * 0.72,
-        Paint()..color = p.plaque.withValues(alpha: 0.95),
-      )
-      ..drawCircle(c, r * 0.72, _line(p.gold, 1))
-      ..drawCircle(c, r * 0.66, _line(p.line.withValues(alpha: 0.6), 0.6));
-    _khatam(canvas, c, r * 0.62, _line(p.line, 0.9));
-    final star = _starPath(c, r * 0.5, r * 0.28, 8);
-    canvas.drawPath(star, Paint()..color = p.band);
-    canvas.drawPath(star, _line(p.gold, 0.7));
-    _rosette(canvas, c, r * 0.36, p);
+      ..drawPath(hex, Paint()..color = p.plaque)
+      ..drawPath(hex, _line(p.line, 1));
   }
 
   @override
-  bool shouldRepaint(covariant MushafBannerPainter old) =>
-      old.palette != palette;
+  bool shouldRepaint(covariant MushafTitlePainter old) =>
+      old.shape != shape || old.palette != palette;
 }
 
-/// The banner with the surah's name laid over its plaque.
-class SurahBanner extends StatelessWidget {
-  const SurahBanner({
+// ------------------------------------------------------------------ widget
+
+/// A surah's title: the shape in the page's colours, with the name (and the
+/// count of verses) centred on it.
+///
+/// Compact — about 70 px at normal text size — and it grows with the reader's
+/// text scale rather than letting the name overflow.
+class SurahTitle extends StatelessWidget {
+  const SurahTitle({
     super.key,
+    required this.shape,
     required this.palette,
     required this.name,
     required this.subtitle,
     required this.nameStyle,
     required this.subtitleStyle,
-    this.height = 90,
+    this.baseHeight = 70,
   });
 
+  final MushafTitleShape shape;
   final OrnamentPalette palette;
   final String name;
   final String subtitle;
   final TextStyle nameStyle;
   final TextStyle subtitleStyle;
-  final double height;
+  final double baseHeight;
 
   @override
   Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+    final height = baseHeight * scale;
     return SizedBox(
       height: height,
       width: double.infinity,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final endR = MushafBannerPainter.endRadius(height);
-          final span = math.max(0.0, constraints.maxWidth - endR * 2);
-          final plaque = span * MushafBannerPainter.plaqueFraction;
+          final size = Size(constraints.maxWidth, height);
+          final field = MushafTitlePainter.contentRect(shape, size);
           return CustomPaint(
-            painter: MushafBannerPainter(palette: palette),
-            child: Center(
-              child: SizedBox(
-                width: math.max(0, plaque - height * 0.4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        textAlign: TextAlign.center,
-                        style: nameStyle,
+            painter: MushafTitlePainter(shape: shape, palette: palette),
+            child: Stack(
+              children: [
+                Positioned.fromRect(
+                  rect: field,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: nameStyle.copyWith(
+                              fontSize: (nameStyle.fontSize ?? 21) * scale,
+                            ),
+                          ),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: subtitleStyle.copyWith(
+                              fontSize: (subtitleStyle.fontSize ?? 11) * scale,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        textAlign: TextAlign.center,
-                        style: subtitleStyle,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           );
         },
@@ -356,336 +570,114 @@ class SurahBanner extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------------ frame
+// ----------------------------------------------------------------- swatch
 
-/// The illuminated border of a surah's opening page: two rules with a woven
-/// band of stars between them, a flower in each corner and a medallion down
-/// each side.
-class MushafFramePainter extends CustomPainter {
-  const MushafFramePainter({required this.palette, this.thickness = 16});
+/// The unadorned arch, as a miniature for the "plain" title style.
+class _PlainArchPainter extends CustomPainter {
+  const _PlainArchPainter(this.color);
 
-  final OrnamentPalette palette;
-  final double thickness;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = palette;
-    final t = thickness;
-    final w = size.width;
-    final h = size.height;
-    if (w < t * 6 || h < t * 6) {
-      return;
-    }
-
-    final outer = RRect.fromLTRBR(
-      1.5,
-      1.5,
-      w - 1.5,
-      h - 1.5,
-      Radius.circular(t * 1.1),
+    final frame = Rect.fromLTWH(
+      size.width * 0.16,
+      1,
+      size.width * 0.68,
+      size.height - 2,
     );
-    final inner = outer.deflate(t);
-
-    // The band.
-    final band =
-        Path()
-          ..fillType = PathFillType.evenOdd
-          ..addRRect(outer)
-          ..addRRect(inner);
+    final arch = IslamicOrnaments.archPath(
+      frame,
+      pointPixels: size.height * 0.34,
+    );
     canvas
-      ..drawPath(band, Paint()..color = p.band)
-      ..drawRRect(outer, _line(p.line, 1.5))
-      ..drawRRect(outer.deflate(2.8), _line(p.gold, 0.8))
-      ..drawRRect(inner, _line(p.line, 1.1))
-      ..drawRRect(inner.inflate(-2.2), _line(p.gold, 0.6));
-
-    // A star in a square every so often, drawn from one path moved about.
-    final cell = t * 1.25;
-    final starPaint = _line(p.line.withValues(alpha: 0.85), 0.8);
-    final dot = Paint()..color = p.gold;
-    final mid = t / 2 + 1.5;
-
-    void unitAt(Offset c, int index) {
-      if (index.isEven) {
-        _khatam(canvas, c, t * 0.26, starPaint);
-        canvas.drawCircle(c, t * 0.06, dot);
-      } else {
-        final d = t * 0.2;
-        final diamond =
-            Path()
-              ..moveTo(c.dx, c.dy - d)
-              ..lineTo(c.dx + d, c.dy)
-              ..lineTo(c.dx, c.dy + d)
-              ..lineTo(c.dx - d, c.dy)
-              ..close();
-        canvas.drawPath(
-          diamond,
-          Paint()..color = p.petalA.withValues(alpha: 0.85),
-        );
-        canvas.drawPath(diamond, starPaint);
-      }
-    }
-
-    final across = ((w - t * 3.4) / cell).floor();
-    final xStart = (w - (across - 1) * cell) / 2;
-    for (var i = 0; i < across; i++) {
-      unitAt(Offset(xStart + i * cell, mid), i);
-      unitAt(Offset(xStart + i * cell, h - mid), i);
-    }
-    final down = ((h - t * 3.4) / cell).floor();
-    final yStart = (h - (down - 1) * cell) / 2;
-    for (var i = 0; i < down; i++) {
-      unitAt(Offset(mid, yStart + i * cell), i);
-      unitAt(Offset(w - mid, yStart + i * cell), i);
-    }
-
-    // A medallion down each side, spaced a screen or so apart.
-    final gap = 520.0;
-    final medallions = math.max(1, (h / gap).round());
-    for (var i = 0; i < medallions; i++) {
-      final y = h * (i + 0.5) / medallions;
-      for (final x in [mid, w - mid]) {
-        _sideMedallion(canvas, Offset(x, y), t * 0.78, p);
-      }
-    }
-
-    // A flower in each corner, on a small plaque of its own.
-    for (final c in [
-      Offset(mid, mid),
-      Offset(w - mid, mid),
-      Offset(mid, h - mid),
-      Offset(w - mid, h - mid),
-    ]) {
-      final scallop = _scallopPath(c, t * 0.98, 12, depth: 0.05);
-      canvas
-        ..drawPath(scallop, Paint()..color = p.plaque)
-        ..drawPath(scallop, _line(p.line, 1.1))
-        ..drawCircle(c, t * 0.82, _line(p.gold, 0.7));
-      _rosette(canvas, c, t * 0.7, p);
-    }
-  }
-
-  void _sideMedallion(Canvas canvas, Offset c, double r, OrnamentPalette p) {
-    final scallop = _scallopPath(c, r, 12, depth: 0.05);
+      ..drawPath(arch, Paint()..color = color.withValues(alpha: 0.08))
+      ..drawPath(arch, _line(color.withValues(alpha: 0.6), 1));
+    final rule = _line(color.withValues(alpha: 0.4), 0.8);
     canvas
-      ..drawPath(scallop, Paint()..color = p.plaque)
-      ..drawPath(scallop, _line(p.line, 1))
-      ..drawCircle(c, r * 0.72, _line(p.gold, 0.7));
-    _khatam(canvas, c, r * 0.62, _line(p.line, 0.8));
-    canvas.drawCircle(c, r * 0.22, Paint()..color = p.petalB);
+      ..drawLine(
+        Offset(0, size.height / 2),
+        Offset(frame.left - 4, size.height / 2),
+        rule,
+      )
+      ..drawLine(
+        Offset(frame.right + 4, size.height / 2),
+        Offset(size.width, size.height / 2),
+        rule,
+      );
   }
 
   @override
-  bool shouldRepaint(covariant MushafFramePainter old) =>
-      old.palette != palette || old.thickness != thickness;
+  bool shouldRepaint(covariant _PlainArchPainter old) => old.color != color;
 }
 
-/// Draws [child] inside the illuminated border. The child is inset by the
-/// border plus a breath of paper, so nothing ever sits on the ornament.
-class MushafFrame extends StatelessWidget {
-  const MushafFrame({
+/// A miniature title for the settings sheet: [shape] in [palette], or the
+/// plain arch when [shape] is null.
+class TitleStyleSwatch extends StatelessWidget {
+  const TitleStyleSwatch({
     super.key,
     required this.palette,
-    required this.child,
-    this.thickness = 16,
-    this.breathing = 12,
+    required this.shape,
+    this.height = 30,
   });
 
-  final OrnamentPalette palette;
-  final Widget child;
-  final double thickness;
-  final double breathing;
+  final ReaderPalette palette;
+  final MushafTitleShape? shape;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: MushafFramePainter(palette: palette, thickness: thickness),
-      child: Padding(
-        padding: EdgeInsets.all(thickness + breathing),
-        child: child,
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CustomPaint(
+        painter:
+            shape == null
+                ? _PlainArchPainter(palette.accent)
+                : MushafTitlePainter(shape: shape!, palette: palette.ornament),
       ),
     );
   }
 }
 
-// ----------------------------------------------------------------- verse
-
-/// The medallion that closes a verse: a scalloped rosette with the verse
-/// number in its heart, in the Mushaf's own lettering.
-class VerseMedallionPainter extends CustomPainter {
-  const VerseMedallionPainter({required this.palette, this.active = false});
-
-  final OrnamentPalette palette;
-
-  /// The verse being recited or selected: the wash behind the number deepens.
-  final bool active;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = palette;
-    final c = size.center(Offset.zero);
-    final r = math.min(size.width, size.height) / 2 - 0.5;
-    final scallop = _scallopPath(c, r * 0.9, 14, depth: 0.05);
-    canvas
-      ..drawPath(
-        scallop,
-        Paint()..color = active ? p.petalA.withValues(alpha: 0.35) : p.band,
-      )
-      ..drawPath(scallop, _line(p.line, 1))
-      ..drawCircle(c, r * 0.68, Paint()..color = p.plaque)
-      ..drawCircle(c, r * 0.68, _line(p.gold, 0.9));
-    // Eight small petals round the ring, in the two flower colours.
-    for (var i = 0; i < 8; i++) {
-      final a = i * math.pi / 4 - math.pi / 2;
-      final at = c + Offset(math.cos(a), math.sin(a)) * r * 0.9;
-      canvas.drawCircle(
-        at,
-        r * 0.075,
-        Paint()..color = i.isEven ? p.petalA : p.petalB,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant VerseMedallionPainter old) =>
-      old.palette != palette || old.active != active;
-}
-
-/// A verse-end medallion with its number.
-class VerseMedallion extends StatelessWidget {
-  const VerseMedallion({
+/// A small page for the settings sheet: the theme's ground, its own title shape
+/// in its own colours, and lines of text standing in for the page.
+class ReaderThemeSwatch extends StatelessWidget {
+  const ReaderThemeSwatch({
     super.key,
     required this.palette,
-    required this.number,
-    required this.size,
-    required this.numberStyle,
-    this.active = false,
+    required this.theme,
   });
 
-  final OrnamentPalette palette;
-
-  /// Already in the Mushaf's digits.
-  final String number;
-  final double size;
-  final TextStyle numberStyle;
-  final bool active;
+  final ReaderPalette palette;
+  final ReaderTheme theme;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: VerseMedallionPainter(palette: palette, active: active),
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.all(size * 0.2),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                number,
-                maxLines: 1,
-                textDirection: TextDirection.rtl,
-                style: numberStyle.copyWith(height: 1.0),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TitleStyleSwatch(
+          palette: palette,
+          shape: MushafTitleShape.autoFor(theme),
+          height: 18,
+        ),
+        const SizedBox(height: 6),
+        for (var i = 0; i < 3; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 3),
+            child: FractionallySizedBox(
+              widthFactor: i == 2 ? 0.6 : 1,
+              child: Container(
+                height: 2.5,
+                decoration: BoxDecoration(
+                  color: palette.text.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// ----------------------------------------------------------------- swatch
-
-/// A miniature of the page's border and a rosette, for the swatch.
-class _SwatchPainter extends CustomPainter {
-  const _SwatchPainter(this.palette);
-
-  final OrnamentPalette palette;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = palette;
-    const t = 5.0;
-    final outer = RRect.fromLTRBR(
-      0.75,
-      0.75,
-      size.width - 0.75,
-      size.height - 0.75,
-      const Radius.circular(7),
-    );
-    final inner = outer.deflate(t);
-    final band =
-        Path()
-          ..fillType = PathFillType.evenOdd
-          ..addRRect(outer)
-          ..addRRect(inner);
-    canvas
-      ..drawPath(
-        band,
-        Paint()..color = p.band.withValues(alpha: math.min(1, p.band.a * 2.2)),
-      )
-      ..drawRRect(outer, _line(p.line, 1.1))
-      ..drawRRect(inner, _line(p.line, 0.8))
-      ..drawRRect(outer.deflate(1.8), _line(p.gold, 0.5));
-    for (final c in [
-      Offset(t / 2 + 0.75, t / 2 + 0.75),
-      Offset(size.width - t / 2 - 0.75, t / 2 + 0.75),
-      Offset(t / 2 + 0.75, size.height - t / 2 - 0.75),
-      Offset(size.width - t / 2 - 0.75, size.height - t / 2 - 0.75),
-    ]) {
-      canvas.drawCircle(c, 1.9, Paint()..color = p.petalA);
-    }
-    final c = Offset(size.width / 2, t + 13);
-    final scallop = _scallopPath(c, 10.5, 12, depth: 0.05);
-    canvas
-      ..drawPath(scallop, Paint()..color = p.plaque)
-      ..drawPath(scallop, _line(p.line, 0.9));
-    _rosette(canvas, c, 7, p, outline: false);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SwatchPainter old) => old.palette != palette;
-}
-
-/// A small page for the settings sheet: the theme's own border and rosette in
-/// its ornament colours, and lines of text standing in for the page.
-class ReaderThemeSwatch extends StatelessWidget {
-  const ReaderThemeSwatch({super.key, required this.palette});
-
-  final ReaderPalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 66,
-      width: double.infinity,
-      child: CustomPaint(
-        painter: _SwatchPainter(palette.ornament),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(11, 32, 11, 8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < 3; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
-                  child: FractionallySizedBox(
-                    widthFactor: i == 2 ? 0.6 : 1,
-                    child: Container(
-                      height: 2.5,
-                      decoration: BoxDecoration(
-                        color: palette.text.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
+      ],
     );
   }
 }

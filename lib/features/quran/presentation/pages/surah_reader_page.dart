@@ -1160,45 +1160,16 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       }
 
       if (settings.showVerseNumbers) {
-        // Unconditional: the verse marker sits inside the Mushaf's own script,
-        // so it stays Arabic-Indic even when the interface is in English.
-        final digits = toArabicDigits('${verse.numberInSurah}');
-        if (settings.showOrnaments) {
-          // The rosette that closes a verse in the printed Mushaf. Tapping it
-          // does what tapping the verse does.
-          spans.add(
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: recognizer.onTap,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 3, end: 3),
-                  child: VerseMedallion(
-                    palette: palette.ornament,
-                    number: digits,
-                    size: settings.fontSize * 1.12,
-                    active: isPlaying,
-                    numberStyle: TextStyle(
-                      fontFamily: ReaderFont.amiriQuran.family,
-                      fontSize: settings.fontSize * 0.52,
-                      color: palette.text,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-          spans.add(const TextSpan(text: ' '));
-        } else {
-          spans.add(
-            TextSpan(
-              text: '﴿$digits﴾ ',
-              style: TextStyle(color: palette.accent),
-              recognizer: recognizer,
-            ),
-          );
-        }
+        spans.add(
+          TextSpan(
+            // Unconditional: the verse marker sits inside the Mushaf's own
+            // script, so it stays Arabic-Indic even when the interface is in
+            // English.
+            text: '﴿${toArabicDigits('${verse.numberInSurah}')}﴾ ',
+            style: TextStyle(color: palette.accent),
+            recognizer: recognizer,
+          ),
+        );
       }
 
       if (verse.isSajdah) {
@@ -1235,19 +1206,6 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     );
   }
 
-  /// [child] inside the illuminated frame, when it is wanted.
-  ///
-  /// Its own repaint boundary: the frame is the one costly drawing on a page
-  /// and must not be redrawn every time the running header changes.
-  Widget _framed(ReaderPalette palette, bool framed, Widget child) {
-    if (!framed) {
-      return child;
-    }
-    return RepaintBoundary(
-      child: MushafFrame(palette: palette.ornament, child: child),
-    );
-  }
-
   /// Continuous scroll.
   Widget _readingView(
     ReaderSettings settings,
@@ -1266,14 +1224,6 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           !context.isAppRtl && settings.verseLanguage == VerseLanguage.english,
     );
 
-    // A surah read from its first verse opens inside the illuminated frame of
-    // the printed Mushaf.
-    final framed =
-        settings.showOrnaments &&
-        widget.surahNumber != null &&
-        _verses.isNotEmpty &&
-        _verses.first.isFirstOfSurah;
-
     return NotificationListener<ScrollNotification>(
       onNotification: _onScrollNotification,
       child: SingleChildScrollView(
@@ -1285,19 +1235,15 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           150,
         ),
         child: Container(
-          padding: framed ? EdgeInsets.zero : const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           decoration: _paperDecoration(palette),
-          child: _framed(
-            palette,
-            framed,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...blocks,
-                const SizedBox(height: 24),
-                _nextSurahButton(palette),
-              ],
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ...blocks,
+              const SizedBox(height: 24),
+              _nextSurahButton(palette),
+            ],
           ),
         ),
       ),
@@ -1330,11 +1276,6 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       itemBuilder: (context, index) {
         final page = _pages[index];
         final verses = _versesOnPage(page);
-        // The page a surah opens on, when it opens at the top: framed.
-        final framed =
-            settings.showOrnaments &&
-            verses.isNotEmpty &&
-            verses.first.isFirstOfSurah;
         final blocks = _verseBlocks(
           verses,
           settings,
@@ -1354,28 +1295,24 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
             150,
           ),
           child: Container(
-            padding: framed ? EdgeInsets.zero : const EdgeInsets.all(16),
-            decoration: _paperDecoration(palette, framed: !framed),
-            child: _framed(
-              palette,
-              framed,
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ...blocks,
-                  const SizedBox(height: 18),
-                  Center(
-                    child: Text(
-                      '${context.tr('page_word')} ${_localizedNumber(page)}',
-                      style: TextStyle(
-                        color: palette.accent,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
+            padding: const EdgeInsets.all(16),
+            decoration: _paperDecoration(palette, framed: true),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...blocks,
+                const SizedBox(height: 18),
+                Center(
+                  child: Text(
+                    '${context.tr('page_word')} ${_localizedNumber(page)}',
+                    style: TextStyle(
+                      color: palette.accent,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );
@@ -1402,7 +1339,8 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     _persistPosition(first);
   }
 
-  /// The head of a surah, drawn as an arch rather than boxed in a border.
+  /// The head of a surah: a Mushaf-style title in the page's colours, or — with
+  /// the title style off — the plain arch it used to be.
   Widget _surahBanner(
     QuranVerse verse,
     ReaderPalette palette,
@@ -1410,12 +1348,15 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
   ) {
     final surah = QuranLocalService.surahInfo(verse.surahNumber);
 
-    if (settings.showOrnaments) {
-      // The illuminated banner of the printed Mushaf, in the page's own
-      // ornament colours.
+    final shape = MushafTitleShape.resolve(settings.titleStyle, settings.theme);
+    if (shape != null) {
+      // The surah's title, drawn in the page's own Mushaf-style shape and
+      // colours: it changes with the page colour as well as with the choice in
+      // the settings.
       return Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 10),
-        child: SurahBanner(
+        padding: const EdgeInsets.only(top: 16, bottom: 8),
+        child: SurahTitle(
+          shape: shape,
           palette: palette.ornament,
           name: verse.surahNameAr,
           subtitle:
@@ -1423,14 +1364,14 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
               '${context.tr('verses')}',
           nameStyle: TextStyle(
             fontFamily: AppTheme.displayFontFamily,
-            fontSize: 22,
-            height: 1.35,
+            fontSize: 21,
+            height: 1.3,
             fontWeight: FontWeight.w600,
             color: palette.text,
           ),
           subtitleStyle: TextStyle(
             fontFamily: AppTheme.fontFamily,
-            fontSize: 11.5,
+            fontSize: 11,
             color: palette.accent,
           ),
         ),

@@ -19,10 +19,11 @@ import 'package:islamic_app/features/quran/presentation/widgets/reader_settings_
 import 'package:islamic_app/shared/providers/app_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The Mushaf ornaments — banner, page frame, verse medallions — in every
-/// reading theme, at every size the app runs in, in both directions and both
-/// app themes; and the settings that carry the choice, including what an
-/// install that predates them has stored.
+/// The surah title in four Mushaf-style shapes, in every reading theme, at
+/// every size the app runs in, in both directions and both app themes; the
+/// settings that carry the choice, including what an install that predates
+/// them has stored; and the promise that the reading surface itself — the
+/// width of the text, the verse markers — is exactly what it was without them.
 
 class _NoBookmarks extends BookmarksNotifier {
   @override
@@ -40,14 +41,10 @@ class _FakeProgress extends ReadingProgressNotifier {
   Future<void> addMinutes(int minutes) async {}
 }
 
-double _luminance(Color c) => c.computeLuminance();
-
 double _contrast(Color a, Color b) {
-  final la = _luminance(a);
-  final lb = _luminance(b);
-  final hi = math.max(la, lb);
-  final lo = math.min(la, lb);
-  return (hi + 0.05) / (lo + 0.05);
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
 void main() {
@@ -107,7 +104,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  group('The ornaments draw in every theme', () {
+  group('Every title shape draws in every theme', () {
     for (final theme in ReaderTheme.values) {
       for (final size in const [
         Size(320, 640),
@@ -121,54 +118,40 @@ void main() {
               tester,
             ) async {
               viewport(tester, size);
-              late ReaderPalette palette;
               await tester.pumpWidget(
                 app(
                   Builder(
                     builder: (context) {
-                      palette = ReaderSettings.paletteOf(theme, context);
+                      final palette = ReaderSettings.paletteOf(theme, context);
                       return Scaffold(
                         backgroundColor: palette.background,
                         body: SingleChildScrollView(
                           padding: const EdgeInsets.all(16),
                           child: Column(
                             children: [
-                              SurahBanner(
-                                palette: palette.ornament,
-                                name: 'آل عمران',
-                                subtitle: '٢٠٠ آية',
-                                nameStyle: TextStyle(
-                                  fontSize: 22,
-                                  color: palette.text,
+                              for (final shape in MushafTitleShape.values) ...[
+                                SurahTitle(
+                                  shape: shape,
+                                  palette: palette.ornament,
+                                  name: 'آل عمران',
+                                  subtitle: '٢٠٠ آية',
+                                  nameStyle: TextStyle(
+                                    fontSize: 21,
+                                    color: palette.text,
+                                  ),
+                                  subtitleStyle: TextStyle(
+                                    fontSize: 11,
+                                    color: palette.accent,
+                                  ),
                                 ),
-                                subtitleStyle: TextStyle(
-                                  fontSize: 11.5,
-                                  color: palette.accent,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              MushafFrame(
-                                palette: palette.ornament,
-                                child: Wrap(
-                                  spacing: 4,
-                                  children: [
-                                    for (final n in const ['١', '٧٦', '٢٨٦'])
-                                      VerseMedallion(
-                                        palette: palette.ornament,
-                                        number: n,
-                                        size: 30,
-                                        numberStyle: TextStyle(
-                                          fontSize: 14,
-                                          color: palette.text,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 16),
+                                const SizedBox(height: 12),
+                              ],
                               SizedBox(
                                 width: 90,
-                                child: ReaderThemeSwatch(palette: palette),
+                                child: ReaderThemeSwatch(
+                                  palette: palette,
+                                  theme: theme,
+                                ),
                               ),
                             ],
                           ),
@@ -188,16 +171,157 @@ void main() {
         }
       }
     }
+
+    testWidgets('a long surah name scales down instead of overflowing', (
+      tester,
+    ) async {
+      viewport(tester, const Size(320, 640));
+      await tester.pumpWidget(
+        app(
+          Builder(
+            builder: (context) {
+              final palette = ReaderSettings.paletteOf(
+                ReaderTheme.mushafGreen,
+                context,
+              );
+              return Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SurahTitle(
+                    shape: MushafTitleShape.plaque,
+                    palette: palette.ornament,
+                    name: 'الْمُرْسَلَاتِ وَالنَّازِعَاتِ وَالطَّارِقِ',
+                    subtitle: '٥٠ آية · مكية',
+                    nameStyle: const TextStyle(fontSize: 21),
+                    subtitleStyle: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              );
+            },
+          ),
+          dark: false,
+          rtl: true,
+          textScale: 1.4,
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the title stays compact at normal text size', (tester) async {
+      viewport(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        app(
+          Builder(
+            builder: (context) {
+              final palette = ReaderSettings.paletteOf(
+                ReaderTheme.light,
+                context,
+              );
+              return Scaffold(
+                body: Align(
+                  alignment: Alignment.topCenter,
+                  child: SurahTitle(
+                    key: const ValueKey('title'),
+                    shape: MushafTitleShape.arch,
+                    palette: palette.ornament,
+                    name: 'الفاتحة',
+                    subtitle: '٧ آيات',
+                    nameStyle: const TextStyle(fontSize: 21),
+                    subtitleStyle: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              );
+            },
+          ),
+          dark: false,
+          rtl: true,
+        ),
+      );
+      await tester.pump();
+      expect(tester.getSize(find.byKey(const ValueKey('title'))).height, 70);
+    });
   });
 
-  group('The reader wears every theme', () {
+  group('The reader keeps its full reading width', () {
+    // What the text block was before the title was ever styled: the screen,
+    // less the page margin (16) and the card padding (16) on each side.
+    double textWidth(WidgetTester tester) {
+      final texts =
+          tester
+              .widgetList<RichText>(find.byType(RichText))
+              .where((w) => w.text.toPlainText().length > 40)
+              .toList();
+      expect(texts, isNotEmpty);
+      final box = tester.getSize(find.byWidget(texts.first));
+      return box.width;
+    }
+
+    for (final width in const [320.0, 390.0, 768.0]) {
+      testWidgets(
+        '@${width.toInt()}: every title style leaves the width alone',
+        (tester) async {
+          final widths = <String, double>{};
+          for (final style in ReaderTitleStyle.values) {
+            SharedPreferences.setMockInitialValues({
+              AppConstants.readerSettingsKey: jsonEncode({
+                'theme': 'mushafGreen',
+                'titleStyle': style.name,
+              }),
+              'reader_tour_dismissed': true,
+            });
+            await initializeThemeProvider();
+            viewport(tester, Size(width, 844));
+            await tester.pumpWidget(
+              app(
+                const SurahReaderPage(surahNumber: 1),
+                dark: false,
+                rtl: true,
+              ),
+            );
+            await tester.pump(const Duration(seconds: 1));
+            await tester.pump(const Duration(seconds: 1));
+            expect(tester.takeException(), isNull);
+            widths[style.name] = textWidth(tester);
+          }
+          // Exactly the pre-ornament layout: screen - 2 x 16 - 2 x 16.
+          for (final entry in widths.entries) {
+            expect(
+              entry.value,
+              width - 64,
+              reason: '${entry.key}: the text block must keep its full width',
+            );
+          }
+        },
+      );
+    }
+
+    testWidgets('the verse markers are the plain ﴿n﴾ text', (tester) async {
+      viewport(tester, const Size(390, 844));
+      await tester.pumpWidget(
+        app(const SurahReaderPage(surahNumber: 1), dark: false, rtl: true),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      final plain =
+          tester
+              .widgetList<RichText>(find.byType(RichText))
+              .map((w) => w.text.toPlainText())
+              .join();
+      expect(plain, contains('﴿١﴾'));
+      expect(plain, contains('﴿٧﴾'));
+    });
+
     for (final theme in ReaderTheme.values) {
-      for (final rtl in const [true, false]) {
-        testWidgets('${theme.name} ${rtl ? 'ar' : 'en'} @320 and @390', (
+      for (final style in [ReaderTitleStyle.auto, ReaderTitleStyle.plain]) {
+        testWidgets('${theme.name} / ${style.name} renders at 320 and 390', (
           tester,
         ) async {
           SharedPreferences.setMockInitialValues({
-            AppConstants.readerSettingsKey: jsonEncode({'theme': theme.name}),
+            AppConstants.readerSettingsKey: jsonEncode({
+              'theme': theme.name,
+              'titleStyle': style.name,
+            }),
             'reader_tour_dismissed': true,
           });
           await initializeThemeProvider();
@@ -205,64 +329,29 @@ void main() {
             viewport(tester, size);
             await tester.pumpWidget(
               app(
-                const SurahReaderPage(surahNumber: 1),
-                dark: false,
-                rtl: rtl,
+                const SurahReaderPage(surahNumber: 2),
+                dark: theme == ReaderTheme.dark,
+                rtl: true,
                 textScale: 1.3,
               ),
             );
             await tester.pump(const Duration(seconds: 1));
             await tester.pump(const Duration(seconds: 1));
             expect(tester.takeException(), isNull);
-            // Al-Fatiha opens a surah, so it carries the banner and a
-            // medallion for each of its seven verses.
-            expect(find.byType(SurahBanner), findsOneWidget);
-            expect(find.byType(MushafFrame), findsOneWidget);
-            expect(find.byType(VerseMedallion), findsNWidgets(7));
+            expect(
+              find.byType(SurahTitle),
+              style == ReaderTitleStyle.plain ? findsNothing : findsOneWidget,
+            );
           }
         });
       }
     }
-
-    testWidgets('with ornaments off the page is plain', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        AppConstants.readerSettingsKey: jsonEncode({
-          'theme': 'mushafGreen',
-          'showOrnaments': false,
-        }),
-        'reader_tour_dismissed': true,
-      });
-      await initializeThemeProvider();
-      viewport(tester, const Size(390, 844));
-      await tester.pumpWidget(
-        app(const SurahReaderPage(surahNumber: 1), dark: false, rtl: true),
-      );
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.takeException(), isNull);
-      expect(find.byType(SurahBanner), findsNothing);
-      expect(find.byType(MushafFrame), findsNothing);
-      expect(find.byType(VerseMedallion), findsNothing);
-    });
-
-    testWidgets('a surah opened mid-way is not framed', (tester) async {
-      viewport(tester, const Size(390, 844));
-      await tester.pumpWidget(
-        app(const SurahReaderPage(juzNumber: 30), dark: false, rtl: true),
-      );
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.takeException(), isNull);
-      expect(find.byType(MushafFrame), findsNothing);
-    });
   });
 
-  group('The settings sheet shows the new pages', () {
+  group('The settings sheet offers the title styles', () {
     for (final rtl in const [true, false]) {
-      testWidgets('swatches for all ${ReaderTheme.values.length} themes '
-          '${rtl ? 'ar' : 'en'}', (tester) async {
-        // Tall, so the lazy list builds the swatches without scrolling.
-        viewport(tester, const Size(320, 3000));
+      testWidgets('swatches ${rtl ? 'ar' : 'en'}', (tester) async {
+        viewport(tester, const Size(320, 4000));
         await tester.pumpWidget(
           app(
             const Scaffold(body: ReaderSettingsSheet()),
@@ -274,77 +363,118 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         expect(tester.takeException(), isNull);
         expect(find.byType(ReaderThemeSwatch), findsNWidgets(7));
+        expect(
+          find.byType(TitleStyleSwatch),
+          // Seven page swatches and six title styles.
+          findsNWidgets(7 + ReaderTitleStyle.values.length),
+        );
       });
     }
   });
 
   group('Stored settings', () {
-    test('every theme survives a round trip', () {
+    test('every theme and title style survives a round trip', () {
       for (final theme in ReaderTheme.values) {
-        final back = ReaderSettings.fromJson(
-          jsonDecode(
-                jsonEncode(
-                  const ReaderSettings().copyWith(theme: theme).toJson(),
-                ),
-              )
-              as Map,
-        );
-        expect(back.theme, theme);
+        for (final style in ReaderTitleStyle.values) {
+          final back = ReaderSettings.fromJson(
+            jsonDecode(
+                  jsonEncode(
+                    const ReaderSettings()
+                        .copyWith(theme: theme, titleStyle: style)
+                        .toJson(),
+                  ),
+                )
+                as Map,
+          );
+          expect(back.theme, theme);
+          expect(back.titleStyle, style);
+        }
       }
     });
 
-    test('the illuminated pages store under their own names', () {
-      expect(ReaderTheme.mushafGreen.name, 'mushafGreen');
-      expect(ReaderTheme.mushafBlue.name, 'mushafBlue');
-    });
-
-    test('an install that predates them keeps its theme', () {
-      // Exactly what the previous release wrote: no ornament key at all.
+    test('an install that predates the title styles keeps its theme', () {
       for (final name in ['auto', 'light', 'sepia', 'dark', 'green']) {
         final settings = ReaderSettings.fromJson({'theme': name});
         expect(settings.theme.name, name);
-        expect(settings.showOrnaments, isTrue);
+        expect(settings.titleStyle, ReaderTitleStyle.auto);
       }
     });
 
-    test('a theme this build does not know falls back to auto', () {
-      final settings = ReaderSettings.fromJson({'theme': 'tomorrowsTheme'});
-      expect(settings.theme, ReaderTheme.auto);
+    test('the earlier boolean switch migrates', () {
+      expect(
+        ReaderSettings.fromJson({'showOrnaments': false}).titleStyle,
+        ReaderTitleStyle.plain,
+      );
+      expect(
+        ReaderSettings.fromJson({'showOrnaments': true}).titleStyle,
+        ReaderTitleStyle.auto,
+      );
     });
 
-    test('the ornament switch persists', () async {
+    test('names this build does not know fall back safely', () {
+      final settings = ReaderSettings.fromJson({
+        'theme': 'tomorrowsTheme',
+        'titleStyle': 'tomorrowsStyle',
+      });
+      expect(settings.theme, ReaderTheme.auto);
+      expect(settings.titleStyle, ReaderTitleStyle.auto);
+    });
+
+    test('automatic follows the page; a chosen shape does not', () {
+      for (final theme in ReaderTheme.values) {
+        expect(
+          MushafTitleShape.resolve(ReaderTitleStyle.auto, theme),
+          MushafTitleShape.autoFor(theme),
+        );
+        expect(
+          MushafTitleShape.resolve(ReaderTitleStyle.khatam, theme),
+          MushafTitleShape.khatam,
+        );
+        expect(MushafTitleShape.resolve(ReaderTitleStyle.plain, theme), isNull);
+      }
+      // The page colours really do use different shapes.
+      final shapes = {
+        for (final theme in ReaderTheme.values) MushafTitleShape.autoFor(theme),
+      };
+      expect(shapes.length, MushafTitleShape.values.length);
+    });
+
+    test('the choice persists', () async {
       SharedPreferences.setMockInitialValues({});
       await initializeThemeProvider();
       final container = ProviderContainer();
       addTearDown(container.dispose);
       final notifier = container.read(readerSettingsProvider.notifier);
       await notifier.setTheme(ReaderTheme.mushafBlue);
-      await notifier.setShowOrnaments(false);
+      await notifier.setTitleStyle(ReaderTitleStyle.bar);
 
       final stored = readStoredReaderSettings();
       expect(stored.theme, ReaderTheme.mushafBlue);
-      expect(stored.showOrnaments, isFalse);
+      expect(stored.titleStyle, ReaderTitleStyle.bar);
     });
   });
 
   group('Legibility', () {
-    testWidgets('the Quran text clears AAA on every page', (tester) async {
+    testWidgets('the Quran text and the title name clear AAA everywhere', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         app(
           Builder(
             builder: (context) {
               for (final theme in ReaderTheme.values) {
                 final p = ReaderSettings.paletteOf(theme, context);
-                expect(
-                  _contrast(p.text, p.surface),
-                  greaterThanOrEqualTo(7),
-                  reason: '${theme.name}: text on the paper',
-                );
-                expect(
-                  _contrast(p.text, p.background),
-                  greaterThanOrEqualTo(7),
-                  reason: '${theme.name}: text on the ground',
-                );
+                for (final ground in [
+                  p.surface,
+                  p.background,
+                  p.ornament.plaque,
+                ]) {
+                  expect(
+                    _contrast(p.text, ground),
+                    greaterThanOrEqualTo(7),
+                    reason: '${theme.name}: text on $ground',
+                  );
+                }
               }
               return const SizedBox();
             },
@@ -368,7 +498,7 @@ void main() {
               ]) {
                 final p = ReaderSettings.paletteOf(theme, context);
                 expect(p.isDark, isFalse);
-                expect(_luminance(p.background), greaterThan(0.7));
+                expect(p.background.computeLuminance(), greaterThan(0.7));
               }
               return const SizedBox();
             },

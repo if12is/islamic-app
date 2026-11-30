@@ -186,19 +186,17 @@ class ReaderSettingsSheet extends ConsumerWidget {
           ),
         ),
 
+        _Section(
+          titleKey: 'title_style',
+          child: _TitleStyles(settings: settings),
+        ),
+
         AppSettingsSection(
           children: [
             AppSwitchTile(
               title: context.tr('show_verse_numbers'),
               value: settings.showVerseNumbers,
               onChanged: notifier.setShowVerseNumbers,
-            ),
-            AppSwitchTile(
-              icon: Icons.auto_awesome_rounded,
-              title: context.tr('show_ornaments'),
-              subtitle: context.tr('show_ornaments_desc'),
-              value: settings.showOrnaments,
-              onChanged: notifier.setShowOrnaments,
             ),
             AppSwitchTile(
               title: context.tr('show_tajweed'),
@@ -426,7 +424,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
                       color: palette.surface,
                       borderRadius: AppRadii.smAll,
                     ),
-                    child: ReaderThemeSwatch(palette: palette),
+                    child: ReaderThemeSwatch(palette: palette, theme: theme),
                   ),
                   const SizedBox(height: 6),
                   SizedBox(
@@ -684,6 +682,96 @@ class _RiwayaCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The choice of surah title shape: automatic (by page colour), each shape on
+/// its own, or the plain arch — each as a miniature in the current page's
+/// colours.
+class _TitleStyles extends ConsumerWidget {
+  const _TitleStyles({required this.settings});
+
+  final ReaderSettings settings;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.tokens;
+    final palette = settings.paletteFor(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = AppSpacing.sm;
+        final columns = constraints.maxWidth < 300 ? 2 : 3;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final style in ReaderTitleStyle.values)
+              SizedBox(
+                width: width,
+                child: Semantics(
+                  button: true,
+                  selected: settings.titleStyle == style,
+                  label: context.tr('title_style_${style.name}'),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap:
+                        () => ref
+                            .read(readerSettingsProvider.notifier)
+                            .setTitleStyle(style),
+                    child: AnimatedContainer(
+                      duration: AppMotion.base,
+                      curve: AppMotion.enter,
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: palette.surface,
+                        borderRadius: AppRadii.mdAll,
+                        border: Border.all(
+                          color:
+                              settings.titleStyle == style
+                                  ? tokens.brand
+                                  : tokens.line,
+                          width: settings.titleStyle == style ? 2.5 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TitleStyleSwatch(
+                            palette: palette,
+                            shape: MushafTitleShape.resolve(
+                              style,
+                              settings.theme,
+                            ),
+                            height: 34,
+                          ),
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                context.tr('title_style_${style.name}'),
+                                maxLines: 1,
+                                style: AppTextStyles.caption(
+                                  context,
+                                  fontSize: 11.5,
+                                  color: palette.text,
+                                ).copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

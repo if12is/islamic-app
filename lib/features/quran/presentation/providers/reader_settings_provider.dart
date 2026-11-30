@@ -33,6 +33,13 @@ enum ReaderFont {
 /// name this build does not know (a downgrade) falls back to [auto].
 enum ReaderTheme { auto, light, sepia, dark, green, mushafGreen, mushafBlue }
 
+/// The shape of the surah title at the head of each surah.
+///
+/// [auto] lets the page colour choose, so changing the page changes the title's
+/// shape as well as its colours; the others pin one shape whatever the page;
+/// [plain] is the unadorned arch the reader always had. Stored by name.
+enum ReaderTitleStyle { auto, arch, plaque, khatam, bar, plain }
+
 /// The words on the page. Arabic is the bundled Mushaf. English is Saheeh
 /// International, fetched once per surah and then kept on the device.
 enum VerseLanguage { arabic, english }
@@ -46,11 +53,10 @@ enum ReaderViewMode {
   pages,
 }
 
-/// The colours the Mushaf ornaments are drawn in — the surah banner, the page
-/// frame and the verse-end medallions — for one reading surface.
+/// The colours the surah title is drawn in, for one reading surface.
 ///
-/// The ornament is the only place saturated colour is allowed on a page: the
-/// text ground stays quiet and the ornaments carry the theme.
+/// The title is the only place saturated colour is allowed on a page: the
+/// text ground stays quiet and the title carries the theme.
 class OrnamentPalette {
   const OrnamentPalette({
     required this.line,
@@ -139,7 +145,7 @@ class ReaderSettings {
     this.verseLanguage = VerseLanguage.arabic,
     this.showTajweed = false,
     this.edition = MushafEdition.hafs,
-    this.showOrnaments = true,
+    this.titleStyle = ReaderTitleStyle.auto,
   });
 
   final ReaderFont font;
@@ -184,9 +190,8 @@ class ReaderSettings {
   /// Arabic Mushaf, or the English translation when the app is in English.
   final VerseLanguage verseLanguage;
 
-  /// Draw the surah banner, the page frame and the verse medallions as
-  /// ornament; off gives the plain arch and bare verse numbers.
-  final bool showOrnaments;
+  /// The shape of the surah title.
+  final ReaderTitleStyle titleStyle;
 
   /// Colour the tajweed rules on the page.
   final bool showTajweed;
@@ -215,7 +220,7 @@ class ReaderSettings {
     VerseLanguage? verseLanguage,
     bool? showTajweed,
     MushafEdition? edition,
-    bool? showOrnaments,
+    ReaderTitleStyle? titleStyle,
   }) {
     return ReaderSettings(
       font: font ?? this.font,
@@ -238,7 +243,7 @@ class ReaderSettings {
       verseLanguage: verseLanguage ?? this.verseLanguage,
       showTajweed: showTajweed ?? this.showTajweed,
       edition: edition ?? this.edition,
-      showOrnaments: showOrnaments ?? this.showOrnaments,
+      titleStyle: titleStyle ?? this.titleStyle,
     );
   }
 
@@ -258,7 +263,7 @@ class ReaderSettings {
     'verseLanguage': verseLanguage.name,
     'showTajweed': showTajweed,
     'edition': edition.id,
-    'showOrnaments': showOrnaments,
+    'titleStyle': titleStyle.name,
   };
 
   factory ReaderSettings.fromJson(Map<dynamic, dynamic> json) {
@@ -306,8 +311,16 @@ class ReaderSettings {
       ),
       showTajweed: json['showTajweed'] == true,
       edition: MushafEdition.fromId(json['edition'] as String?),
-      // Absent in anything stored before the ornaments existed: on.
-      showOrnaments: json['showOrnaments'] != false,
+      // Automatic unless chosen. A build that briefly stored a boolean
+      // `showOrnaments` switch maps its "off" to the plain title.
+      titleStyle: ReaderTitleStyle.values.firstWhere(
+        (style) => style.name == json['titleStyle'],
+        orElse:
+            () =>
+                json['showOrnaments'] == false
+                    ? ReaderTitleStyle.plain
+                    : ReaderTitleStyle.auto,
+      ),
     );
   }
 
@@ -571,8 +584,8 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   Future<void> setViewMode(ReaderViewMode mode) =>
       update(state.copyWith(viewMode: mode));
 
-  Future<void> setShowOrnaments(bool value) =>
-      update(state.copyWith(showOrnaments: value));
+  Future<void> setTitleStyle(ReaderTitleStyle style) =>
+      update(state.copyWith(titleStyle: style));
 
   Future<void> setShowTajweed(bool value) =>
       update(state.copyWith(showTajweed: value));
