@@ -11,8 +11,11 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../domain/azkar_share_copy.dart';
+import '../widgets/azkar_motion.dart';
 import '../widgets/azkar_share_card.dart';
 
 /// Pick a design, see the card, then share or save the PNG.
@@ -25,10 +28,38 @@ class AzkarSharePage extends StatefulWidget {
   State<AzkarSharePage> createState() => _AzkarSharePageState();
 }
 
-class _AzkarSharePageState extends State<AzkarSharePage> {
+enum _ShareAction { share, save }
+
+class _AzkarSharePageState extends State<AzkarSharePage>
+    with SingleTickerProviderStateMixin {
   final GlobalKey _boundaryKey = GlobalKey();
   AzkarShareDesign _design = AzkarShareDesign.mist;
   bool _busy = false;
+  _ShareAction? _active;
+
+  /// A small settle each time the design changes: the preview dips and
+  /// springs back. It lives outside the capture boundary, so it never touches
+  /// the exported picture.
+  late final AnimationController _settle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    super.dispose();
+  }
+
+  void _choose(AzkarShareDesign design) {
+    if (design == _design) {
+      return;
+    }
+    setState(() => _design = design);
+    if (azkarMotionOf(context)) {
+      _settle.forward(from: 0);
+    }
+  }
 
   String get _fileName {
     final period = widget.period.name;
@@ -36,7 +67,7 @@ class _AzkarSharePageState extends State<AzkarSharePage> {
   }
 
   Future<void> _share() async {
-    final bytes = await _capture();
+    final bytes = await _capture(_ShareAction.share);
     if (bytes == null || !mounted) {
       return;
     }
@@ -56,7 +87,7 @@ class _AzkarSharePageState extends State<AzkarSharePage> {
   }
 
   Future<void> _save() async {
-    final bytes = await _capture();
+    final bytes = await _capture(_ShareAction.save);
     if (bytes == null || !mounted) {
       return;
     }
@@ -119,11 +150,14 @@ class _AzkarSharePageState extends State<AzkarSharePage> {
     return boundary.toImage(pixelRatio: 1);
   }
 
-  Future<Uint8List?> _capture() async {
+  Future<Uint8List?> _capture(_ShareAction action) async {
     if (_busy) {
       return null;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _active = action;
+    });
     try {
       final image = await _raster();
       if (image == null) {
@@ -144,7 +178,10 @@ class _AzkarSharePageState extends State<AzkarSharePage> {
       return null;
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() {
+          _busy = false;
+          _active = null;
+        });
       }
     }
   }
@@ -153,11 +190,14 @@ class _AzkarSharePageState extends State<AzkarSharePage> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(context.tr(key)),
-        duration: const Duration(seconds: 2),
-      ),
+    AppToast.show(
+      context,
+      context.tr(key),
+      type:
+          key == 'azkar_share_saved'
+              ? AppToastType.success
+              : AppToastType.error,
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -179,66 +219,118 @@ class _AzkarSharePageState extends State<AzkarSharePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              context.tr('choose_card_style'),
-              style: AppTextStyles.caption(context, color: tokens.inkMuted),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.xs,
+                bottom: AppSpacing.sm,
+              ),
+              child: Text(
+                context.tr('choose_card_style'),
+                style: AppTextStyles.caption(
+                  context,
+                  color: tokens.inkMuted,
+                ).copyWith(fontWeight: FontWeight.w700),
+              ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
+            Row(
               children: [
-                for (final design in AzkarShareDesign.values)
-                  _DesignChoice(
-                    design: design,
-                    selected: design == _design,
-                    onTap:
-                        _busy ? null : () => setState(() => _design = design),
+                for (final design in AzkarShareDesign.values) ...[
+                  if (design != AzkarShareDesign.values.first)
+                    const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: _DesignTile(
+                      design: design,
+                      selected: design == _design,
+                      onTap: _busy ? null : () => _choose(design),
+                    ),
                   ),
+                ],
               ],
             ),
             const SizedBox(height: AppSpacing.md),
             Expanded(
               child: Center(
-                child: FittedBox(
-                  child: RepaintBoundary(
-                    key: _boundaryKey,
-                    child: AzkarShareCard(
-                      period: widget.period,
-                      design: _design,
+                child: AnimatedBuilder(
+                  animation: _settle,
+                  builder: (context, child) {
+                    final t = Curves.easeOutBack.transform(_settle.value);
+                    return Transform.scale(
+                      scale: _settle.isAnimating ? 0.955 + 0.045 * t : 1,
+                      child: child,
+                    );
+                  },
+                  child: AspectRatio(
+                    aspectRatio: AzkarShareCard.width / AzkarShareCard.height,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadii.md),
+                        boxShadow: AppShadows.lift(tokens.ink),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadii.md),
+                        child: FittedBox(
+                          fit: BoxFit.contain,
+                          child: RepaintBoundary(
+                            key: _boundaryKey,
+                            child: AzkarShareCard(
+                              period: widget.period,
+                              design: _design,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            Padding(
+              padding: const EdgeInsets.only(
+                top: AppSpacing.sm,
+                bottom: AppSpacing.md,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.photo_size_select_actual_outlined,
+                    size: 15,
+                    color: tokens.inkMuted,
+                  ),
+                  const SizedBox(width: AppSpacing.xs + 2),
+                  Flexible(
+                    child: Text(
+                      context.tr('azkar_share_size'),
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Row(
               children: [
                 Expanded(
-                  child: FilledButton(
+                  child: AppGlassButton(
+                    expand: true,
+                    style: AppButtonStyle.primary,
+                    icon: Icons.ios_share_rounded,
+                    label: context.tr('share_image'),
+                    loading: _active == _ShareAction.share,
                     onPressed: _busy ? null : _share,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    child: _ActionLabel(
-                      busy: _busy,
-                      icon: Icons.ios_share,
-                      label: context.tr('share_image'),
-                    ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: FilledButton.tonal(
+                  child: AppGlassButton(
+                    expand: true,
+                    icon: Icons.download_rounded,
+                    label: context.tr('azkar_share_save'),
+                    loading: _active == _ShareAction.save,
                     onPressed: _busy ? null : _save,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    child: _ActionLabel(
-                      busy: _busy,
-                      icon: Icons.download_outlined,
-                      label: context.tr('azkar_share_save'),
-                    ),
                   ),
                 ),
               ],
@@ -250,41 +342,10 @@ class _AzkarSharePageState extends State<AzkarSharePage> {
   }
 }
 
-class _ActionLabel extends StatelessWidget {
-  const _ActionLabel({
-    required this.busy,
-    required this.icon,
-    required this.label,
-  });
-
-  final bool busy;
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return FittedBox(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (busy)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else
-            Icon(icon, size: 18),
-          const SizedBox(width: 8),
-          Text(label),
-        ],
-      ),
-    );
-  }
-}
-
-class _DesignChoice extends StatelessWidget {
-  const _DesignChoice({
+/// One card style, as a thumbnail you can judge by looking: its paper, its
+/// accent, and its name. The chosen one is ringed in the brand colour.
+class _DesignTile extends StatelessWidget {
+  const _DesignTile({
     required this.design,
     required this.selected,
     required this.onTap,
@@ -310,30 +371,69 @@ class _DesignChoice extends StatelessWidget {
       AzkarShareDesign.parchment => context.tr('card_style_parchment'),
     };
 
-    return Material(
-      color: selected ? tokens.brandSoft : tokens.surface,
-      borderRadius: AppRadii.pillAll,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadii.pillAll,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 14, 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _Swatch(design: design, palette: palette),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: AppTextStyles.body(
-                    context,
-                    fontSize: 14,
-                    color: tokens.ink,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: SpringPress(
+        enabled: onTap != null,
+        pressedScale: 0.95,
+        child: AnimatedContainer(
+          duration: AppMotion.base,
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color:
+                selected
+                    ? tokens.brand.withValues(alpha: 0.13)
+                    : tokens.surface.withValues(alpha: 0.82),
+            borderRadius: AppRadii.mdAll,
+            border: Border.all(
+              color:
+                  selected
+                      ? tokens.brand
+                      : tokens.glassEdge.withValues(
+                        alpha: tokens.isDark ? 0.10 : 0.55,
+                      ),
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: AppRadii.mdAll,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _Swatch(design: design, palette: palette),
+                      const SizedBox(height: AppSpacing.sm - 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: AppTextStyles.caption(
+                            context,
+                            fontSize: 12.5,
+                            color: selected ? tokens.brand : tokens.ink,
+                          ).copyWith(
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -351,11 +451,11 @@ class _Swatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 28,
-      height: 36,
+      width: 34,
+      height: 54,
       decoration: BoxDecoration(
         color: palette.background,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color:
               design == AzkarShareDesign.parchment
@@ -366,8 +466,8 @@ class _Swatch extends StatelessWidget {
       child: switch (design) {
         AzkarShareDesign.mist => Center(
           child: Container(
-            width: 16,
-            height: 6,
+            width: 20,
+            height: 7,
             decoration: BoxDecoration(
               color: palette.badge,
               borderRadius: BorderRadius.circular(99),
@@ -376,12 +476,12 @@ class _Swatch extends StatelessWidget {
         ),
         AzkarShareDesign.garden => Align(
           alignment: AlignmentDirectional.centerStart,
-          child: Container(width: 4, color: palette.accent),
+          child: Container(width: 5, color: palette.accent),
         ),
         AzkarShareDesign.night => Center(
           child: Container(
-            width: 8,
-            height: 8,
+            width: 10,
+            height: 10,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: palette.accent),

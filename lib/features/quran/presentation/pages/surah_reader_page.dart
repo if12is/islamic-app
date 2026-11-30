@@ -3,8 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    as lg
+    show
+        GlassContainer,
+        GlassMenu,
+        GlassMenuItem,
+        GlassSurfaceStyle,
+        InheritedGlassSurfaceStyle,
+        LiquidRoundedSuperellipse;
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -12,6 +22,12 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/utils/test_environment.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_glass_scope.dart';
+import '../../../../core/widgets/app_overlays.dart';
+import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/islamic_ornaments.dart';
 import '../../data/bookmark_store.dart';
 import '../../../../core/theme/design_tokens.dart';
@@ -599,9 +615,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         'mushaf_unavailable',
         replacements: {'riwaya': settings.edition.nameAr},
       );
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      AppToast.show(context, message, type: AppToastType.warning);
       return;
     }
 
@@ -687,27 +701,65 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           .add(item.verseNumber);
     }
 
+    // How much of the top of the screen the glass header covers. The text
+    // scrolls under it, so the reading starts below it and the header frosts
+    // in as the first lines pass behind.
+    final topInset =
+        MediaQuery.paddingOf(context).top + AppGlassBar.toolbarHeight;
+
     return Directionality(
       textDirection: context.appTextDirection,
       child: Scaffold(
         backgroundColor: palette.background,
-        appBar: _appBar(palette),
+        extendBodyBehindAppBar: true,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(AppGlassBar.toolbarHeight),
+          child: _ChromeTheme(palette: palette, child: _appBar(palette)),
+        ),
         body: Stack(
           children: [
             if (_loading)
-              const Center(child: CircularProgressIndicator.adaptive())
+              Center(
+                child: _ChromeTheme(
+                  palette: palette,
+                  child: const AppProgress.circular(size: 28),
+                ),
+              )
             else if (_errorKey.isNotEmpty)
               Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(context.tr(_errorKey)),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: _load,
-                      child: Text(context.tr('retry')),
+                child: _ChromeTheme(
+                  palette: palette,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.menu_book_outlined,
+                          size: 40,
+                          color: palette.accent,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          context.tr(_errorKey),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 15,
+                            height: 1.6,
+                            color: palette.text,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        AppGlassButton(
+                          label: context.tr('retry'),
+                          icon: Icons.refresh_rounded,
+                          style: AppButtonStyle.primary,
+                          onPressed: _load,
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               )
             else
@@ -718,26 +770,72 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                 onChanged: _onZoom,
                 child:
                     settings.viewMode == ReaderViewMode.pages
-                        ? _pagesView(settings, palette, bookmarkedVerses, audio)
+                        ? _pagesView(
+                          settings,
+                          palette,
+                          bookmarkedVerses,
+                          audio,
+                          topInset,
+                        )
                         : _readingView(
                           settings,
                           palette,
                           bookmarkedVerses,
                           audio,
+                          topInset,
                         ),
               ),
+            // The text fades out under the toolbar instead of running into it.
             if (!_loading && _errorKey.isEmpty)
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 24,
-                child: Center(child: _toolbar(palette, audio)),
+                bottom: 0,
+                height: 130 + MediaQuery.paddingOf(context).bottom,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          palette.background.withValues(alpha: 0),
+                          palette.background.withValues(alpha: 0.92),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             if (!_loading && _errorKey.isEmpty)
               Positioned(
                 left: 0,
                 right: 0,
-                top: 12,
+                bottom: 20 + MediaQuery.paddingOf(context).bottom,
+                child: Center(
+                  child: _ChromeTheme(
+                    palette: palette,
+                    child: _Rise(
+                      // Five labelled buttons are wider than a 320 px phone;
+                      // shrink the capsule rather than clip it.
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width - 24,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _toolbar(palette, audio),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (!_loading && _errorKey.isEmpty)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: topInset + 8,
                 child: Center(
                   child: ZoomBadge(
                     fontSize: settings.fontSize,
@@ -751,7 +849,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
               Positioned(
                 left: AppSpacing.md,
                 right: AppSpacing.md,
-                top: 12,
+                top: topInset + 8,
                 child: _EditionNotice(
                   palette: palette,
                   edition: settings.edition,
@@ -763,83 +861,74 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     );
   }
 
-  PreferredSizeWidget _appBar(ReaderPalette palette) {
-    return AppBar(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      foregroundColor: palette.text,
-      elevation: 0,
-      centerTitle: true,
-      automaticallyImplyLeading: false,
-      leading: Center(
-        child: Material(
-          color: palette.surface,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => Navigator.of(context).maybePop(),
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: Icon(
-                context.isAppRtl
-                    ? Icons.arrow_forward_rounded
-                    : Icons.arrow_back_rounded,
-                size: 19,
+  /// The glass header: back, what is being read and where, and the two things
+  /// a reader reaches for from here — saved places, and a menu for the rest.
+  Widget _appBar(ReaderPalette palette) {
+    return AppGlassBar(
+      scrollUnder: true,
+      leading: const AppBackButton(),
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _pageTitle(),
+              maxLines: 1,
+              style: TextStyle(
+                fontFamily: AppTheme.displayFontFamily,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
                 color: palette.text,
               ),
             ),
           ),
-        ),
-      ),
-      title: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            _pageTitle(),
-            style: TextStyle(
-              fontFamily: AppTheme.displayFontFamily,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: palette.text,
-            ),
-          ),
-          Text(
-            '${context.tr('juz_word')} ${_localizedNumber(_headerJuz)}'
-            ' · ${_hizbLabel(_headerQuarter)}'
-            ' · ${context.tr('page_word')} ${_localizedNumber(_headerPage)}',
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 11,
-              color: palette.accent,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${context.tr('juz_word')} ${_localizedNumber(_headerJuz)}'
+              ' · ${_hizbLabel(_headerQuarter)}'
+              ' · ${context.tr('page_word')} ${_localizedNumber(_headerPage)}',
+              maxLines: 1,
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: palette.accent,
+              ),
             ),
           ),
         ],
       ),
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: context.tr('bookmarks'),
-          icon: const Icon(Icons.bookmarks_outlined, size: 20),
+          icon: Icons.bookmarks_outlined,
           onPressed:
               () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const BookmarksPage()),
               ),
         ),
-        IconButton(
-          tooltip: context.tr('my_reflections'),
-          icon: const Icon(Icons.edit_note, size: 20),
-          onPressed:
-              () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const NotesPage()),
-              ),
-        ),
-        IconButton(
-          tooltip: context.tr('hifz'),
-          icon: const Icon(Icons.psychology_alt_outlined, size: 20),
-          onPressed:
-              () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => const HifzPage())),
+        AppMenuButton(
+          tooltip: context.tr('more_word'),
+          items: [
+            AppMenuItem(
+              label: context.tr('my_reflections'),
+              icon: Icons.edit_note_rounded,
+              onTap:
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const NotesPage()),
+                  ),
+            ),
+            AppMenuItem(
+              label: context.tr('hifz'),
+              icon: Icons.psychology_alt_outlined,
+              onTap:
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const HifzPage()),
+                  ),
+            ),
+          ],
         ),
       ],
     );
@@ -1031,7 +1120,10 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           isPlaying
               ? palette.highlight
               : isSelected
-              ? palette.highlight.withValues(alpha: 0.5)
+              // A step softer than the playing highlight. It used to set an
+              // absolute 0.5 alpha, which made a mere selection three times
+              // stronger than the verse being recited.
+              ? palette.highlight.withValues(alpha: palette.highlight.a * 0.8)
               : isBookmarked
               ? palette.accent.withValues(alpha: 0.12)
               : null;
@@ -1090,12 +1182,36 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     return blocks;
   }
 
+  /// The sheet the text sits on: calm, one soft step off the ground, and no
+  /// shadow in the dark, where a shadow is only noise.
+  BoxDecoration _paperDecoration(ReaderPalette palette, {bool framed = false}) {
+    return BoxDecoration(
+      color: palette.surface,
+      borderRadius: AppRadii.lgAll,
+      border:
+          framed
+              ? Border.all(color: palette.accent.withValues(alpha: 0.25))
+              : null,
+      boxShadow:
+          palette.isDark
+              ? null
+              : [
+                BoxShadow(
+                  color: palette.text.withValues(alpha: 0.06),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+    );
+  }
+
   /// Continuous scroll.
   Widget _readingView(
     ReaderSettings settings,
     ReaderPalette palette,
     Map<int, Set<int>> bookmarkedVerses,
     QuranAudioState audio,
+    double topInset,
   ) {
     final blocks = _verseBlocks(
       _verses,
@@ -1113,16 +1229,13 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         controller: _scrollController,
         padding: EdgeInsets.fromLTRB(
           settings.horizontalPadding,
-          24,
+          topInset + 12,
           settings.horizontalPadding,
-          140,
+          150,
         ),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(20),
-          ),
+          decoration: _paperDecoration(palette),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1142,6 +1255,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     ReaderPalette palette,
     Map<int, Set<int>> bookmarkedVerses,
     QuranAudioState audio,
+    double topInset,
   ) {
     if (_pages.isEmpty) {
       return const SizedBox.shrink();
@@ -1175,17 +1289,13 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             settings.horizontalPadding,
-            16,
+            topInset + 8,
             settings.horizontalPadding,
-            140,
+            150,
           ),
           child: Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: palette.accent.withValues(alpha: 0.25)),
-            ),
+            decoration: _paperDecoration(palette, framed: true),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1292,22 +1402,27 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     }
 
     return Center(
-      child: FilledButton.icon(
-        onPressed:
-            () => Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(
-                // The same sitting, carried on: a khatmah read surah by surah
-                // is one line in the history, and the pinned wird has to
-                // cross from al-Baqarah into Al Imran with the reader.
-                builder:
-                    (_) => SurahReaderPage(
-                      surahNumber: currentSurah + 1,
-                      historyId: _historyId,
-                    ),
+      // Flat, not refractive: it lives in the scrolling page.
+      child: lg.InheritedGlassSurfaceStyle(
+        surfaceStyle: lg.GlassSurfaceStyle.solid,
+        child: AppGlassButton(
+          style: AppButtonStyle.primary,
+          icon: Icons.arrow_forward_ios_rounded,
+          label: context.tr('next_surah'),
+          onPressed:
+              () => Navigator.of(context).pushReplacement(
+                MaterialPageRoute<void>(
+                  // The same sitting, carried on: a khatmah read surah by
+                  // surah is one line in the history, and the pinned wird has
+                  // to cross from al-Baqarah into Al Imran with the reader.
+                  builder:
+                      (_) => SurahReaderPage(
+                        surahNumber: currentSurah + 1,
+                        historyId: _historyId,
+                      ),
+                ),
               ),
-            ),
-        icon: const Icon(Icons.arrow_back_ios_new, size: 16),
-        label: Text(context.tr('next_surah')),
+        ),
       ),
     );
   }
@@ -1357,19 +1472,18 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
   }
 
   Widget _toolbar(ReaderPalette palette, QuranAudioState audio) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: palette.isDark ? 0.5 : 0.12),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+    final tokens = context.tokens;
+    final glass = AppGlass.of(context);
+
+    return lg.GlassContainer.card(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      shape: const lg.LiquidRoundedSuperellipse(borderRadius: 34),
+      surfaceStyle:
+          glass.isSolid
+              ? lg.GlassSurfaceStyle.solid
+              : lg.GlassSurfaceStyle.glass,
+      color: glass.isSolid ? tokens.surfaceRaised : null,
+      settings: glass.isSolid ? null : AppGlass.denseSettingsOf(context),
       // Eight bare glyphs in a row, every one of them explained by a tooltip
       // — and a tooltip on a phone needs a long press that nobody performs.
       // Five named buttons instead: the four adjustments and actions people
@@ -1380,13 +1494,11 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         mainAxisSize: MainAxisSize.min,
         children: [
           _ReaderQuickButton(
-            palette: palette,
             label: context.tr('reader_paper'),
             icon: Icons.contrast_rounded,
             onTap: _cycleReaderTheme,
           ),
           _ReaderQuickButton(
-            palette: palette,
             label: context.tr('show_tajweed'),
             icon: Icons.palette_outlined,
             active: ref.watch(readerSettingsProvider).showTajweed,
@@ -1398,15 +1510,14 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                     ),
           ),
           _ReaderQuickButton(
-            palette: palette,
             label: context.tr('text_size'),
             icon: Icons.format_size_rounded,
             onTap: _stepFontSize,
           ),
           _ReaderQuickButton(
-            palette: palette,
             label: context.tr('listen'),
-            icon: audio.playing ? Icons.pause : Icons.play_arrow,
+            icon:
+                audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
             active: audio.playing,
             busy: audio.loading,
             onTap: () {
@@ -1421,54 +1532,58 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
               _playFrom(start);
             },
           ),
-          MenuAnchor(
-            menuChildren: [
-              MenuItemButton(
-                leadingIcon: const Icon(Icons.bookmark_add_outlined, size: 20),
-                onPressed: () {
+          lg.GlassMenu(
+            menuWidth: 232,
+            autoAdjustToScreen: true,
+            menuPadding: const EdgeInsets.all(AppSpacing.md),
+            settings: glass.isSolid ? null : AppGlass.denseSettingsOf(context),
+            opaqueColor: glass.isSolid ? tokens.surfaceRaised : null,
+            menuSemanticLabel: context.tr('more_word'),
+            items: [
+              lg.GlassMenuItem(
+                icon: Icon(Icons.bookmark_add_outlined, color: tokens.ink),
+                title: context.tr('add_bookmark'),
+                onTap: () {
                   final verse = _verses.firstWhere(
                     (item) => item.key == _selectedKey,
                     orElse: () => _firstVisibleVerse() ?? _verses.first,
                   );
                   _openActions(verse);
                 },
-                child: Text(context.tr('add_bookmark')),
               ),
-              MenuItemButton(
-                leadingIcon: const Icon(Icons.graphic_eq, size: 20),
-                onPressed: () => PlayerSheet.show(context, _verses),
-                child: Text(context.tr('player')),
+              lg.GlassMenuItem(
+                icon: Icon(Icons.graphic_eq_rounded, color: tokens.ink),
+                title: context.tr('player'),
+                onTap: () => PlayerSheet.show(context, _verses),
               ),
-              MenuItemButton(
-                leadingIcon: Icon(
-                  _autoScrolling ? Icons.pause_circle : Icons.swipe_vertical,
-                  size: 20,
+              lg.GlassMenuItem(
+                icon: Icon(
+                  _autoScrolling
+                      ? Icons.pause_circle_outline_rounded
+                      : Icons.swipe_vertical_rounded,
+                  color: tokens.ink,
                 ),
-                onPressed: _toggleAutoScroll,
-                child: Text(
-                  context.tr(_autoScrolling ? 'stop_scroll' : 'auto_scroll'),
+                title: context.tr(
+                  _autoScrolling ? 'stop_scroll' : 'auto_scroll',
                 ),
+                isSelected: _autoScrolling,
+                onTap: _toggleAutoScroll,
               ),
-              MenuItemButton(
-                leadingIcon: const Icon(Icons.tune, size: 20),
-                onPressed: () => ReaderSettingsSheet.show(context),
-                child: Text(context.tr('reader_settings')),
+              lg.GlassMenuItem(
+                icon: Icon(Icons.tune_rounded, color: tokens.ink),
+                title: context.tr('reader_settings'),
+                onTap: () => ReaderSettingsSheet.show(context),
               ),
             ],
-            builder:
-                (context, controller, _) => _ReaderQuickButton(
-                  palette: palette,
+            triggerBuilder:
+                (context, toggle) => _ReaderQuickButton(
                   label: context.tr('more_word'),
                   icon: Icons.more_horiz_rounded,
                   active:
                       _autoScrolling ||
                       audio.isRepeatingRange ||
                       audio.hasSleepTimer,
-                  onTap:
-                      () =>
-                          controller.isOpen
-                              ? controller.close()
-                              : controller.open(),
+                  onTap: toggle,
                 ),
           ),
         ],
@@ -1573,13 +1688,6 @@ class _SurahHeaderPainter extends CustomPainter {
   bool shouldRepaint(covariant _SurahHeaderPainter old) => old.color != color;
 }
 
-/// One control in the reading toolbar.
-///
-/// A plain [IconButton] cannot show that a setting is on, and two of these
-/// three are toggles. The tinted ground is what says so — the same device the
-/// rest of the app uses for a selected state, in the reader's own palette
-/// rather than the app's, because this bar sits on paper or on night.
-/// One control on the reader's bar: a glyph with its name under it.
 /// "This surah of the Warsh mushaf is not on the device yet."
 ///
 /// The reading the reader chose could not be loaded, so Hafs is on screen.
@@ -1628,9 +1736,73 @@ class _EditionNotice extends StatelessWidget {
   }
 }
 
+/// Gives the reader's chrome — the glass header and the floating toolbar — the
+/// brightness of the page it floats over.
+///
+/// The reading surface has its own paper, sepia and night, independent of the
+/// app's theme. Glass tinted for a light app over a night page (or the reverse)
+/// reads as a pale slab on black, so the chrome borrows the page's brightness;
+/// the sheets it opens keep the app's own.
+class _ChromeTheme extends StatelessWidget {
+  const _ChromeTheme({required this.palette, required this.child});
+
+  final ReaderPalette palette;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ambient = context.tokens;
+    if (ambient.isDark == palette.isDark) {
+      return child;
+    }
+    final tokens = palette.isDark ? AppTokens.dark : AppTokens.light;
+    return Theme(
+      data: theme.copyWith(
+        brightness: palette.isDark ? Brightness.dark : Brightness.light,
+        colorScheme: tokens.toColorScheme(),
+        extensions: [tokens],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Lifts its child a few pixels into place the first time it appears.
+class _Rise extends StatelessWidget {
+  const _Rise({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context) || isRunningFlutterTest) {
+      return child;
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: AppMotion.slow,
+      curve: AppMotion.enter,
+      child: child,
+      builder:
+          (context, t, child) => Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(0, (1 - t) * 18),
+              child: child,
+            ),
+          ),
+    );
+  }
+}
+
+/// One control on the reader's bar: a glyph with its name under it.
+///
+/// A plain [IconButton] cannot show that a setting is on, and two of these
+/// are toggles. The tinted ground is what says so. It sits inside the glass
+/// capsule, so it is flat itself — glass in glass double-refracts.
 class _ReaderQuickButton extends StatelessWidget {
   const _ReaderQuickButton({
-    required this.palette,
     required this.label,
     required this.icon,
     required this.onTap,
@@ -1638,7 +1810,6 @@ class _ReaderQuickButton extends StatelessWidget {
     this.busy = false,
   });
 
-  final ReaderPalette palette;
   final String label;
   final IconData icon;
   final VoidCallback onTap;
@@ -1649,7 +1820,8 @@ class _ReaderQuickButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = active ? palette.accent : palette.text;
+    final tokens = context.tokens;
+    final tint = active ? tokens.brand : tokens.ink;
 
     return Semantics(
       button: true,
@@ -1657,34 +1829,47 @@ class _ReaderQuickButton extends StatelessWidget {
       label: label,
       child: ExcludeSemantics(
         child: InkResponse(
-          onTap: onTap,
-          radius: 28,
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 62, minHeight: 52),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          radius: 30,
+          child: AnimatedContainer(
+            duration: AppMotion.fast,
+            curve: AppMotion.enter,
+            constraints: const BoxConstraints(minWidth: 58, minHeight: 52),
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
             decoration: BoxDecoration(
               color:
                   active
-                      ? palette.accent.withValues(alpha: 0.18)
+                      ? tokens.brand.withValues(
+                        alpha: tokens.isDark ? 0.28 : 0.14,
+                      )
                       : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppRadii.mdAll,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (busy)
-                  SizedBox(
-                    width: 21,
-                    height: 21,
-                    child: CircularProgressIndicator.adaptive(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation(tint),
-                    ),
-                  )
-                else
-                  Icon(icon, size: 21, color: tint),
-                const SizedBox(height: 2),
+                SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Center(
+                    child:
+                        busy
+                            ? SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation(tint),
+                              ),
+                            )
+                            : Icon(icon, size: 22, color: tint),
+                  ),
+                ),
+                const SizedBox(height: 1),
                 Text(
                   label,
                   maxLines: 1,

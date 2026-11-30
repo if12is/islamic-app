@@ -3,11 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassDatePicker, GlassDatePickerMode;
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/models/adhan_sound.dart';
 import '../../../../core/models/notification_preferences.dart';
@@ -20,6 +27,7 @@ import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/prayer_alarms.dart';
 import '../../../../core/services/prayer_calculation_service.dart';
 import '../../../../shared/providers/app_providers.dart';
+import '../widgets/staggered_entrance.dart';
 import 'adhan_library_page.dart';
 
 /// Per-brand how-to keys shown under the delivery card.
@@ -102,6 +110,7 @@ class _NotificationCenterPageState
   bool _exactAlarms = true;
   int _pending = 0;
   bool _busy = false;
+  bool _ownSoundOpen = false;
 
   /// What the platform says about background delivery, once asked.
   DeliveryReport? _delivery;
@@ -198,43 +207,45 @@ class _NotificationCenterPageState
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppToast.show(context, message);
   }
 
   @override
   Widget build(BuildContext context) {
     final prefs = ref.watch(notificationPreferencesProvider);
 
+    final cards = <Widget>[
+      _statusCard(prefs),
+      _deliveryCard(),
+      _prayerModesCard(prefs),
+      _adhanSoundCard(prefs),
+      _timingCard(prefs),
+      _followUpCard(prefs),
+      _azkarCard(prefs),
+      _dailyCard(prefs),
+      _occasionsCard(prefs),
+      _quietHoursCard(prefs),
+      _upcomingCard(),
+    ];
+
     return AppScaffold(
       showBack: true,
-      titleWidget: Text(context.tr('notification_center')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-        children: [
-          _statusCard(prefs),
-          const SizedBox(height: 16),
-          _deliveryCard(),
-          const SizedBox(height: 16),
-          _prayerModesCard(prefs),
-          const SizedBox(height: 16),
-          _adhanSoundCard(prefs),
-          const SizedBox(height: 16),
-          _timingCard(prefs),
-          const SizedBox(height: 16),
-          _followUpCard(prefs),
-          const SizedBox(height: 16),
-          _azkarCard(prefs),
-          const SizedBox(height: 16),
-          _dailyCard(prefs),
-          const SizedBox(height: 16),
-          _occasionsCard(prefs),
-          const SizedBox(height: 16),
-          _quietHoursCard(prefs),
-          const SizedBox(height: 16),
-          _upcomingCard(),
-        ],
+      title: 'notification_center',
+      body: Builder(
+        builder:
+            (context) => ListView(
+              padding: AppScaffold.scrollPaddingOf(context),
+              children: [
+                for (var i = 0; i < cards.length; i++)
+                  StaggeredEntrance(
+                    index: i,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      child: cards[i],
+                    ),
+                  ),
+              ],
+            ),
       ),
     );
   }
@@ -245,45 +256,40 @@ class _NotificationCenterPageState
     String? subtitle,
     required List<Widget> children,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: Theme.of(context).cardColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, color: colorScheme.secondary, size: 22),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
+    final tokens = context.tokens;
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (icon != null) ...[
+                AppIconTile(icon, role: AppIconRole.row),
+                const SizedBox(width: AppSpacing.md),
               ],
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                subtitle,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.display(
+                    context,
+                    fontSize: 17,
+                    color: tokens.ink,
+                  ),
                 ),
               ),
             ],
-            const SizedBox(height: 16),
-            ...children,
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              subtitle,
+              style: AppTextStyles.caption(context, color: tokens.inkMuted),
+            ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.md),
+          ...children,
+        ],
       ),
     );
   }
@@ -294,7 +300,6 @@ class _NotificationCenterPageState
   /// settings can all be correct and the adhan still never sound, because the
   /// system decides separately whether a sleeping app keeps its alarms.
   Widget _deliveryCard() {
-    final colorScheme = Theme.of(context).colorScheme;
     final report = _delivery;
     final health = _health;
 
@@ -306,31 +311,23 @@ class _NotificationCenterPageState
         if (report == null)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: FilledButton.tonalIcon(
+            child: AppGlassButton(
               onPressed: _checking ? null : _runDeliveryCheck,
-              icon:
-                  _checking
-                      ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                      : const Icon(Icons.play_circle_outline, size: 18),
-              label: Text(context.tr('delivery_run')),
+              loading: _checking,
+              icon: Icons.play_circle_outline_rounded,
+              label: context.tr('delivery_run'),
             ),
           )
         else ...[
-          if (health != null && health.available)
-            ..._healthReport(health, colorScheme),
-          for (final condition in report.conditions)
-            _deliveryRow(condition, colorScheme),
+          if (health != null && health.available) ..._healthReport(health),
+          for (final condition in report.conditions) _deliveryRow(condition),
           if (report.vendorRestricts) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: colorScheme.tertiaryContainer.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(14),
+                color: context.tokens.gold.withValues(alpha: 0.13),
+                borderRadius: AppRadii.mdAll,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,7 +343,10 @@ class _NotificationCenterPageState
                   const SizedBox(height: 8),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: OutlinedButton.icon(
+                    child: AppGlassButton(
+                      label: context.tr('delivery_open_autostart'),
+                      icon: Icons.launch,
+                      style: AppButtonStyle.glass,
                       onPressed: () async {
                         final opened =
                             await DeliveryCheck.openAutostartSettings();
@@ -354,8 +354,6 @@ class _NotificationCenterPageState
                           _say(context.tr('delivery_screen_missing'));
                         }
                       },
-                      icon: const Icon(Icons.launch, size: 16),
-                      label: Text(context.tr('delivery_open_autostart')),
                     ),
                   ),
                 ],
@@ -366,20 +364,22 @@ class _NotificationCenterPageState
           Row(
             children: [
               Expanded(
-                child: FilledButton.icon(
+                child: AppGlassButton(
+                  label:
+                      _testDueAt == null
+                          ? context.tr('delivery_test')
+                          : context.tr('delivery_test_waiting'),
+                  icon: Icons.timer_outlined,
+                  style: AppButtonStyle.primary,
                   onPressed: _testDueAt != null ? null : _startBackgroundTest,
-                  icon: const Icon(Icons.timer_outlined, size: 18),
-                  label: Text(
-                    _testDueAt == null
-                        ? context.tr('delivery_test')
-                        : context.tr('delivery_test_waiting'),
-                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              OutlinedButton(
+              AppIconButton(
+                icon: Icons.refresh_rounded,
+                tooltip: context.tr('delivery_run'),
+                flat: true,
                 onPressed: _checking ? null : _runDeliveryCheck,
-                child: const Icon(Icons.refresh, size: 18),
               ),
             ],
           ),
@@ -387,24 +387,25 @@ class _NotificationCenterPageState
             const SizedBox(height: 8),
             Text(
               context.tr('delivery_test_hint'),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: context.tokens.inkMuted),
             ),
           ],
           if (health != null && health.available) ...[
             const SizedBox(height: 4),
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
+              child: AppGlassButton(
+                label: context.tr('delivery_copy_log'),
+                icon: Icons.copy_all_outlined,
+                style: AppButtonStyle.quiet,
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: health.logText));
                   if (mounted) {
                     _say(context.tr('delivery_log_copied'));
                   }
                 },
-                icon: const Icon(Icons.copy_all_outlined, size: 18),
-                label: Text(context.tr('delivery_copy_log')),
               ),
             ),
           ],
@@ -414,7 +415,7 @@ class _NotificationCenterPageState
   }
 
   /// Honest state from the native alarm engine. Hidden on iOS and desktop.
-  List<Widget> _healthReport(AlarmHealth health, ColorScheme colorScheme) {
+  List<Widget> _healthReport(AlarmHealth health) {
     final language = Localizations.localeOf(context).languageCode;
     final missed = health.missedRecently;
     final hasMisses = missed.isNotEmpty;
@@ -428,11 +429,9 @@ class _NotificationCenterPageState
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: (hasMisses
-                  ? colorScheme.errorContainer
-                  : colorScheme.primaryContainer)
-              .withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(14),
+          color: (hasMisses ? context.tokens.danger : context.tokens.brand)
+              .withValues(alpha: 0.14),
+          borderRadius: AppRadii.mdAll,
         ),
         child: Text(
           hasMisses
@@ -498,14 +497,14 @@ class _NotificationCenterPageState
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       ],
-      ..._healthBlockers(health, colorScheme),
+      ..._healthBlockers(health),
       const SizedBox(height: 12),
       Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: colorScheme.tertiaryContainer.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(14),
+          color: context.tokens.gold.withValues(alpha: 0.13),
+          borderRadius: AppRadii.mdAll,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -537,7 +536,7 @@ class _NotificationCenterPageState
     ];
   }
 
-  List<Widget> _healthBlockers(AlarmHealth health, ColorScheme colorScheme) {
+  List<Widget> _healthBlockers(AlarmHealth health) {
     final rows = <Widget>[];
 
     void add(bool show, String message, Future<bool> Function() open) {
@@ -553,7 +552,7 @@ class _NotificationCenterPageState
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.cancel, size: 18, color: colorScheme.error),
+                  Icon(Icons.cancel, size: 18, color: context.tokens.danger),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -565,13 +564,10 @@ class _NotificationCenterPageState
               ),
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    tapTargetSize: MaterialTapTargetSize.padded,
-                  ),
+                child: AppGlassButton(
+                  label: context.tr('delivery_fix'),
+                  style: AppButtonStyle.quiet,
                   onPressed: () => _openHealthFix(open),
-                  child: Text(context.tr('delivery_fix')),
                 ),
               ),
             ],
@@ -608,14 +604,14 @@ class _NotificationCenterPageState
     return rows;
   }
 
-  Widget _deliveryRow(DeliveryCondition condition, ColorScheme colorScheme) {
+  Widget _deliveryRow(DeliveryCondition condition) {
     final ok = condition.ok;
     final colour =
         ok == true
-            ? colorScheme.primary
+            ? context.tokens.brand
             : ok == false
-            ? colorScheme.error
-            : colorScheme.onSurfaceVariant;
+            ? context.tokens.danger
+            : context.tokens.inkMuted;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -654,16 +650,17 @@ class _NotificationCenterPageState
                             : 'delivery_unknown',
                       ),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                    color: context.tokens.inkMuted,
                   ),
                 ),
               ],
             ),
           ),
           if (condition.fixable)
-            TextButton(
+            AppGlassButton(
+              label: context.tr('delivery_fix'),
+              style: AppButtonStyle.quiet,
               onPressed: () => _fixCondition(condition.id),
-              child: Text(context.tr('delivery_fix')),
             ),
         ],
       ),
@@ -762,28 +759,23 @@ class _NotificationCenterPageState
   }
 
   void _say(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppToast.show(context, message, type: AppToastType.warning);
   }
 
   Future<void> _pickSurahHour(NotificationPreferences prefs) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: prefs.surahReminderHour, minute: 0),
-    );
-    if (picked == null || !mounted) {
-      return;
-    }
-    await _apply(
-      () => ref
-          .read(notificationPreferencesProvider.notifier)
-          .update(prefs.copyWith(surahReminderHour: picked.hour)),
+    await _pickTime(
+      hour: prefs.surahReminderHour,
+      minute: 0,
+      onPicked:
+          (hour, _) => _apply(
+            () => ref
+                .read(notificationPreferencesProvider.notifier)
+                .update(prefs.copyWith(surahReminderHour: hour)),
+          ),
     );
   }
 
   Widget _statusCard(NotificationPreferences prefs) {
-    final colorScheme = Theme.of(context).colorScheme;
     final next = _upcoming.isEmpty ? null : _upcoming.first;
 
     return _card(
@@ -791,18 +783,16 @@ class _NotificationCenterPageState
       icon: Icons.notifications_active,
       subtitle: context.tr('notification_center_desc'),
       children: [
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.masterEnabled,
           onChanged: _busy ? null : _enableMaster,
-          title: Text(context.tr('notif_master')),
-          subtitle: Text(context.tr('notif_master_desc')),
+          title: context.tr('notif_master'),
+          subtitle: context.tr('notif_master_desc'),
         ),
         // Android only: the status-bar countdown is the engine's service, and
         // what keeps a battery manager from force-stopping the app.
         if (PrayerAlarms.available && prefs.masterEnabled)
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
+          _SwitchRow(
             value: prefs.ongoingNextPrayer,
             onChanged:
                 _busy
@@ -812,8 +802,8 @@ class _NotificationCenterPageState
                           .read(notificationPreferencesProvider.notifier)
                           .update(prefs.copyWith(ongoingNextPrayer: value)),
                     ),
-            title: Text(context.tr('next_prayer_ongoing_toggle')),
-            subtitle: Text(context.tr('next_prayer_ongoing_toggle_desc')),
+            title: context.tr('next_prayer_ongoing_toggle'),
+            subtitle: context.tr('next_prayer_ongoing_toggle_desc'),
           ),
         const Divider(height: 24),
         _statusRow(
@@ -823,8 +813,8 @@ class _NotificationCenterPageState
                   : Icons.schedule,
           color:
               prefs.masterEnabled && _pending > 0
-                  ? colorScheme.primary
-                  : colorScheme.onSurfaceVariant,
+                  ? context.tokens.brand
+                  : context.tokens.inkMuted,
           text: AppLocalizations.translate(
             Localizations.localeOf(context).languageCode,
             'notif_scheduled_count',
@@ -833,7 +823,7 @@ class _NotificationCenterPageState
         ),
         _statusRow(
           icon: next != null ? Icons.notifications : Icons.notifications_off,
-          color: colorScheme.onSurfaceVariant,
+          color: context.tokens.inkMuted,
           text:
               next == null
                   ? context.tr('notif_none_scheduled')
@@ -842,21 +832,25 @@ class _NotificationCenterPageState
         if (!_exactAlarms)
           _statusRow(
             icon: Icons.warning_amber_rounded,
-            color: colorScheme.error,
+            color: context.tokens.danger,
             text: context.tr('notif_exact_alarms_missing'),
           ),
         if (!_permissionGranted)
           _statusRow(
             icon: Icons.block,
-            color: colorScheme.error,
+            color: context.tokens.danger,
             text: context.tr('notifications_permission_denied'),
           ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Column(
+          spacing: AppSpacing.sm,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FilledButton.tonalIcon(
+            AppGlassButton(
+              expand: true,
+              label: context.tr('notif_reschedule'),
+              icon: Icons.refresh,
+              style: AppButtonStyle.glass,
               onPressed:
                   _busy
                       ? null
@@ -866,11 +860,13 @@ class _NotificationCenterPageState
                                 .read(notificationPreferencesProvider.notifier)
                                 .reschedule(),
                       ),
-              icon: const Icon(Icons.refresh, size: 18),
-              label: Text(context.tr('notif_reschedule')),
             ),
             if (!_exactAlarms)
-              FilledButton.tonalIcon(
+              AppGlassButton(
+                expand: true,
+                label: context.tr('notif_allow_exact_alarms'),
+                icon: Icons.alarm_on,
+                style: AppButtonStyle.glass,
                 onPressed:
                     _busy
                         ? null
@@ -878,10 +874,12 @@ class _NotificationCenterPageState
                           await NotificationService.requestExactAlarmPermission();
                           await _refreshStatus();
                         },
-                icon: const Icon(Icons.alarm_on, size: 18),
-                label: Text(context.tr('notif_allow_exact_alarms')),
               ),
-            OutlinedButton.icon(
+            AppGlassButton(
+              expand: true,
+              label: context.tr('send_test'),
+              icon: Icons.send,
+              style: AppButtonStyle.glass,
               onPressed:
                   _busy
                       ? null
@@ -894,8 +892,6 @@ class _NotificationCenterPageState
                           _toast(context.tr('test_notification_sent'));
                         }
                       },
-              icon: const Icon(Icons.send, size: 18),
-              label: Text(context.tr('send_test')),
             ),
           ],
         ),
@@ -937,7 +933,7 @@ class _NotificationCenterPageState
                 Icon(
                   _prayerIcon(prayerId),
                   size: 20,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: context.tokens.brand,
                 ),
                 const SizedBox(width: 10),
                 Expanded(child: Text(context.tr(prayerId))),
@@ -951,9 +947,7 @@ class _NotificationCenterPageState
         // for one two-state decision, sitting at different widths because
         // their labels are different lengths, and neither showing which state
         // was current. A switch is the shape of the question being asked.
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
+        _SwitchRow(
           value: _allPrayersOn(prefs),
           onChanged:
               _busy
@@ -965,11 +959,8 @@ class _NotificationCenterPageState
                           value ? PrayerAlertMode.adhan : PrayerAlertMode.off,
                         ),
                   ),
-          title: Text(context.tr('all_prayers_adhan')),
-          subtitle: Text(
-            context.tr('all_prayers_adhan_desc'),
-            style: AppTextStyles.caption(context),
-          ),
+          title: context.tr('all_prayers_adhan'),
+          subtitle: context.tr('all_prayers_adhan_desc'),
         ),
       ],
     );
@@ -983,31 +974,23 @@ class _NotificationCenterPageState
 
   Widget _modeMenu(NotificationPreferences prefs, String prayerId) {
     final current = prefs.modeFor(prayerId);
-    return MenuAnchor(
-      builder: (context, controller, child) {
-        return FilledButton.tonalIcon(
-          onPressed:
-              _busy
-                  ? null
-                  : () =>
-                      controller.isOpen
-                          ? controller.close()
-                          : controller.open(),
-          icon: Icon(_modeIcon(current), size: 18),
-          label: Text(_modeLabel(current)),
-        );
-      },
-      menuChildren: [
+    return AppMenuButton(
+      icon: _modeIcon(current),
+      label: _modeLabel(current),
+      tooltip: _modeLabel(current),
+      width: 220,
+      items: [
         for (final mode in PrayerAlertMode.values)
-          MenuItemButton(
-            leadingIcon: Icon(_modeIcon(mode), size: 18),
-            onPressed:
+          AppMenuItem(
+            label: _modeLabel(mode),
+            icon: _modeIcon(mode),
+            selected: mode == current,
+            onTap:
                 () => _apply(
                   () => ref
                       .read(notificationPreferencesProvider.notifier)
                       .setPrayerMode(prayerId, mode),
                 ),
-            child: Text(_modeLabel(mode)),
           ),
       ],
     );
@@ -1031,8 +1014,7 @@ class _NotificationCenterPageState
               ),
         ),
         const Divider(height: 28),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.fajrAdhanSound != null,
           onChanged:
               _busy
@@ -1046,8 +1028,8 @@ class _NotificationCenterPageState
                               : prefs.copyWith(clearFajrAdhanSound: true),
                         ),
                   ),
-          title: Text(context.tr('fajr_adhan_sound')),
-          subtitle: Text(context.tr('fajr_adhan_sound_desc')),
+          title: context.tr('fajr_adhan_sound'),
+          subtitle: context.tr('fajr_adhan_sound_desc'),
         ),
         if (prefs.fajrAdhanSound != null)
           _soundPicker(
@@ -1069,84 +1051,54 @@ class _NotificationCenterPageState
     required void Function(AdhanSoundSelection selection) onSelected,
     bool forFajr = false,
   }) {
+    final tokens = context.tokens;
+
+    Widget previewButton(AdhanSoundSelection target) {
+      final playing = AdhanPreviewPlayer.playingId == target.id;
+      return AppIconButton(
+        icon:
+            playing
+                ? Icons.stop_circle_outlined
+                : Icons.play_circle_outline_rounded,
+        tooltip: context.tr('preview_sound'),
+        flat: true,
+        color: playing ? tokens.brand : tokens.inkMuted,
+        onPressed: () => _previewSound(target),
+      );
+    }
+
     return Column(
       children: [
-        RadioGroup<String>(
-          groupValue: selection.id,
-          onChanged: (value) {
-            if (value == null || value == AdhanSoundSelection.customId) {
-              return;
-            }
-            onSelected(AdhanSoundSelection(id: value));
-          },
-          child: Column(
-            children: [
-              for (final sound in NotificationService.adhanSounds)
-                RadioListTile<String>(
-                  contentPadding: EdgeInsets.zero,
-                  value: sound.id,
-                  title: Text(context.tr(sound.nameKey)),
-                  subtitle: sound.credit == null ? null : Text(sound.credit!),
-                  secondary:
-                      sound.rawResource == null
-                          ? null
-                          : IconButton(
-                            tooltip: context.tr('preview_sound'),
-                            icon: Icon(
-                              AdhanPreviewPlayer.playingId == sound.id
-                                  ? Icons.stop_circle_outlined
-                                  : Icons.play_circle_outline,
-                              color:
-                                  AdhanPreviewPlayer.playingId == sound.id
-                                      ? Theme.of(context).colorScheme.primary
-                                      : null,
-                            ),
-                            onPressed:
-                                () => _previewSound(
-                                  AdhanSoundSelection(id: sound.id),
-                                ),
-                          ),
-                ),
-              if (selection.isCustom)
-                RadioListTile<String>(
-                  contentPadding: EdgeInsets.zero,
-                  value: AdhanSoundSelection.customId,
-                  title: Text(
-                    selection.title?.isNotEmpty == true
-                        ? selection.title!
-                        : context.tr('adhan_sound_custom'),
-                  ),
-                  subtitle: Text(context.tr('adhan_sound_custom_desc')),
-                  secondary: IconButton(
-                    tooltip: context.tr('preview_sound'),
-                    icon: Icon(
-                      AdhanPreviewPlayer.playingId == selection.id
-                          ? Icons.stop_circle_outlined
-                          : Icons.play_circle_outline,
-                      color:
-                          AdhanPreviewPlayer.playingId == selection.id
-                              ? Theme.of(context).colorScheme.primary
-                              : null,
-                    ),
-                    onPressed: () => _previewSound(selection),
-                  ),
-                ),
-            ],
+        for (final sound in NotificationService.adhanSounds)
+          _ChoiceRow(
+            title: context.tr(sound.nameKey),
+            subtitle: sound.credit,
+            selected: selection.id == sound.id,
+            trailing:
+                sound.rawResource == null
+                    ? null
+                    : previewButton(AdhanSoundSelection(id: sound.id)),
+            onTap: () => onSelected(AdhanSoundSelection(id: sound.id)),
           ),
-        ),
+        if (selection.isCustom)
+          _ChoiceRow(
+            title:
+                selection.title?.isNotEmpty == true
+                    ? selection.title!
+                    : context.tr('adhan_sound_custom'),
+            subtitle: context.tr('adhan_sound_custom_desc'),
+            selected: true,
+            trailing: previewButton(selection),
+            onTap: null,
+          ),
         // Next to the bundled sounds, not folded away: this is how most people
         // find an adhan they grew up with. It gets the scope of the picker it
         // sits in, so Fajr's copy saves to Fajr and the other to all prayers.
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          minVerticalPadding: 12,
-          leading: Icon(
-            Icons.public,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          title: Text(context.tr('adhan_library_entry')),
-          subtitle: Text(context.tr('adhan_library_entry_desc')),
-          trailing: const Icon(Icons.chevron_right),
+        const SizedBox(height: AppSpacing.sm),
+        _LinkRow(
+          icon: Icons.public_rounded,
+          title: context.tr('adhan_library_entry'),
+          subtitle: context.tr('adhan_library_entry_desc'),
           onTap:
               _busy
                   ? null
@@ -1168,67 +1120,58 @@ class _NotificationCenterPageState
                     ),
                   ),
         ),
-        const SizedBox(height: 8),
         // Folded away, because bringing your own adhan is the rare case and it
-        // was taking the loudest two controls on the screen: a filled button
-        // and an outlined one, side by side at different widths, competing
-        // with the list of sounds that is what most people came here to use.
-        // Behind one line it is still one tap from being found.
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(bottom: 8),
-          shape: const Border(),
-          collapsedShape: const Border(),
-          leading: Icon(
-            Icons.library_music_outlined,
-            size: 20,
-            color: context.tokens.inkMuted,
-          ),
-          title: Text(
-            context.tr('adhan_own_sound'),
-            style: AppTextStyles.body(context, fontSize: 14),
-          ),
-          subtitle: Text(
-            context.tr('adhan_own_sound_desc'),
-            style: AppTextStyles.caption(context),
-          ),
-          children: [
-            // Both actions are the same weight now. They do the same kind of
-            // thing — point at a file — and one being filled and one outlined
-            // said there was a right answer and a wrong one.
-            OutlinedButton.icon(
-              onPressed:
-                  _busy
-                      ? null
-                      : () => _chooseCustomSound(
-                        onSelected,
-                        AdhanSoundService.importFile,
-                      ),
-              icon: const Icon(Icons.upload_file, size: 18),
-              label: Text(context.tr('import_adhan')),
-              style: OutlinedButton.styleFrom(
-                // Full width, both of them. They were sized by their labels,
-                // so two controls doing equally important things sat at two
-                // different widths and read as unequal.
-                minimumSize: const Size.fromHeight(44),
-              ),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(44),
-              ),
-              onPressed:
-                  _busy
-                      ? null
-                      : () => _chooseCustomSound(
-                        onSelected,
-                        AdhanSoundService.pickSystemSound,
-                      ),
-              icon: const Icon(Icons.library_music_outlined, size: 18),
-              label: Text(context.tr('pick_device_sound')),
-            ),
-          ],
+        // was taking the loudest two controls on the screen. Behind one line it
+        // is still one tap from being found.
+        _LinkRow(
+          icon: Icons.library_music_outlined,
+          title: context.tr('adhan_own_sound'),
+          subtitle: context.tr('adhan_own_sound_desc'),
+          expanded: _ownSoundOpen,
+          onTap: () => setState(() => _ownSoundOpen = !_ownSoundOpen),
+        ),
+        AnimatedSize(
+          duration: AppMotion.base,
+          curve: AppMotion.enter,
+          alignment: Alignment.topCenter,
+          child:
+              _ownSoundOpen
+                  ? Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Both actions are the same weight: they do the same
+                        // kind of thing — point at a file.
+                        AppGlassButton(
+                          label: context.tr('import_adhan'),
+                          icon: Icons.upload_file_rounded,
+                          expand: true,
+                          onPressed:
+                              _busy
+                                  ? null
+                                  : () => _chooseCustomSound(
+                                    onSelected,
+                                    AdhanSoundService.importFile,
+                                  ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        AppGlassButton(
+                          label: context.tr('pick_device_sound'),
+                          icon: Icons.library_music_outlined,
+                          expand: true,
+                          onPressed:
+                              _busy
+                                  ? null
+                                  : () => _chooseCustomSound(
+                                    onSelected,
+                                    AdhanSoundService.pickSystemSound,
+                                  ),
+                        ),
+                      ],
+                    ),
+                  )
+                  : const SizedBox(width: double.infinity),
         ),
       ],
     );
@@ -1280,9 +1223,7 @@ class _NotificationCenterPageState
       AdhanPreviewResult.started || AdhanPreviewResult.stopped => null,
     };
     if (message != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      AppToast.show(context, message, type: AppToastType.warning);
     }
   }
 
@@ -1310,9 +1251,9 @@ class _NotificationCenterPageState
         const SizedBox(height: 4),
         Text(
           context.tr('iqama_desc'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: context.tokens.inkMuted),
         ),
         const SizedBox(height: 12),
         _minuteChips(
@@ -1339,8 +1280,7 @@ class _NotificationCenterPageState
       icon: Icons.repeat_on_outlined,
       subtitle: context.tr('follow_up_reminders_desc'),
       children: [
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.prayerLogRemindersEnabled,
           onChanged:
               _busy
@@ -1352,8 +1292,8 @@ class _NotificationCenterPageState
                           prefs.copyWith(prayerLogRemindersEnabled: value),
                         ),
                   ),
-          title: Text(context.tr('prayer_log_reminder')),
-          subtitle: Text(context.tr('prayer_log_reminder_desc')),
+          title: context.tr('prayer_log_reminder'),
+          subtitle: context.tr('prayer_log_reminder_desc'),
         ),
         if (prefs.prayerLogRemindersEnabled) ...[
           Text(
@@ -1382,9 +1322,9 @@ class _NotificationCenterPageState
             runSpacing: 8,
             children: [
               for (final count in const [0, 1, 2, 3])
-                ChoiceChip(
+                AppChip(
                   selected: prefs.prayerLogFollowUps == count,
-                  onSelected:
+                  onChanged:
                       _busy
                           ? null
                           : (_) => _apply(
@@ -1394,16 +1334,16 @@ class _NotificationCenterPageState
                                   prefs.copyWith(prayerLogFollowUps: count),
                                 ),
                           ),
-                  // One key per count: Arabic says "مرة", "مرتين", "٣ مرات",
-                  // and no single template with a number in it says all three.
-                  label: Text(context.tr('prayer_log_repeat_$count')),
+                  // One key per count: Arabic says one time, twice, three
+                  // times, and no single template with a number in it says
+                  // all three.
+                  label: context.tr('prayer_log_repeat_$count'),
                 ),
             ],
           ),
         ],
         const Divider(height: 28),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.kahfRemindersEnabled,
           onChanged:
               _busy
@@ -1413,11 +1353,10 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(kahfRemindersEnabled: value)),
                   ),
-          title: Text(context.tr('kahf_reminder')),
-          subtitle: Text(context.tr('kahf_reminder_desc')),
+          title: context.tr('kahf_reminder'),
+          subtitle: context.tr('kahf_reminder_desc'),
         ),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.fridaySalawatEnabled,
           onChanged:
               _busy
@@ -1427,18 +1366,16 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(fridaySalawatEnabled: value)),
                   ),
-          title: Text(context.tr('friday_salawat_reminder')),
-          subtitle: Text(
-            AppLocalizations.translate(
-              language,
-              'friday_salawat_reminder_desc',
-              replacements: {
-                'goal': localizeDigitsFor(
-                  language,
-                  '${FridayProgress.salawatGoal}',
-                ),
-              },
-            ),
+          title: context.tr('friday_salawat_reminder'),
+          subtitle: AppLocalizations.translate(
+            language,
+            'friday_salawat_reminder_desc',
+            replacements: {
+              'goal': localizeDigitsFor(
+                language,
+                '${FridayProgress.salawatGoal}',
+              ),
+            },
           ),
         ),
       ],
@@ -1451,8 +1388,7 @@ class _NotificationCenterPageState
       icon: Icons.wb_twilight,
       subtitle: context.tr('azkar_reminders_desc'),
       children: [
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.morningAzkarEnabled,
           onChanged:
               _busy
@@ -1462,8 +1398,8 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(morningAzkarEnabled: value)),
                   ),
-          title: Text(context.tr('morning_azkar_reminder')),
-          subtitle: Text(context.tr('offset_after_fajr')),
+          title: context.tr('morning_azkar_reminder'),
+          subtitle: context.tr('offset_after_fajr'),
         ),
         if (prefs.morningAzkarEnabled)
           _minuteChips(
@@ -1477,8 +1413,7 @@ class _NotificationCenterPageState
                 ),
           ),
         const Divider(height: 24),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.eveningAzkarEnabled,
           onChanged:
               _busy
@@ -1488,8 +1423,8 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(eveningAzkarEnabled: value)),
                   ),
-          title: Text(context.tr('evening_azkar_reminder')),
-          subtitle: Text(context.tr('offset_after_asr')),
+          title: context.tr('evening_azkar_reminder'),
+          subtitle: context.tr('offset_after_asr'),
         ),
         if (prefs.eveningAzkarEnabled)
           _minuteChips(
@@ -1503,8 +1438,7 @@ class _NotificationCenterPageState
                 ),
           ),
         const Divider(height: 24),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.rizqDuasEnabled,
           onChanged:
               _busy
@@ -1514,13 +1448,17 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(rizqDuasEnabled: value)),
                   ),
-          title: Text(context.tr('rizq_duas_reminder')),
-          subtitle: Text(context.tr('rizq_duas_reminder_desc')),
+          title: context.tr('rizq_duas_reminder'),
+          subtitle: context.tr('rizq_duas_reminder_desc'),
         ),
         if (prefs.rizqDuasEnabled)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: AppGlassButton(
+              label:
+                  '${context.tr('change_time')} · ${_formatHourMinute(prefs.rizqDuasHour, 0)}',
+              icon: Icons.schedule,
+              style: AppButtonStyle.quiet,
               onPressed:
                   _busy
                       ? null
@@ -1536,10 +1474,6 @@ class _NotificationCenterPageState
                                   .update(prefs.copyWith(rizqDuasHour: hour)),
                             ),
                       ),
-              icon: const Icon(Icons.schedule, size: 18),
-              label: Text(
-                '${context.tr('change_time')} · ${_formatHourMinute(prefs.rizqDuasHour, 0)}',
-              ),
             ),
           ),
       ],
@@ -1551,8 +1485,7 @@ class _NotificationCenterPageState
       title: context.tr('daily_reminders'),
       icon: Icons.auto_stories,
       children: [
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.dailyAyahEnabled,
           onChanged:
               _busy
@@ -1562,15 +1495,19 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(dailyAyahEnabled: value)),
                   ),
-          title: Text(context.tr('daily_ayah_reminder')),
-          subtitle: Text(
-            _formatHourMinute(prefs.dailyAyahHour, prefs.dailyAyahMinute),
+          title: context.tr('daily_ayah_reminder'),
+          subtitle: _formatHourMinute(
+            prefs.dailyAyahHour,
+            prefs.dailyAyahMinute,
           ),
         ),
         if (prefs.dailyAyahEnabled)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: AppGlassButton(
+              label: context.tr('change_time'),
+              icon: Icons.schedule,
+              style: AppButtonStyle.quiet,
               onPressed:
                   _busy
                       ? null
@@ -1591,13 +1528,10 @@ class _NotificationCenterPageState
                                   ),
                             ),
                       ),
-              icon: const Icon(Icons.schedule, size: 18),
-              label: Text(context.tr('change_time')),
             ),
           ),
         const Divider(height: 24),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.wirdEnabled,
           onChanged:
               _busy
@@ -1607,14 +1541,17 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(wirdEnabled: value)),
                   ),
-          title: Text(context.tr('wird_reminder')),
-          subtitle: Text(_formatHourMinute(prefs.wirdHour, prefs.wirdMinute)),
+          title: context.tr('wird_reminder'),
+          subtitle: _formatHourMinute(prefs.wirdHour, prefs.wirdMinute),
         ),
         if (prefs.wirdEnabled) ...[
           if (!prefs.wirdAdaptive)
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
+              child: AppGlassButton(
+                label: context.tr('change_time'),
+                icon: Icons.schedule,
+                style: AppButtonStyle.quiet,
                 onPressed:
                     _busy
                         ? null
@@ -1635,12 +1572,9 @@ class _NotificationCenterPageState
                                     ),
                               ),
                         ),
-                icon: const Icon(Icons.schedule, size: 18),
-                label: Text(context.tr('change_time')),
               ),
             ),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
+          _SwitchRow(
             value: prefs.wirdAdaptive,
             onChanged:
                 _busy
@@ -1650,8 +1584,8 @@ class _NotificationCenterPageState
                           .read(notificationPreferencesProvider.notifier)
                           .update(prefs.copyWith(wirdAdaptive: value)),
                     ),
-            title: Text(context.tr('wird_adaptive')),
-            subtitle: Text(context.tr('wird_adaptive_desc')),
+            title: context.tr('wird_adaptive'),
+            subtitle: context.tr('wird_adaptive_desc'),
           ),
         ],
       ],
@@ -1665,8 +1599,7 @@ class _NotificationCenterPageState
       icon: Icons.event_available,
       subtitle: context.tr('occasion_reminders_desc'),
       children: [
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.surahRemindersEnabled,
           onChanged:
               _busy
@@ -1676,8 +1609,8 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(surahRemindersEnabled: value)),
                   ),
-          title: Text(context.tr('surah_reminders')),
-          subtitle: Text(context.tr('surah_reminders_desc')),
+          title: context.tr('surah_reminders'),
+          subtitle: context.tr('surah_reminders_desc'),
         ),
         if (prefs.surahRemindersEnabled)
           Padding(
@@ -1685,15 +1618,15 @@ class _NotificationCenterPageState
             child: Row(
               children: [
                 Expanded(child: Text(context.tr('reminder_time'))),
-                TextButton(
+                AppGlassButton(
+                  label: '${prefs.surahReminderHour}:00',
+                  style: AppButtonStyle.quiet,
                   onPressed: _busy ? null : () => _pickSurahHour(prefs),
-                  child: Text('${prefs.surahReminderHour}:00'),
                 ),
               ],
             ),
           ),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.fastingRemindersEnabled,
           onChanged:
               _busy
@@ -1703,11 +1636,10 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(fastingRemindersEnabled: value)),
                   ),
-          title: Text(context.tr('fasting_reminder')),
-          subtitle: Text(context.tr('fasting_reminder_desc')),
+          title: context.tr('fasting_reminder'),
+          subtitle: context.tr('fasting_reminder_desc'),
         ),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.islamicEventsEnabled,
           onChanged:
               _busy
@@ -1717,8 +1649,8 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(islamicEventsEnabled: value)),
                   ),
-          title: Text(context.tr('islamic_events')),
-          subtitle: Text(context.tr('islamic_events_desc')),
+          title: context.tr('islamic_events'),
+          subtitle: context.tr('islamic_events_desc'),
         ),
       ],
     );
@@ -1730,8 +1662,7 @@ class _NotificationCenterPageState
       icon: Icons.bedtime,
       subtitle: context.tr('quiet_hours_desc'),
       children: [
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
+        _SwitchRow(
           value: prefs.quietHoursEnabled,
           onChanged:
               _busy
@@ -1741,17 +1672,19 @@ class _NotificationCenterPageState
                         .read(notificationPreferencesProvider.notifier)
                         .update(prefs.copyWith(quietHoursEnabled: value)),
                   ),
-          title: Text(context.tr('quiet_hours')),
-          subtitle: Text(
-            '${_formatHourMinute(prefs.quietStartHour, 0)}'
-            ' — ${_formatHourMinute(prefs.quietEndHour, 0)}',
-          ),
+          title: context.tr('quiet_hours'),
+          subtitle:
+              '${_formatHourMinute(prefs.quietStartHour, 0)}'
+              ' — ${_formatHourMinute(prefs.quietEndHour, 0)}',
         ),
         if (prefs.quietHoursEnabled)
           Row(
             children: [
               Expanded(
-                child: TextButton.icon(
+                child: AppGlassButton(
+                  label: context.tr('quiet_from'),
+                  icon: Icons.nights_stay,
+                  style: AppButtonStyle.quiet,
                   onPressed:
                       () => _pickTime(
                         hour: prefs.quietStartHour,
@@ -1765,12 +1698,13 @@ class _NotificationCenterPageState
                                   .update(prefs.copyWith(quietStartHour: hour)),
                             ),
                       ),
-                  icon: const Icon(Icons.nights_stay, size: 18),
-                  label: Text(context.tr('quiet_from')),
                 ),
               ),
               Expanded(
-                child: TextButton.icon(
+                child: AppGlassButton(
+                  label: context.tr('quiet_to'),
+                  icon: Icons.wb_sunny,
+                  style: AppButtonStyle.quiet,
                   onPressed:
                       () => _pickTime(
                         hour: prefs.quietEndHour,
@@ -1784,8 +1718,6 @@ class _NotificationCenterPageState
                                   .update(prefs.copyWith(quietEndHour: hour)),
                             ),
                       ),
-                  icon: const Icon(Icons.wb_sunny, size: 18),
-                  label: Text(context.tr('quiet_to')),
                 ),
               ),
             ],
@@ -1795,27 +1727,58 @@ class _NotificationCenterPageState
   }
 
   Widget _upcomingCard() {
+    final tokens = context.tokens;
     final items = _upcoming.take(8).toList();
     return _card(
       title: context.tr('upcoming_alerts'),
-      icon: Icons.list_alt,
+      icon: Icons.list_alt_rounded,
       children: [
         if (items.isEmpty)
           Text(
             context.tr('notif_none_scheduled'),
-            style: Theme.of(context).textTheme.bodyMedium,
+            style: AppTextStyles.caption(context, color: tokens.inkMuted),
           )
         else
           for (final item in items)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              leading: Icon(_kindIcon(item.kind), size: 20),
-              title: Text(item.title),
-              subtitle: Text(_formatWhen(item.time)),
-              trailing: Text(
-                _kindLabel(item.kind),
-                style: Theme.of(context).textTheme.labelSmall,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Row(
+                children: [
+                  Icon(_kindIcon(item.kind), size: 20, color: tokens.brand),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          style: AppTextStyles.body(
+                            context,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.ink,
+                          ),
+                        ),
+                        Text(
+                          _formatWhen(item.time),
+                          style: AppTextStyles.caption(
+                            context,
+                            color: tokens.inkFaint,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    _kindLabel(item.kind),
+                    style: AppTextStyles.caption(
+                      context,
+                      fontSize: 11.5,
+                      color: tokens.inkMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
       ],
@@ -1828,35 +1791,59 @@ class _NotificationCenterPageState
     required void Function(int value) onSelected,
   }) {
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
       children: [
         for (final choice in choices)
-          ChoiceChip(
+          AppChip(
             selected: value == choice,
-            onSelected: _busy ? null : (_) => onSelected(choice),
-            label: Text(
-              choice == 0
-                  ? context.tr('minutes_off')
-                  : AppLocalizations.translate(
-                    Localizations.localeOf(context).languageCode,
-                    'minutes_value',
-                    replacements: {'minutes': choice.toString()},
-                  ),
-            ),
+            onChanged: _busy ? null : (_) => onSelected(choice),
+            label:
+                choice == 0
+                    ? context.tr('minutes_off')
+                    : AppLocalizations.translate(
+                      Localizations.localeOf(context).languageCode,
+                      'minutes_value',
+                      replacements: {'minutes': choice.toString()},
+                    ),
           ),
       ],
     );
   }
 
+  /// A time wheel in a sheet — the glass counterpart of the system dialog.
   Future<void> _pickTime({
     required int hour,
     required int minute,
     required void Function(int hour, int minute) onPicked,
   }) async {
-    final picked = await showTimePicker(
+    var chosen = DateTime(2000, 1, 1, hour, minute);
+    final use24h = Localizations.localeOf(context).languageCode == 'ar';
+    final picked = await AppSheet.show<DateTime>(
       context: context,
-      initialTime: TimeOfDay(hour: hour, minute: minute),
+      title: context.tr('reminder_time'),
+      builder:
+          (sheetContext) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GlassDatePicker.wheel(
+                initialDateTime: chosen,
+                mode: GlassDatePickerMode.time,
+                use24hFormat: use24h,
+                tintColor: sheetContext.tokens.brand,
+                onDateTimeChanged: (value) => chosen = value,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppGlassButton(
+                label: sheetContext.tr('save'),
+                icon: Icons.check_rounded,
+                style: AppButtonStyle.primary,
+                expand: true,
+                onPressed: () => Navigator.of(sheetContext).pop(chosen),
+              ),
+            ],
+          ),
     );
     if (picked != null) {
       onPicked(picked.hour, picked.minute);
@@ -1990,5 +1977,234 @@ class _NotificationCenterPageState
       case NotificationKind.test:
         return context.tr('send_test');
     }
+  }
+}
+
+/// A titled row with a switch at the end, for use inside a card whose own
+/// padding already frames it.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return MergeSemantics(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTextStyles.body(
+                          context,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                          color: tokens.ink,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: AppTextStyles.caption(
+                            context,
+                            color: tokens.inkFaint,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                AppSwitch(
+                  value: value,
+                  onChanged: onChanged,
+                  semanticLabel: title,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One option in a pick-one list: a check, a name, an optional note and an
+/// optional trailing control (a preview button).
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({
+    required this.title,
+    required this.selected,
+    required this.onTap,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Row(
+            children: [
+              AnimatedSwitcher(
+                duration: AppMotion.fast,
+                child: Icon(
+                  selected
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  key: ValueKey(selected),
+                  size: 22,
+                  color: selected ? tokens.brand : tokens.inkFaint,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTextStyles.body(
+                          context,
+                          fontSize: 15,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          color: tokens.ink,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: AppTextStyles.caption(
+                            context,
+                            color: tokens.inkFaint,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tappable row that leads somewhere (or unfolds something) from inside a
+/// card.
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.expanded,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  /// Non-null for a row that unfolds; it then shows a turning chevron.
+  final bool? expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
+            children: [
+              AppIconTile(icon, role: AppIconRole.row),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTextStyles.body(
+                        context,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.ink,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.inkFaint,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              if (expanded != null)
+                AnimatedRotation(
+                  turns: expanded! ? 0.5 : 0,
+                  duration: AppMotion.base,
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    size: 24,
+                    color: tokens.inkFaint,
+                  ),
+                )
+              else
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: tokens.inkFaint,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

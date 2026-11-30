@@ -6,12 +6,14 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../home/domain/custom_wird.dart';
 import '../../../home/presentation/widgets/add_to_wird_button.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
-import '../../../../core/widgets/custom_loader.dart';
 import '../../../../core/widgets/glass_container.dart';
 import '../../../../core/widgets/shortcut_grid.dart';
 import '../../../../shared/widgets/shell_header_buttons.dart';
@@ -27,6 +29,8 @@ import 'notes_page.dart';
 import 'reading_stats_page.dart';
 import '../widgets/khatmah_card.dart';
 import '../widgets/last_read_card.dart';
+import '../widgets/quran_reveal.dart';
+import '../widgets/quran_states.dart';
 import '../widgets/recitation_picker_sheet.dart';
 import 'recitation_page.dart';
 import 'surah_reader_page.dart';
@@ -102,9 +106,6 @@ class QuranPage extends ConsumerStatefulWidget {
 }
 
 class _QuranPageState extends ConsumerState<QuranPage> {
-  // Constants & Colors
-  Color get _primaryDarkGreen => context.tokens.brand;
-
   // States
   //
   // The one player the whole app shares. A second AudioPlayer used to live
@@ -369,19 +370,13 @@ class _QuranPageState extends ConsumerState<QuranPage> {
     final detail = state.errorDetail;
     _playback.clearError();
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            detail == null ? context.tr(key) : '${context.tr(key)} ($detail)',
-          ),
-          action: SnackBarAction(
-            label: context.tr('retry'),
-            onPressed: () => _play(surahId),
-          ),
-        ),
-      );
+    AppToast.show(
+      context,
+      detail == null ? context.tr(key) : '${context.tr(key)} ($detail)',
+      type: AppToastType.error,
+      actionLabel: context.tr('retry'),
+      onAction: () => _play(surahId),
+    );
   }
 
   @override
@@ -395,8 +390,6 @@ class _QuranPageState extends ConsumerState<QuranPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-
     return AppScaffold(
       titleWidget: Text(
         context.tr('quran'),
@@ -407,48 +400,40 @@ class _QuranPageState extends ConsumerState<QuranPage> {
       body: Stack(
         children: [
           if (_isLoading)
-            const Center(child: CustomLoader())
+            const QuranLoading()
           else if (_errorKey.isNotEmpty)
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    context.tr(_errorKey),
-                    style: AppTextStyles.body(context, color: tokens.danger),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  FilledButton(
-                    onPressed: _fetchSurahs,
-                    child: Text(context.tr('retry')),
-                  ),
-                ],
-              ),
+            QuranErrorState(
+              message: context.tr(_errorKey),
+              retryLabel: context.tr('retry'),
+              onRetry: _fetchSurahs,
             )
           else
-            ListView(
-              padding: AppScaffold.scrollPadding,
-              children: [
-                _buildSearchBar(),
-                const SizedBox(height: AppSpacing.md),
-                _buildRiwayaStrip(),
-                const SizedBox(height: AppSpacing.lg),
-                const LastReadCard(),
-                const SizedBox(height: AppSpacing.md),
-                _buildQuranShortcuts(),
-                const SizedBox(height: AppSpacing.md),
-                const KhatmahCard(),
-                const SizedBox(height: AppSpacing.lg),
-                _buildSurahIndexHeader(),
-                _buildIndexBody(),
-                if (_isSurahMode &&
-                    _searchController.text.trim().isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xl),
-                  _buildAyahSearchHeader(),
-                  const SizedBox(height: AppSpacing.md),
-                  _buildAyahSearchResults(),
-                ],
-              ],
+            Builder(
+              builder:
+                  (context) => ListView(
+                    padding: AppScaffold.scrollPaddingOf(context),
+                    children: [
+                      QuranReveal(child: _buildSearchBar()),
+                      const SizedBox(height: AppSpacing.md),
+                      QuranReveal(index: 1, child: _buildRiwayaStrip()),
+                      const SizedBox(height: AppSpacing.lg),
+                      const QuranReveal(index: 2, child: LastReadCard()),
+                      const SizedBox(height: AppSpacing.md),
+                      QuranReveal(index: 3, child: _buildQuranShortcuts()),
+                      const SizedBox(height: AppSpacing.md),
+                      const QuranReveal(index: 4, child: KhatmahCard()),
+                      const SizedBox(height: AppSpacing.lg),
+                      _buildSurahIndexHeader(),
+                      _buildIndexBody(),
+                      if (_isSurahMode &&
+                          _searchController.text.trim().isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xl),
+                        _buildAyahSearchHeader(),
+                        const SizedBox(height: AppSpacing.md),
+                        _buildAyahSearchResults(),
+                      ],
+                    ],
+                  ),
             ),
 
           // No player here. The shell already carries one above the nav bar on
@@ -732,14 +717,8 @@ class _QuranPageState extends ConsumerState<QuranPage> {
   }
 
   Widget _empty(String message) => Padding(
-    padding: const EdgeInsets.all(AppSpacing.xxl),
-    child: Center(
-      child: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: AppTextStyles.caption(context),
-      ),
-    ),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+    child: QuranEmptyState(icon: Icons.search_off_rounded, message: message),
   );
 
   /// The thirty ajzaa.
@@ -927,123 +906,101 @@ class _QuranPageState extends ConsumerState<QuranPage> {
     final numberController = TextEditingController();
     var target = QuranIndexMode.surahs;
 
-    await showModalBottomSheet<void>(
+    await AppSheet.show<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      title: context.tr('jump_to'),
       builder: (sheetContext) {
-        return Directionality(
-          textDirection: sheetContext.appTextDirection,
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
-            ),
-            child: StatefulBuilder(
-              builder: (context, setSheetState) {
-                final isVerseTarget = target == QuranIndexMode.surahs;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr('jump_to'),
-                      style: Theme.of(context).textTheme.headlineSmall,
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final isVerseTarget = target == QuranIndexMode.surahs;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PillSelector<QuranIndexMode>(
+                  value: target,
+                  onChanged: (value) => setSheetState(() => target = value),
+                  options: [
+                    PillOption(
+                      value: QuranIndexMode.surahs,
+                      label: context.tr('ayah_word'),
                     ),
-                    const SizedBox(height: 16),
-                    SegmentedButton<QuranIndexMode>(
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: QuranIndexMode.surahs,
-                          label: Text(context.tr('ayah_word')),
-                        ),
-                        ButtonSegment(
-                          value: QuranIndexMode.juz,
-                          label: Text(context.tr('juz_word')),
-                        ),
-                        ButtonSegment(
-                          value: QuranIndexMode.hizb,
-                          label: Text(context.tr('hizb_label')),
-                        ),
-                        ButtonSegment(
-                          value: QuranIndexMode.pages,
-                          label: Text(context.tr('page_word')),
-                        ),
-                      ],
-                      selected: {target},
-                      onSelectionChanged:
-                          (value) => setSheetState(() => target = value.first),
+                    PillOption(
+                      value: QuranIndexMode.juz,
+                      label: context.tr('juz_word'),
                     ),
-                    const SizedBox(height: 16),
-                    if (isVerseTarget)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: surahController,
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: context.tr('surah_number_label'),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextField(
-                              controller: verseController,
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: context.tr('ayah_word'),
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      TextField(
-                        controller: numberController,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: switch (target) {
-                            QuranIndexMode.juz => context.tr('juz_word'),
-                            QuranIndexMode.hizb => context.tr('hizb_label'),
-                            _ => context.tr('page_word'),
-                          },
-                        ),
-                      ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          final page = _resolveJumpTarget(
-                            target,
-                            surahController.text,
-                            verseController.text,
-                            numberController.text,
-                          );
-                          if (page == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(context.tr('invalid_reference')),
-                              ),
-                            );
-                            return;
-                          }
-                          Navigator.of(sheetContext).pop();
-                          _openReader(page);
-                        },
-                        icon: const Icon(Icons.menu_book, size: 18),
-                        label: Text(context.tr('open')),
-                      ),
+                    PillOption(
+                      value: QuranIndexMode.hizb,
+                      label: context.tr('hizb_label'),
+                    ),
+                    PillOption(
+                      value: QuranIndexMode.pages,
+                      label: context.tr('page_word'),
                     ),
                   ],
-                );
-              },
-            ),
-          ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                if (isVerseTarget)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppTextField(
+                          controller: surahController,
+                          keyboardType: TextInputType.number,
+                          prefixIcon: Icons.menu_book_rounded,
+                          hintText: context.tr('surah_number_label'),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: AppTextField(
+                          controller: verseController,
+                          keyboardType: TextInputType.number,
+                          prefixIcon: Icons.tag_rounded,
+                          hintText: context.tr('ayah_word'),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  AppTextField(
+                    controller: numberController,
+                    keyboardType: TextInputType.number,
+                    prefixIcon: Icons.tag_rounded,
+                    hintText: switch (target) {
+                      QuranIndexMode.juz => context.tr('juz_word'),
+                      QuranIndexMode.hizb => context.tr('hizb_label'),
+                      _ => context.tr('page_word'),
+                    },
+                  ),
+                const SizedBox(height: AppSpacing.xl),
+                AppGlassButton(
+                  expand: true,
+                  style: AppButtonStyle.primary,
+                  icon: Icons.menu_book_rounded,
+                  label: context.tr('open'),
+                  onPressed: () {
+                    final page = _resolveJumpTarget(
+                      target,
+                      surahController.text,
+                      verseController.text,
+                      numberController.text,
+                    );
+                    if (page == null) {
+                      AppToast.show(
+                        context,
+                        context.tr('invalid_reference'),
+                        type: AppToastType.warning,
+                      );
+                      return;
+                    }
+                    Navigator.of(sheetContext).pop();
+                    _openReader(page);
+                  },
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -1099,118 +1056,90 @@ class _QuranPageState extends ConsumerState<QuranPage> {
   }
 
   Widget _buildAyahSearchHeader() {
+    final tokens = context.tokens;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           context.tr('ayahs_search_results'),
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).textTheme.bodyLarge!.color!,
+          style: AppTextStyles.display(
+            context,
+            fontSize: 18,
+            color: tokens.ink,
           ),
         ),
         if (!_isAyahSearchLoading)
           Text(
             '${_formatNumber(context, _ayahSearchResults.length)} ${context.tr('result_word')}',
-            style: TextStyle(
-              fontSize: 13,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: AppTextStyles.caption(context, color: tokens.inkFaint),
           ),
       ],
     );
   }
 
   Widget _buildAyahSearchResults() {
+    final tokens = context.tokens;
+
     if (_isAyahSearchLoading) {
-      return Padding(
-        padding: EdgeInsets.symmetric(vertical: 24.0),
-        child: Center(
-          child: CircularProgressIndicator(color: _primaryDarkGreen),
-        ),
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+        child: Center(child: AppProgress.circular(size: 28)),
       );
     }
 
     if (_ayahSearchResults.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.all(20.0),
-          child: Text(
-            context.tr('no_ayahs_match'),
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      );
+      return _empty(context.tr('no_ayahs_match'));
     }
 
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _ayahSearchResults.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final result = _ayahSearchResults[index];
-
-        return GestureDetector(
-          onTap: () {
-            // Open the reader on the matched verse, not the top of the surah.
-            Navigator.of(context)
-                .push(
-                  MaterialPageRoute(
-                    builder:
-                        (context) => SurahReaderPage(
-                          surahNumber: result.surahId,
-                          initialVerse: result.verseNumber,
-                        ),
+    return Column(
+      children: [
+        for (final result in _ayahSearchResults)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              // Open the reader on the matched verse, not the top of the surah.
+              onTap:
+                  () => _openReader(
+                    SurahReaderPage(
+                      surahNumber: result.surahId,
+                      initialVerse: result.verseNumber,
+                    ),
                   ),
-                )
-                .then((_) {
-                  _loadLastRead();
-                });
-          },
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: _primaryDarkGreen.withValues(alpha: 0.08),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.isAppRtl
+                        ? '${context.tr('surah_word')} ${result.surahNameAr} • ${context.tr('ayah_word')} ${_formatNumber(context, result.verseNumber)}'
+                        : '${context.tr('surah_word')} ${result.surahNameEn} • ${context.tr('ayah_word')} ${result.verseNumber}',
+                    style: AppTextStyles.caption(
+                      context,
+                      fontSize: 13.5,
+                      color: tokens.brand,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    result.ayahText,
+                    textDirection: TextDirection.rtl,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppTextStyles.quranFamily,
+                      fontSize: 22,
+                      height: 1.7,
+                      color: tokens.ink,
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.isAppRtl
-                      ? '${context.tr('surah_word')} ${result.surahNameAr} • ${context.tr('ayah_word')} ${_formatNumber(context, result.verseNumber)}'
-                      : '${context.tr('surah_word')} ${result.surahNameEn} • ${context.tr('ayah_word')} ${result.verseNumber}',
-                  style: TextStyle(
-                    color: _primaryDarkGreen,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  result.ayahText,
-                  textDirection: TextDirection.rtl,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.quranFamily,
-                    fontSize: 22,
-                    height: 1.7,
-                    color: Theme.of(context).textTheme.bodyLarge!.color!,
-                  ),
-                ),
-              ],
-            ),
           ),
-        );
-      },
+      ],
     );
   }
 }

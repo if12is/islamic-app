@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../data/reader_tour_store.dart';
 
@@ -78,9 +80,8 @@ class ReaderTour extends StatefulWidget {
       return;
     }
 
-    await showDialog<void>(
+    await AppSheet.show<void>(
       context: context,
-      barrierDismissible: true,
       builder: (_) => const ReaderTour(),
     );
   }
@@ -98,29 +99,39 @@ class _ReaderTourState extends State<ReaderTour> {
     final step = ReaderTour.steps[_index];
     final isLast = _index == ReaderTour.steps.length - 1;
 
-    return AlertDialog(
-      backgroundColor: tokens.surface,
-      shape: RoundedRectangleBorder(borderRadius: AppRadii.lgAll),
-      contentPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.md,
-      ),
-      content: Column(
+    return SingleChildScrollView(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppIconTile(step.icon, role: AppIconRole.feature),
           const SizedBox(height: AppSpacing.lg),
-          Text(
-            context.tr(step.titleKey),
-            style: AppTextStyles.display(context, fontSize: 19),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            context.tr(step.bodyKey),
-            style: AppTextStyles.body(context, fontSize: 14),
+          AnimatedSwitcher(
+            duration: AppMotion.base,
+            child: Column(
+              key: ValueKey(_index),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr(step.titleKey),
+                  style: AppTextStyles.display(
+                    context,
+                    fontSize: 20,
+                    color: tokens.ink,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  context.tr(step.bodyKey),
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 14.5,
+                    height: 1.7,
+                    color: tokens.inkMuted,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           // Where you are in the set, so "next" has a visible end.
@@ -142,58 +153,52 @@ class _ReaderTourState extends State<ReaderTour> {
                 ),
             ],
           ),
-        ],
-      ),
-      actionsPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        0,
-        AppSpacing.xl,
-        AppSpacing.lg,
-      ),
-      // Laid out by hand rather than left to the dialog's own bar, which puts
-      // three buttons in a column when they will not fit on one line — and
-      // three stacked buttons of equal weight give no clue which is the way
-      // forward. The two that move through the cards share a row; the one that
-      // ends it for good sits under them, quieter.
-      actions: [
-        Row(
-          children: [
-            Expanded(
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(context.tr('skip')),
+          const SizedBox(height: AppSpacing.xl),
+          // Laid out by hand rather than left to a bar that puts three buttons in
+          // a column when they will not fit on one line — and three stacked
+          // buttons of equal weight give no clue which is the way forward. The
+          // two that move through the cards share a row; the one that ends it
+          // for good sits under them, quieter.
+          Row(
+            children: [
+              Expanded(
+                child: AppGlassButton(
+                  expand: true,
+                  onPressed: () => Navigator.of(context).pop(),
+                  label: context.tr('skip'),
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: FilledButton(
-                onPressed: () {
-                  if (isLast) {
-                    Navigator.of(context).pop();
-                    return;
-                  }
-                  setState(() => _index++);
-                },
-                child: Text(context.tr(isLast ? 'done' : 'tour_next')),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: AppGlassButton(
+                  expand: true,
+                  style: AppButtonStyle.primary,
+                  onPressed: () {
+                    if (isLast) {
+                      Navigator.of(context).pop();
+                      return;
+                    }
+                    setState(() => _index++);
+                  },
+                  label: context.tr(isLast ? 'done' : 'tour_next'),
+                ),
               ),
-            ),
-          ],
-        ),
-        Center(
-          child: TextButton(
-            onPressed: () async {
-              await ReaderTourStore.dismissForever(appPreferences);
-              if (context.mounted) {
-                Navigator.of(context).pop();
-              }
-            },
-            child: Text(
-              context.tr('tour_never_again'),
-              style: AppTextStyles.caption(context, color: tokens.inkFaint),
+            ],
+          ),
+          Center(
+            child: AppGlassButton(
+              style: AppButtonStyle.quiet,
+              onPressed: () async {
+                await ReaderTourStore.dismissForever(appPreferences);
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                }
+              },
+              label: context.tr('tour_never_again'),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

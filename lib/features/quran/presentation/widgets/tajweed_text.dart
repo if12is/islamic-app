@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../domain/tajweed.dart';
 import '../../domain/tajweed_palette.dart';
 
@@ -72,10 +73,16 @@ class TajweedKeySheet extends StatelessWidget {
   final bool isDarkGround;
 
   static Future<void> show(BuildContext context, {required bool isDark}) {
-    return showModalBottomSheet<void>(
+    return AppSheet.show<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      title: context.tr('tajweed_key'),
+      size: AppSheetSize.expandable,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        0,
+      ),
       builder: (_) => TajweedKeySheet(isDarkGround: isDark),
     );
   }
@@ -85,109 +92,85 @@ class TajweedKeySheet extends StatelessWidget {
     final tokens = context.tokens;
     final palette = TajweedPalette.forGround(isDark: isDarkGround);
 
-    return Directionality(
-      textDirection: context.appTextDirection,
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.75,
-        maxChildSize: 0.94,
-        minChildSize: 0.4,
-        builder: (context, controller) {
-          return ListView(
-            controller: controller,
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-            children: [
-              Text(
-                context.tr('tajweed_key'),
-                style: AppTextStyles.display(
-                  context,
-                  fontSize: 19,
-                  color: tokens.ink,
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      children: [
+        Text(
+          context.tr('tajweed_note'),
+          style: AppTextStyles.caption(context, color: tokens.inkMuted),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        for (final rule in TajweedPalette.keyOrder)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 16,
+                  height: 16,
+                  margin: const EdgeInsets.only(top: 3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: palette.of(rule),
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                context.tr('tajweed_note'),
-                style: AppTextStyles.caption(context, color: tokens.inkMuted),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              for (final rule in TajweedPalette.keyOrder)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: Row(
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 16,
-                        height: 16,
-                        margin: const EdgeInsets.only(top: 3),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: palette.of(rule),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    context.tr(rule.labelKey),
-                                    style: AppTextStyles.body(
-                                      context,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                if (rule.lengthAr != null) ...[
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.sm,
-                                      vertical: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: tokens.groundAlt,
-                                      borderRadius: AppRadii.pillAll,
-                                    ),
-                                    child: Text(
-                                      rule.lengthAr!,
-                                      style: AppTextStyles.caption(
-                                        context,
-                                        color: tokens.inkFaint,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              context.tr(rule.labelKey),
+                              style: AppTextStyles.body(context, fontSize: 14),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              context.tr(rule.descriptionKey),
-                              style: AppTextStyles.caption(
-                                context,
-                                color: tokens.inkFaint,
+                          ),
+                          if (rule.lengthAr != null) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.groundAlt,
+                                borderRadius: AppRadii.pillAll,
+                              ),
+                              child: Text(
+                                rule.lengthAr!,
+                                style: AppTextStyles.caption(
+                                  context,
+                                  color: tokens.inkFaint,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
                           ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        context.tr(rule.descriptionKey),
+                        style: AppTextStyles.caption(
+                          context,
+                          color: tokens.inkFaint,
                         ),
                       ),
                     ],
                   ),
                 ),
-              const Divider(height: AppSpacing.xxl),
-              Text(
-                context.tr('tajweed_limits'),
-                style: AppTextStyles.caption(context, color: tokens.inkMuted),
-              ),
-            ],
-          );
-        },
-      ),
+              ],
+            ),
+          ),
+        const Divider(height: AppSpacing.xxl),
+        Text(
+          context.tr('tajweed_limits'),
+          style: AppTextStyles.caption(context, color: tokens.inkMuted),
+        ),
+      ],
     );
   }
 }

@@ -164,7 +164,6 @@ class _HijriCalendarPageState extends ConsumerState<HijriCalendarPage> {
                           year: _year,
                           first: firstGregorian,
                           last: lastGregorian,
-                          rtl: rtl,
                           onPrevious: () => _shiftMonth(-1),
                           onNext: () => _shiftMonth(1),
                         ),
@@ -256,7 +255,6 @@ class _MonthHeader extends StatelessWidget {
     required this.year,
     required this.first,
     required this.last,
-    required this.rtl,
     required this.onPrevious,
     required this.onNext,
   });
@@ -265,7 +263,6 @@ class _MonthHeader extends StatelessWidget {
   final int year;
   final DateTime first;
   final DateTime last;
-  final bool rtl;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
 
@@ -284,7 +281,7 @@ class _MonthHeader extends StatelessWidget {
       children: [
         AppIconButton(
           tooltip: context.tr('previous_month'),
-          icon: rtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+          icon: Icons.chevron_left_rounded,
           flat: true,
           onPressed: onPrevious,
         ),
@@ -326,7 +323,7 @@ class _MonthHeader extends StatelessWidget {
         ),
         AppIconButton(
           tooltip: context.tr('next_month'),
-          icon: rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+          icon: Icons.chevron_right_rounded,
           flat: true,
           onPressed: onNext,
         ),

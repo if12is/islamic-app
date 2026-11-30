@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_cards.dart';
 import '../../../../shared/providers/app_providers.dart';
 
 /// The name and place at the top of Settings.
@@ -32,51 +33,46 @@ class ProfileHeader extends ConsumerWidget {
     final hasName = profile.name.trim().isNotEmpty;
     final place = ref.watch(locationLabelProvider).value ?? profile.location;
 
-    return Material(
-      color: tokens.surface,
-      borderRadius: AppRadii.lgAll,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    return Semantics(
+      button: true,
+      label: context.tr('edit_profile'),
+      child: AppCard(
         onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            children: [
-              _Monogram(name: profile.name, size: _avatar),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      hasName
-                          ? profile.name
-                          : context.tr('profile_name_prompt'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.display(
-                        context,
-                        fontSize: 18,
-                        // An unset name is an invitation, not a value, so it
-                        // is set in the colour the app uses for hints.
-                        color: hasName ? tokens.ink : tokens.inkFaint,
-                      ),
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          children: [
+            _Monogram(name: profile.name, size: _avatar),
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    hasName ? profile.name : context.tr('profile_name_prompt'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.display(
+                      context,
+                      fontSize: 18,
+                      // An unset name is an invitation, not a value, so it
+                      // is set in the colour the app uses for hints.
+                      color: hasName ? tokens.ink : tokens.inkFaint,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      place.isEmpty ? context.tr('location_unknown') : place,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption(context),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    place.isEmpty ? context.tr('location_unknown') : place,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption(context),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Icon(Icons.edit_outlined, size: 19, color: tokens.brand),
-            ],
-          ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Icon(Icons.edit_rounded, size: 19, color: tokens.brand),
+          ],
         ),
       ),
     );

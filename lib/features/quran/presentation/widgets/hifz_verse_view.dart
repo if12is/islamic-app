@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../data/services/quran_local_service.dart';
+import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../data/services/quran_local_service.dart';
+import '../../domain/entities/passage_progress.dart';
+import 'tilawa_passage_view.dart';
 
 /// How much of the text is hidden while practising.
 enum HifzMask {
@@ -18,8 +23,9 @@ enum HifzMask {
 
 /// A passage with its words progressively hidden, tap to reveal.
 ///
-/// Tapping a single word reveals just that word, so a stumble costs one word
-/// rather than the whole page.
+/// Hidden words are frosted pills that keep the width of the word, so the
+/// lines never reflow as you reveal; tapping one brings that word into focus.
+/// A stumble costs one word rather than the whole page.
 class HifzVerseView extends StatefulWidget {
   const HifzVerseView({
     super.key,
@@ -51,92 +57,75 @@ class _HifzVerseViewState extends State<HifzVerseView> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final concealed = widget.mask != HifzMask.none;
 
-    return Wrap(
-      alignment: WrapAlignment.center,
+    return Directionality(
       textDirection: TextDirection.rtl,
-      spacing: 8,
-      runSpacing: 10,
-      children: [
-        for (final verse in widget.verses) ...[
-          ..._wordsOf(verse, colorScheme),
-          _verseNumber(verse, colorScheme),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 7,
+        runSpacing: 2,
+        children: [
+          for (final verse in widget.verses) ...[
+            for (final (index, word)
+                in PassageProgress.splitWords(verse.text).indexed)
+              _cell(context, verse, index, word, concealed),
+            _verseNumber(context, verse),
+          ],
         ],
-      ],
+      ),
     );
   }
 
-  List<Widget> _wordsOf(QuranVerse verse, ColorScheme colorScheme) {
-    final words = verse.text.split(RegExp(r'\s+'))
-      ..removeWhere((word) => word.isEmpty);
-
-    return [
-      for (var index = 0; index < words.length; index++)
-        _word(verse, index, words[index], colorScheme),
-    ];
-  }
-
-  Widget _word(
+  Widget _cell(
+    BuildContext context,
     QuranVerse verse,
     int index,
     String word,
-    ColorScheme colorScheme,
+    bool concealed,
   ) {
     final id = '${verse.key}#$index';
-    final isRevealed = widget.mask == HifzMask.none || _revealed.contains(id);
-
-    final display =
-        isRevealed
-            ? word
-            : widget.mask == HifzMask.firstLetters
-            ? _firstLetter(word)
-            : '•' * _visualLength(word);
-
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap:
-          widget.mask == HifzMask.none
-              ? null
-              : () => setState(() {
-                if (!_revealed.add(id)) {
-                  _revealed.remove(id);
-                }
-              }),
+          concealed
+              ? () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  if (!_revealed.add(id)) {
+                    _revealed.remove(id);
+                  }
+                });
+              }
+              : null,
+      child: TilawaWord(
+        key: ValueKey(id),
+        text: word,
+        // A word the reader has uncovered is "shown"; a hidden one is a pill.
+        status:
+            _revealed.contains(id) ? WordStatus.recited : WordStatus.pending,
+        concealed: concealed,
+        hint: widget.mask == HifzMask.firstLetters,
+        fontSize: widget.fontSize,
+        plain: true,
+        hiddenLabel: context.tr('hifz_x_word_hidden'),
+      ),
+    );
+  }
+
+  Widget _verseNumber(BuildContext context, QuranVerse verse) {
+    return ExcludeSemantics(
       child: Text(
-        display,
+        '﴿${toArabicDigits('${verse.numberInSurah}')}﴾',
         textDirection: TextDirection.rtl,
         style: AppTextStyles.quran(
           context,
-          fontSize: widget.fontSize,
-          color:
-              isRevealed ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
+          fontSize: widget.fontSize * 0.82,
+          height: 1.75,
+          color: context.tokens.goldInk,
         ),
       ),
     );
   }
-
-  Widget _verseNumber(QuranVerse verse, ColorScheme colorScheme) {
-    return Text(
-      '﴿${_arabicNumber(verse.numberInSurah)}﴾',
-      style: AppTextStyles.quran(
-        context,
-        fontSize: widget.fontSize * 0.9,
-        color: colorScheme.secondary,
-      ),
-    );
-  }
-
-  /// The first letter, keeping any diacritic attached to it.
-  static String _firstLetter(String word) {
-    final normalized = QuranLocalService.normalizeArabic(word);
-    return normalized.isEmpty ? '•' : '${normalized[0]}…';
-  }
-
-  /// Dots roughly matching the word's length, so line breaks stay realistic.
-  static int _visualLength(String word) {
-    final normalized = QuranLocalService.normalizeArabic(word);
-    return normalized.isEmpty ? 2 : normalized.length.clamp(2, 8);
-  }
-
-  static String _arabicNumber(int value) => toArabicDigits('$value');
 }

@@ -7,9 +7,14 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
+import '../../../settings/presentation/widgets/staggered_entrance.dart';
 import '../../domain/haramain_roster.dart';
 import '../../domain/haramain_week.dart';
 import '../providers/haramain_provider.dart';
@@ -42,13 +47,16 @@ class HaramainImamsPage extends ConsumerWidget {
           // A thin bar rather than a spinner, so the cached week stays
           // readable while the refresh runs behind it.
           if (state.loading && week != null)
-            const LinearProgressIndicator(minHeight: 2),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
+              child: AppProgress.linear(height: 3, minWidth: 100),
+            ),
           Expanded(
             child:
                 week != null
                     ? _WeekView(week: week)
                     : state.loading
-                    ? const Center(child: CircularProgressIndicator.adaptive())
+                    ? const Center(child: AppProgress.circular(size: 30))
                     : _Unavailable(
                       onRetry:
                           () => ref.read(haramainProvider.notifier).retry(),
@@ -75,18 +83,23 @@ class _Unavailable extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 40, color: tokens.inkFaint),
-            const SizedBox(height: AppSpacing.md),
+            const AppIconTile(
+              Icons.cloud_off_rounded,
+              role: AppIconRole.feature,
+              tone: AppIconTone.neutral,
+            ),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               context.tr('haramain_unavailable'),
               textAlign: TextAlign.center,
               style: AppTextStyles.body(context, color: tokens.inkMuted),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(160, 48)),
+            const SizedBox(height: AppSpacing.xl),
+            AppGlassButton(
+              label: context.tr('retry'),
+              icon: Icons.refresh_rounded,
+              style: AppButtonStyle.primary,
               onPressed: onRetry,
-              child: Text(context.tr('retry')),
             ),
           ],
         ),
@@ -115,65 +128,56 @@ class _WeekView extends StatelessWidget {
     );
     final stale = week.hasEndedAt(DateTime.now());
 
+    final children = <Widget>[
+      // The one gold surface on the page: whose week this is.
+      HeroCard(
+        label: context.tr('haramain_each_prayer'),
+        title: localizeDigits(context, range),
+        ornament: HeroOrnament.mosque,
+        height: 120,
+      ),
+      if (stale)
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: HintPill(
+              text: context.tr('haramain_stale'),
+              icon: Icons.history_rounded,
+              tone: HintTone.accent,
+            ),
+          ),
+        ),
+      const SizedBox(height: AppSpacing.xl),
+      for (final mosque in HaramainMosque.values)
+        _MosqueCard(
+          title: context.tr(
+            mosque == HaramainMosque.haram
+                ? 'haramain_haram'
+                : 'haramain_nabawi',
+          ),
+          entries: week.of(mosque),
+        ),
+      Text(
+        AppLocalizations.translate(
+          language,
+          'haramain_updated',
+          replacements: {
+            'time': localizeDigits(context, _stamp(week.fetchedAt)),
+          },
+        ),
+        style: AppTextStyles.caption(context, color: tokens.inkFaint),
+      ),
+      _SourceLink(url: week.sourceUrl),
+    ];
+
     return SingleChildScrollView(
-      padding: AppScaffold.scrollPadding,
+      padding: AppScaffold.scrollPaddingOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr('haramain_each_prayer'),
-                  style: AppTextStyles.display(context, fontSize: 20),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  localizeDigits(context, range),
-                  style: AppTextStyles.body(context, color: tokens.inkMuted),
-                ),
-                if (stale) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    context.tr('haramain_stale'),
-                    style: AppTextStyles.caption(
-                      context,
-                      color: tokens.gold,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          for (final mosque in HaramainMosque.values) ...[
-            SectionHeader(
-              title: context.tr(
-                mosque == HaramainMosque.haram
-                    ? 'haramain_haram'
-                    : 'haramain_nabawi',
-              ),
-            ),
-            _MosqueCard(entries: week.of(mosque)),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-          Text(
-            AppLocalizations.translate(
-              language,
-              'haramain_updated',
-              replacements: {
-                'time': localizeDigits(context, _stamp(week.fetchedAt)),
-              },
-            ),
-            style: AppTextStyles.caption(
-              context,
-              color: tokens.inkFaint,
-              fontSize: 13,
-            ),
-          ),
-          _SourceLink(url: week.sourceUrl),
+          for (var i = 0; i < children.length; i++)
+            StaggeredEntrance(index: i, child: children[i]),
         ],
       ),
     );
@@ -189,16 +193,17 @@ class _WeekView extends StatelessWidget {
 }
 
 class _MosqueCard extends StatelessWidget {
-  const _MosqueCard({required this.entries});
+  const _MosqueCard({required this.title, required this.entries});
 
+  final String title;
   final Map<HaramainPrayer, ImamEntry> entries;
 
-  static const Map<HaramainPrayer, String> _prayerKeys = {
-    HaramainPrayer.fajr: 'fajr',
-    HaramainPrayer.dhuhr: 'dhuhr',
-    HaramainPrayer.asr: 'asr',
-    HaramainPrayer.maghrib: 'maghrib',
-    HaramainPrayer.isha: 'isha',
+  static const Map<HaramainPrayer, (String, IconData)> _prayers = {
+    HaramainPrayer.fajr: ('fajr', Icons.wb_twilight_rounded),
+    HaramainPrayer.dhuhr: ('dhuhr', Icons.wb_sunny_rounded),
+    HaramainPrayer.asr: ('asr', Icons.wb_cloudy_rounded),
+    HaramainPrayer.maghrib: ('maghrib', Icons.nights_stay_rounded),
+    HaramainPrayer.isha: ('isha', Icons.bedtime_rounded),
   };
 
   @override
@@ -206,42 +211,46 @@ class _MosqueCard extends StatelessWidget {
     final tokens = context.tokens;
     final english = Localizations.localeOf(context).languageCode != 'ar';
 
-    return AppCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
-      child: Column(
-        children: [
-          for (final prayer in HaramainPrayer.values)
-            if (entries[prayer] case final entry?)
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 56),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        context.tr(_prayerKeys[prayer]!),
-                        style: AppTextStyles.body(
-                          context,
-                          fontSize: 17,
-                          color: tokens.inkMuted,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        _nameFor(entry, english),
-                        style: AppTextStyles.display(context, fontSize: 20),
-                      ),
-                    ),
-                  ],
-                ),
+    return AppSettingsSection(
+      header: title,
+      children: [
+        for (final prayer in HaramainPrayer.values)
+          if (entries[prayer] case final entry?)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
               ),
-        ],
-      ),
+              child: Row(
+                children: [
+                  AppIconTile(_prayers[prayer]!.$2, role: AppIconRole.row),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      context.tr(_prayers[prayer]!.$1),
+                      style: AppTextStyles.body(
+                        context,
+                        fontSize: 15,
+                        color: tokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      _nameFor(entry, english),
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 18,
+                        color: tokens.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      ],
     );
   }
 
@@ -272,50 +281,32 @@ class _SourceLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-
     return Align(
       alignment: AlignmentDirectional.centerStart,
-      child: InkWell(
-        onTap: () => _open(context),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  context.tr(_sourceKey(url)),
-                  style: AppTextStyles.body(
-                    context,
-                    fontSize: 15,
-                    color: tokens.brand,
-                  ).copyWith(decoration: TextDecoration.underline),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Icon(Icons.open_in_new_rounded, size: 16, color: tokens.brand),
-            ],
-          ),
-        ),
+      child: AppGlassButton(
+        label: context.tr(_sourceKey(url)),
+        icon: Icons.open_in_new_rounded,
+        style: AppButtonStyle.quiet,
+        onPressed: () => _open(context),
       ),
     );
   }
 
   Future<void> _open(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
     final failed = context.tr('haramain_open_failed');
     try {
       final launched = await launchUrl(
         Uri.parse(url),
         mode: LaunchMode.externalApplication,
       );
-      if (!launched) {
-        messenger.showSnackBar(SnackBar(content: Text(failed)));
+      if (!launched && context.mounted) {
+        AppToast.show(context, failed, type: AppToastType.error);
       }
     } on Object catch (error, stackTrace) {
       AppLogger.error('Failed to open the imams article', error, stackTrace);
-      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      if (context.mounted) {
+        AppToast.show(context, failed, type: AppToastType.error);
+      }
     }
   }
 }

@@ -668,10 +668,8 @@ class _MonthBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    // A Row already lays its children out in reading order, so "previous"
-    // lands on the correct side by itself — but the chevron has to be told,
-    // or it points into the month it just came from.
-    final rtl = Directionality.of(context) == TextDirection.rtl;
+    // A Row lays its children out in reading order and the chevron icons
+    // mirror by themselves, so one icon each is right in both directions.
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -691,10 +689,7 @@ class _MonthBar extends StatelessWidget {
               tooltip: context.tr('previous_month'),
               onPressed: onPrevious,
               flat: true,
-              icon:
-                  rtl
-                      ? Icons.chevron_right_rounded
-                      : Icons.chevron_left_rounded,
+              icon: Icons.chevron_left_rounded,
             ),
             Expanded(
               child: AnimatedSwitcher(
@@ -741,10 +736,7 @@ class _MonthBar extends StatelessWidget {
               tooltip: context.tr('next_month'),
               onPressed: onNext,
               flat: true,
-              icon:
-                  rtl
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded,
+              icon: Icons.chevron_right_rounded,
             ),
             AppIconButton(
               tooltip: context.tr('share_image'),
