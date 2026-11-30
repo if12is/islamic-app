@@ -15,6 +15,7 @@ import '../../data/services/mushaf_service.dart';
 import '../../domain/entities/riwaya.dart';
 import '../providers/quran_audio_provider.dart';
 import '../providers/reader_settings_provider.dart';
+import 'mushaf_ornament.dart';
 import 'recitation_picker_sheet.dart';
 import 'tajweed_text.dart';
 
@@ -163,14 +164,25 @@ class ReaderSettingsSheet extends ConsumerWidget {
 
         _Section(
           titleKey: 'reading_theme',
-          child: Row(
-            children: [
-              for (final theme in ReaderTheme.values) ...[
-                if (theme != ReaderTheme.values.first)
-                  const SizedBox(width: AppSpacing.sm),
-                Expanded(child: _themeSwatch(context, ref, settings, theme)),
-              ],
-            ],
+          // Seven pages: a grid of four across, not a row too narrow to read.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = AppSpacing.sm;
+              final columns = constraints.maxWidth < 300 ? 3 : 4;
+              final width =
+                  (constraints.maxWidth - gap * (columns - 1)) / columns;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final theme in ReaderTheme.values)
+                    SizedBox(
+                      width: width,
+                      child: _themeSwatch(context, ref, settings, theme),
+                    ),
+                ],
+              );
+            },
           ),
         ),
 
@@ -180,6 +192,13 @@ class ReaderSettingsSheet extends ConsumerWidget {
               title: context.tr('show_verse_numbers'),
               value: settings.showVerseNumbers,
               onChanged: notifier.setShowVerseNumbers,
+            ),
+            AppSwitchTile(
+              icon: Icons.auto_awesome_rounded,
+              title: context.tr('show_ornaments'),
+              subtitle: context.tr('show_ornaments_desc'),
+              value: settings.showOrnaments,
+              onChanged: notifier.setShowOrnaments,
             ),
             AppSwitchTile(
               title: context.tr('show_tajweed'),
@@ -366,7 +385,7 @@ class ReaderSettingsSheet extends ConsumerWidget {
     ReaderTheme theme,
   ) {
     final tokens = context.tokens;
-    final palette = settings.copyWith(theme: theme).paletteFor(context);
+    final palette = ReaderSettings.paletteOf(theme, context);
     final selected = settings.theme == theme;
 
     return Semantics(
@@ -376,51 +395,79 @@ class ReaderSettingsSheet extends ConsumerWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => ref.read(readerSettingsProvider.notifier).setTheme(theme),
-        child: AnimatedContainer(
-          duration: AppMotion.base,
-          curve: AppMotion.enter,
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-          decoration: BoxDecoration(
-            color: palette.background,
-            borderRadius: AppRadii.mdAll,
-            border: Border.all(
-              color: selected ? tokens.brand : tokens.line,
-              width: selected ? 2.5 : 1,
-            ),
-          ),
-          child: Column(
-            children: [
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  borderRadius: AppRadii.smAll,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            AnimatedContainer(
+              duration: AppMotion.base,
+              curve: AppMotion.enter,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.sm,
+                AppSpacing.sm,
+                AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: palette.background,
+                borderRadius: AppRadii.mdAll,
+                border: Border.all(
+                  color: selected ? tokens.brand : tokens.line,
+                  width: selected ? 2.5 : 1,
                 ),
-                child: Text(
-                  'الٓمٓ',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: ReaderFont.amiriQuran.family,
-                    fontSize: 20,
-                    color: palette.text,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // A miniature page: its ornament colours and a few lines of text.
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.xs + 2),
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      borderRadius: AppRadii.smAll,
+                    ),
+                    child: ReaderThemeSwatch(palette: palette),
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        context.tr('reading_theme_${theme.name}'),
+                        maxLines: 1,
+                        style: AppTextStyles.caption(
+                          context,
+                          fontSize: 11.5,
+                          color: palette.text,
+                        ).copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // The tick sits on the page's corner, so every label keeps its size.
+            if (selected)
+              PositionedDirectional(
+                top: -5,
+                end: -5,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tokens.brand,
+                    border: Border.all(color: palette.background, width: 2),
+                  ),
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 12,
+                    color: tokens.isDark ? tokens.ground : tokens.surfaceRaised,
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                context.tr('reading_theme_${theme.name}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.caption(
-                  context,
-                  fontSize: 11.5,
-                  color: palette.text,
-                ).copyWith(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
+          ],
         ),
       ),
     );

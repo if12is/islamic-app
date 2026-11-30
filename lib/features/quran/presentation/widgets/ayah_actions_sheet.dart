@@ -6,6 +6,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
@@ -236,16 +237,6 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
 
     final actions = <_Action>[
       _Action(
-        icon: Icons.play_arrow_rounded,
-        labelKey: 'play_from_here',
-        tone: AppIconTone.brand,
-        selected: true,
-        onTap: () {
-          Navigator.of(context).pop();
-          widget.onPlayFromHere();
-        },
-      ),
-      _Action(
         icon: Icons.menu_book_rounded,
         labelKey: 'tafsir',
         onTap: () {
@@ -378,6 +369,19 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
+            // The one action most people came for sits above the grid, full
+            // width, so the nine below are a clean 3 x 3 with no orphan row.
+            AppGlassButton(
+              expand: true,
+              style: AppButtonStyle.primary,
+              icon: Icons.play_arrow_rounded,
+              label: context.tr('play_from_here'),
+              onPressed: () {
+                Navigator.of(context).pop();
+                widget.onPlayFromHere();
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
             LayoutBuilder(
               builder: (context, constraints) {
                 const gap = AppSpacing.sm + 2;
@@ -385,6 +389,7 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
                 return Wrap(
                   spacing: gap,
                   runSpacing: gap,
+                  alignment: WrapAlignment.center,
                   children: [
                     for (final action in actions)
                       SizedBox(
@@ -499,9 +504,13 @@ class _ActionTile extends StatelessWidget {
                   action.onTap!();
                 },
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 76),
+          constraints: const BoxConstraints(
+            minHeight: 88,
+            minWidth: double.infinity,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               AppIconTile(
                 action.icon,

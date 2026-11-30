@@ -45,6 +45,7 @@ import '../widgets/ayah_actions_sheet.dart';
 import '../widgets/player_sheet.dart';
 import '../widgets/reader_settings_sheet.dart';
 import '../widgets/reader_tour.dart';
+import '../widgets/mushaf_ornament.dart';
 import '../widgets/reader_zoom.dart';
 import '../widgets/tajweed_text.dart';
 import 'bookmarks_page.dart';
@@ -1089,7 +1090,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         flush();
         currentSurah = verse.surahNumber;
         if (showBanners || verse.isFirstOfSurah) {
-          blocks.add(_surahBanner(verse, palette));
+          blocks.add(_surahBanner(verse, palette, settings));
           if (verse.isFirstOfSurah &&
               verse.surahNumber != 1 &&
               verse.surahNumber != 9) {
@@ -1159,16 +1160,45 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       }
 
       if (settings.showVerseNumbers) {
-        spans.add(
-          TextSpan(
-            // Unconditional: the verse marker sits inside the Mushaf's own
-            // script, so it stays Arabic-Indic even when the interface is in
-            // English.
-            text: '﴿${toArabicDigits('${verse.numberInSurah}')}﴾ ',
-            style: TextStyle(color: palette.accent),
-            recognizer: recognizer,
-          ),
-        );
+        // Unconditional: the verse marker sits inside the Mushaf's own script,
+        // so it stays Arabic-Indic even when the interface is in English.
+        final digits = toArabicDigits('${verse.numberInSurah}');
+        if (settings.showOrnaments) {
+          // The rosette that closes a verse in the printed Mushaf. Tapping it
+          // does what tapping the verse does.
+          spans.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: recognizer.onTap,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 3, end: 3),
+                  child: VerseMedallion(
+                    palette: palette.ornament,
+                    number: digits,
+                    size: settings.fontSize * 1.12,
+                    active: isPlaying,
+                    numberStyle: TextStyle(
+                      fontFamily: ReaderFont.amiriQuran.family,
+                      fontSize: settings.fontSize * 0.52,
+                      color: palette.text,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          spans.add(const TextSpan(text: ' '));
+        } else {
+          spans.add(
+            TextSpan(
+              text: '﴿$digits﴾ ',
+              style: TextStyle(color: palette.accent),
+              recognizer: recognizer,
+            ),
+          );
+        }
       }
 
       if (verse.isSajdah) {
@@ -1205,6 +1235,19 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     );
   }
 
+  /// [child] inside the illuminated frame, when it is wanted.
+  ///
+  /// Its own repaint boundary: the frame is the one costly drawing on a page
+  /// and must not be redrawn every time the running header changes.
+  Widget _framed(ReaderPalette palette, bool framed, Widget child) {
+    if (!framed) {
+      return child;
+    }
+    return RepaintBoundary(
+      child: MushafFrame(palette: palette.ornament, child: child),
+    );
+  }
+
   /// Continuous scroll.
   Widget _readingView(
     ReaderSettings settings,
@@ -1223,6 +1266,14 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           !context.isAppRtl && settings.verseLanguage == VerseLanguage.english,
     );
 
+    // A surah read from its first verse opens inside the illuminated frame of
+    // the printed Mushaf.
+    final framed =
+        settings.showOrnaments &&
+        widget.surahNumber != null &&
+        _verses.isNotEmpty &&
+        _verses.first.isFirstOfSurah;
+
     return NotificationListener<ScrollNotification>(
       onNotification: _onScrollNotification,
       child: SingleChildScrollView(
@@ -1234,15 +1285,19 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           150,
         ),
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: framed ? EdgeInsets.zero : const EdgeInsets.all(16),
           decoration: _paperDecoration(palette),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ...blocks,
-              const SizedBox(height: 24),
-              _nextSurahButton(palette),
-            ],
+          child: _framed(
+            palette,
+            framed,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...blocks,
+                const SizedBox(height: 24),
+                _nextSurahButton(palette),
+              ],
+            ),
           ),
         ),
       ),
@@ -1275,6 +1330,11 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       itemBuilder: (context, index) {
         final page = _pages[index];
         final verses = _versesOnPage(page);
+        // The page a surah opens on, when it opens at the top: framed.
+        final framed =
+            settings.showOrnaments &&
+            verses.isNotEmpty &&
+            verses.first.isFirstOfSurah;
         final blocks = _verseBlocks(
           verses,
           settings,
@@ -1294,24 +1354,28 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
             150,
           ),
           child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: _paperDecoration(palette, framed: true),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...blocks,
-                const SizedBox(height: 18),
-                Center(
-                  child: Text(
-                    '${context.tr('page_word')} ${_localizedNumber(page)}',
-                    style: TextStyle(
-                      color: palette.accent,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+            padding: framed ? EdgeInsets.zero : const EdgeInsets.all(16),
+            decoration: _paperDecoration(palette, framed: !framed),
+            child: _framed(
+              palette,
+              framed,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...blocks,
+                  const SizedBox(height: 18),
+                  Center(
+                    child: Text(
+                      '${context.tr('page_word')} ${_localizedNumber(page)}',
+                      style: TextStyle(
+                        color: palette.accent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -1339,8 +1403,39 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
   }
 
   /// The head of a surah, drawn as an arch rather than boxed in a border.
-  Widget _surahBanner(QuranVerse verse, ReaderPalette palette) {
+  Widget _surahBanner(
+    QuranVerse verse,
+    ReaderPalette palette,
+    ReaderSettings settings,
+  ) {
     final surah = QuranLocalService.surahInfo(verse.surahNumber);
+
+    if (settings.showOrnaments) {
+      // The illuminated banner of the printed Mushaf, in the page's own
+      // ornament colours.
+      return Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 10),
+        child: SurahBanner(
+          palette: palette.ornament,
+          name: verse.surahNameAr,
+          subtitle:
+              '${_localizedNumber(surah.versesCount)} '
+              '${context.tr('verses')}',
+          nameStyle: TextStyle(
+            fontFamily: AppTheme.displayFontFamily,
+            fontSize: 22,
+            height: 1.35,
+            fontWeight: FontWeight.w600,
+            color: palette.text,
+          ),
+          subtitleStyle: TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 11.5,
+            color: palette.accent,
+          ),
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.only(top: 22, bottom: 12),
@@ -1472,6 +1567,18 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
   }
 
   Widget _toolbar(ReaderPalette palette, QuranAudioState audio) {
+    // A Builder, so the tokens and the glass tint are read from *inside* the
+    // chrome theme (the page's own brightness), not from the page State above
+    // it — otherwise a night page on a light app gets a pale capsule with pale
+    // labels on it.
+    return Builder(builder: (context) => _toolbarBody(context, palette, audio));
+  }
+
+  Widget _toolbarBody(
+    BuildContext context,
+    ReaderPalette palette,
+    QuranAudioState audio,
+  ) {
     final tokens = context.tokens;
     final glass = AppGlass.of(context);
 
@@ -1554,7 +1661,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
               lg.GlassMenuItem(
                 icon: Icon(Icons.graphic_eq_rounded, color: tokens.ink),
                 title: context.tr('player'),
-                onTap: () => PlayerSheet.show(context, _verses),
+                onTap: () => PlayerSheet.show(this.context, _verses),
               ),
               lg.GlassMenuItem(
                 icon: Icon(
@@ -1572,7 +1679,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
               lg.GlassMenuItem(
                 icon: Icon(Icons.tune_rounded, color: tokens.ink),
                 title: context.tr('reader_settings'),
-                onTap: () => ReaderSettingsSheet.show(context),
+                onTap: () => ReaderSettingsSheet.show(this.context),
               ),
             ],
             triggerBuilder:
