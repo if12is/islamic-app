@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
@@ -8,7 +9,11 @@ import '../../../../core/services/prayer_calculation_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../domain/monthly_timetable.dart';
@@ -40,8 +45,8 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
   late int _year;
   late int _month;
 
-  static const double _rowHeight = 44;
-  static const double _headingHeight = 40;
+  static const double _rowHeight = 52;
+  static const double _headingHeight = 44;
 
   /// Widths the table would like. When the screen is wider they are scaled up
   /// to fill it; when it is narrower the whole table scrolls sideways as one
@@ -52,8 +57,11 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
   /// cannot drive thirty-one scroll views, and syncing thirty-one of them is a
   /// jitter machine. Scrolling the table as a single object is both simpler
   /// and steadier.
-  static const double _dayWidth = 98;
-  static const double _timeWidth = 64;
+  static const double _dayWidth = 76;
+  static const double _timeWidth = 47;
+
+  final ScrollController _scroll = ScrollController();
+  bool _openedOnToday = false;
 
   @override
   void initState() {
@@ -63,36 +71,76 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
     _month = now.month;
   }
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   void _step(int by) {
+    HapticFeedback.selectionClick();
     final (year, month) = MonthlyTimetable.shift(_year, _month, by);
     setState(() {
       _year = year;
       _month = month;
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bringTodayIntoView());
+  }
+
+  /// Open on the current week rather than on the first of the month.
+  void _bringTodayIntoView() {
+    if (!_scroll.hasClients) {
+      return;
+    }
+    final now = DateTime.now();
+    final target =
+        (now.year == _year && now.month == _month)
+            ? ((now.day - 3) * _rowHeight).clamp(
+              0.0,
+              _scroll.position.maxScrollExtent,
+            )
+            : 0.0;
+    _scroll.animateTo(target, duration: AppMotion.slow, curve: AppMotion.enter);
   }
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
     final language = Localizations.localeOf(context).languageCode;
     final location = ref.watch(currentLocationCoordinatesProvider);
     final method = ref.watch(prayerMethodProvider);
     final settings = ref.watch(prayerCalculationSettingsProvider);
     final place = ref.watch(locationLabelProvider).value ?? '';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_openedOnToday) {
+        _openedOnToday = true;
+        _bringTodayIntoView();
+      }
+    });
 
     return AppScaffold(
       title: 'monthly_timetable',
       showBack: true,
       body: location.when(
-        loading:
-            () => const Center(child: CircularProgressIndicator.adaptive()),
+        loading: () => const Center(child: AppProgress.circular(size: 28)),
         error:
             (_, _) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Text(
-                  context.tr('imsakiya_unavailable'),
-                  style: AppTextStyles.body(context),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const AppIconTile(
+                      Icons.event_busy_outlined,
+                      role: AppIconRole.feature,
+                      tone: AppIconTone.neutral,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      context.tr('imsakiya_unavailable'),
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.body(context),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -111,22 +159,11 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
               _MonthBar(
                 label: _monthLabel(context, _year, _month),
                 hijriLabel: _hijriLabel(context, table),
+                place: place,
                 onPrevious: () => _step(-1),
                 onNext: () => _step(1),
                 onShare: () => _shareSheet(table, place, language),
               ),
-              if (place.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Text(
-                    place,
-                    style: AppTextStyles.caption(
-                      context,
-                      color: tokens.inkFaint,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ),
               Expanded(child: _table(table, language)),
             ],
           );
@@ -137,13 +174,14 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
 
   Widget _table(MonthlyTimetable table, String language) {
     final today = DateTime.now();
+    final tokens = context.tokens;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
+        AppSpacing.page,
         0,
-        AppSpacing.md,
-        AppSpacing.md,
+        AppSpacing.page,
+        AppSpacing.navClearance,
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -154,41 +192,57 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
           final timeWidth = _timeWidth * scale;
           final tableWidth = natural * scale;
 
-          return ClipRRect(
-            borderRadius: AppRadii.mdAll,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics:
-                  scale > 1
-                      ? const NeverScrollableScrollPhysics()
-                      : const ClampingScrollPhysics(),
-              child: SizedBox(
-                width: tableWidth,
-                child: Column(
-                  children: [
-                    _HeadingRow(
-                      dayWidth: dayWidth,
-                      timeWidth: timeWidth,
-                      height: _headingHeight,
-                    ),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: table.days.length,
-                        itemExtent: _rowHeight,
-                        padding: EdgeInsets.zero,
-                        itemBuilder: (context, index) {
-                          final day = table.days[index];
-                          return _DayRow(
-                            day: day,
-                            language: language,
-                            isToday: day.isSameDayAs(today),
-                            dayWidth: dayWidth,
-                            timeWidth: timeWidth,
-                          );
-                        },
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: tokens.surface.withValues(
+                alpha: AppCard.surfaceOpacity(tokens),
+              ),
+              borderRadius: BorderRadius.circular(AppRadii.lg),
+              border: Border.all(
+                color: tokens.glassEdge.withValues(
+                  alpha: tokens.isDark ? 0.10 : 0.55,
+                ),
+              ),
+              boxShadow: AppShadows.soft(tokens.ink),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.lg),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics:
+                    scale > 1
+                        ? const NeverScrollableScrollPhysics()
+                        : const ClampingScrollPhysics(),
+                child: SizedBox(
+                  width: tableWidth,
+                  child: Column(
+                    children: [
+                      _HeadingRow(
+                        dayWidth: dayWidth,
+                        timeWidth: timeWidth,
+                        height: _headingHeight,
                       ),
-                    ),
-                  ],
+                      Expanded(
+                        child: ListView.builder(
+                          controller: _scroll,
+                          itemCount: table.days.length,
+                          itemExtent: _rowHeight,
+                          padding: EdgeInsets.zero,
+                          itemBuilder: (context, index) {
+                            final day = table.days[index];
+                            return _DayRow(
+                              day: day,
+                              language: language,
+                              isToday: day.isSameDayAs(today),
+                              isLast: index == table.days.length - 1,
+                              dayWidth: dayWidth,
+                              timeWidth: timeWidth,
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -205,25 +259,30 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
     String place,
     String language,
   ) async {
-    final choice = await showModalBottomSheet<String>(
+    final choice = await AppSheet.show<String>(
       context: context,
+      title: context.tr('share_image'),
       builder:
-          (sheet) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.image_outlined),
-                  title: Text(sheet.tr('share_image')),
-                  onTap: () => Navigator.of(sheet).pop('image'),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.notes_rounded),
-                  title: Text(sheet.tr('share_text')),
-                  onTap: () => Navigator.of(sheet).pop('text'),
-                ),
-              ],
-            ),
+          (sheet) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppSettingsSection(
+                children: [
+                  AppListTile(
+                    icon: Icons.image_outlined,
+                    title: sheet.tr('share_image'),
+                    chevron: true,
+                    onTap: () => Navigator.of(sheet).pop('image'),
+                  ),
+                  AppListTile(
+                    icon: Icons.notes_rounded,
+                    title: sheet.tr('share_text'),
+                    chevron: true,
+                    onTap: () => Navigator.of(sheet).pop('text'),
+                  ),
+                ],
+              ),
+            ],
           ),
     );
 
@@ -270,7 +329,6 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
     String place,
     String language,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
     final preparing = context.tr('preparing_image');
     final failed = context.tr('share_failed');
     final today = DateTime.now();
@@ -306,7 +364,11 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
       ],
     );
 
-    messenger.showSnackBar(SnackBar(content: Text(preparing)));
+    final dismissPreparing = AppToast.show(
+      context,
+      preparing,
+      type: AppToastType.info,
+    );
 
     try {
       // Measured rather than guessed: thirty-one rows overflowed a fixed
@@ -322,6 +384,7 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
         ),
       );
 
+      dismissPreparing();
       await SharePlus.instance.share(
         ShareParams(
           files: [
@@ -332,7 +395,10 @@ class _MonthlyTimetablePageState extends ConsumerState<MonthlyTimetablePage> {
       );
     } catch (e, stack) {
       AppLogger.error('Failed to render the monthly timetable', e, stack);
-      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      dismissPreparing();
+      if (mounted) {
+        AppToast.show(context, failed, type: AppToastType.error);
+      }
     }
   }
 
@@ -411,17 +477,23 @@ class _HeadingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
 
-    Widget cell(String text, double width) => SizedBox(
+    Widget cell(String text, double width, {bool quiet = false}) => SizedBox(
       width: width,
       child: Center(
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.caption(
-            context,
-            color: tokens.ink,
-            fontSize: 11.5,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              text,
+              maxLines: 1,
+              style: AppTextStyles.caption(
+                context,
+                color: quiet ? tokens.inkMuted : tokens.ink,
+                fontSize: 12,
+                height: 1.2,
+              ).copyWith(fontWeight: FontWeight.w800),
+            ),
           ),
         ),
       ),
@@ -436,7 +508,8 @@ class _HeadingRow extends StatelessWidget {
       child: Row(
         children: [
           cell(context.tr('imsakiya_day'), dayWidth),
-          for (final id in PrayerIds.all) cell(context.tr(id), timeWidth),
+          for (final id in PrayerIds.all)
+            cell(context.tr(id), timeWidth, quiet: id == PrayerIds.sunrise),
         ],
       ),
     );
@@ -448,6 +521,7 @@ class _DayRow extends StatelessWidget {
     required this.day,
     required this.language,
     required this.isToday,
+    required this.isLast,
     required this.dayWidth,
     required this.timeWidth,
   });
@@ -455,6 +529,7 @@ class _DayRow extends StatelessWidget {
   final TimetableDay day;
   final String language;
   final bool isToday;
+  final bool isLast;
   final double dayWidth;
   final double timeWidth;
 
@@ -464,15 +539,22 @@ class _DayRow extends StatelessWidget {
 
     final background =
         isToday
-            ? tokens.brand.withValues(alpha: 0.14)
+            ? tokens.brand.withValues(alpha: tokens.isDark ? 0.22 : 0.13)
             : day.isFriday
-            ? tokens.gold.withValues(alpha: 0.08)
-            : tokens.surface;
+            ? tokens.gold.withValues(alpha: tokens.isDark ? 0.12 : 0.10)
+            : Colors.transparent;
 
     return DecoratedBox(
       decoration: BoxDecoration(
         color: background,
-        border: Border(bottom: BorderSide(color: tokens.line)),
+        border:
+            isLast
+                ? null
+                : Border(
+                  bottom: BorderSide(
+                    color: tokens.line.withValues(alpha: 0.55),
+                  ),
+                ),
       ),
       child: Row(
         children: [
@@ -480,29 +562,55 @@ class _DayRow extends StatelessWidget {
             width: dayWidth,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    '${day.date.day} · ${weekdayName(context, day.date)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption(
-                      context,
-                      color: isToday ? tokens.brand : tokens.ink,
-                      fontSize: 11.5,
+                  // The date numeral carries the row, the weekday explains it.
+                  Container(
+                    width: 4,
+                    height: 26,
+                    margin: const EdgeInsetsDirectional.only(end: 6),
+                    decoration: BoxDecoration(
+                      borderRadius: AppRadii.pillAll,
+                      color:
+                          isToday
+                              ? tokens.brand
+                              : day.isFriday
+                              ? tokens.gold
+                              : Colors.transparent,
                     ),
                   ),
-                  Text(
-                    '${day.hijri.day} '
-                    '${language == 'ar' ? day.hijri.monthNameAr : day.hijri.monthNameEn}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption(
-                      context,
-                      color: tokens.inkFaint,
-                      fontSize: 10,
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            localizeDigits(context, '${day.date.day}'),
+                            style: AppTextStyles.display(
+                              context,
+                              fontSize: 16,
+                              height: 1.15,
+                              fontWeight: FontWeight.w800,
+                              color: isToday ? tokens.brand : tokens.ink,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          weekdayName(context, day.date),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption(
+                            context,
+                            color:
+                                day.isFriday ? tokens.goldInk : tokens.inkMuted,
+                            fontSize: 11,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -513,16 +621,23 @@ class _DayRow extends StatelessWidget {
             SizedBox(
               width: timeWidth,
               child: Center(
-                child: Text(
-                  formatTableClock(day[id], language),
-                  maxLines: 1,
-                  style: AppTextStyles.caption(
-                    context,
-                    // Sunrise is not a prayer, so it is present but quieter —
-                    // otherwise the eye counts six prayers on this sheet.
-                    color:
-                        id == PrayerIds.sunrise ? tokens.inkFaint : tokens.ink,
-                    fontSize: 12,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    formatTableClock(day[id], language),
+                    maxLines: 1,
+                    style: AppTextStyles.body(
+                      context,
+                      // Sunrise is not a prayer, so it is present but quieter —
+                      // otherwise the eye counts six prayers on this sheet.
+                      color:
+                          id == PrayerIds.sunrise
+                              ? tokens.inkMuted
+                              : tokens.ink,
+                      fontSize: 13,
+                      height: 1.2,
+                      fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -537,6 +652,7 @@ class _MonthBar extends StatelessWidget {
   const _MonthBar({
     required this.label,
     required this.hijriLabel,
+    required this.place,
     required this.onPrevious,
     required this.onNext,
     required this.onShare,
@@ -544,6 +660,7 @@ class _MonthBar extends StatelessWidget {
 
   final String label;
   final String hijriLabel;
+  final String place;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final VoidCallback onShare;
@@ -558,10 +675,10 @@ class _MonthBar extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
+        AppSpacing.page,
         AppSpacing.sm,
+        AppSpacing.page,
         AppSpacing.md,
-        AppSpacing.sm,
       ),
       child: AppCard(
         padding: const EdgeInsets.symmetric(
@@ -570,47 +687,71 @@ class _MonthBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            IconButton(
+            AppIconButton(
               tooltip: context.tr('previous_month'),
               onPressed: onPrevious,
-              icon: Icon(
-                rtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
-              ),
+              flat: true,
+              icon:
+                  rtl
+                      ? Icons.chevron_right_rounded
+                      : Icons.chevron_left_rounded,
             ),
             Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.display(context, fontSize: 16.5),
-                  ),
-                  if (hijriLabel.isNotEmpty)
+              child: AnimatedSwitcher(
+                duration: AppMotion.base,
+                child: Column(
+                  key: ValueKey(label),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      hijriLabel,
+                      label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption(
-                        context,
-                        color: tokens.inkFaint,
-                        fontSize: 11,
-                      ),
+                      style: AppTextStyles.display(context, fontSize: 18),
                     ),
-                ],
+                    if (hijriLabel.isNotEmpty)
+                      Text(
+                        hijriLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption(
+                          context,
+                          color: tokens.inkMuted,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    if (place.isNotEmpty)
+                      Text(
+                        place,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption(
+                          context,
+                          color: tokens.inkFaint,
+                          fontSize: 11.5,
+                          height: 1.4,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-            IconButton(
+            AppIconButton(
               tooltip: context.tr('next_month'),
               onPressed: onNext,
-              icon: Icon(
-                rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-              ),
+              flat: true,
+              icon:
+                  rtl
+                      ? Icons.chevron_left_rounded
+                      : Icons.chevron_right_rounded,
             ),
-            IconButton(
+            AppIconButton(
               tooltip: context.tr('share_image'),
               onPressed: onShare,
-              icon: const Icon(Icons.ios_share_rounded, size: 19),
+              flat: true,
+              icon: Icons.ios_share_rounded,
+              iconSize: 20,
             ),
           ],
         ),

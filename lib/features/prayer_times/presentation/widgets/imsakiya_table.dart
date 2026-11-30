@@ -8,7 +8,13 @@ import '../../../../core/services/hijri_service.dart';
 import '../../../../core/services/notification_scheduler.dart';
 import '../../../../core/services/prayer_calculation_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../shared/providers/app_providers.dart';
 import 'imsakiya_poster.dart';
 
@@ -32,25 +38,20 @@ class ImsakiyaTable extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final location = ref.watch(currentLocationCoordinatesProvider);
     final method = ref.watch(prayerMethodProvider);
     final settings = ref.watch(prayerCalculationSettingsProvider);
     final languageCode = Localizations.localeOf(context).languageCode;
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
+    return AppCard(
+      corners: true,
       child: location.when(
         loading:
             () => const Center(
               child: Padding(
-                padding: EdgeInsets.all(16),
-                child: CircularProgressIndicator.adaptive(),
+                padding: EdgeInsets.all(AppSpacing.lg),
+                child: AppProgress.circular(),
               ),
             ),
         error:
@@ -71,63 +72,55 @@ class ImsakiyaTable extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.nights_stay,
-                    color: colorScheme.secondary,
-                    size: 22,
+                  const AppIconTile(
+                    Icons.nights_stay_rounded,
+                    role: AppIconRole.row,
+                    tone: AppIconTone.accent,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
                       context.tr('imsakiya'),
-                      style: AppTextStyles.display(context, fontSize: 18),
+                      style: AppTextStyles.display(context, fontSize: 19),
                     ),
                   ),
-                  MenuAnchor(
-                    builder:
-                        (context, controller, child) => IconButton(
-                          tooltip: context.tr('share_image'),
-                          icon: const Icon(Icons.ios_share, size: 20),
-                          onPressed:
-                              () =>
-                                  controller.isOpen
-                                      ? controller.close()
-                                      : controller.open(),
-                        ),
-                    menuChildren: [
-                      MenuItemButton(
-                        leadingIcon: const Icon(Icons.image, size: 18),
-                        onPressed:
+                  AppMenuButton(
+                    tooltip: context.tr('share_image'),
+                    icon: Icons.ios_share_rounded,
+                    items: [
+                      AppMenuItem(
+                        icon: Icons.image_outlined,
+                        label: context.tr('share_image'),
+                        onTap:
                             () => _shareImage(
                               context,
                               rows,
                               languageCode,
                               ref.read(locationLabelProvider).value ?? '',
                             ),
-                        child: Text(context.tr('share_image')),
                       ),
-                      MenuItemButton(
-                        leadingIcon: const Icon(Icons.notes, size: 18),
-                        onPressed: () => _share(context, rows, languageCode),
-                        child: Text(context.tr('share_text')),
+                      AppMenuItem(
+                        icon: Icons.notes_rounded,
+                        label: context.tr('share_text'),
+                        onTap: () => _share(context, rows, languageCode),
                       ),
                     ],
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 context.tr('imsakiya_desc'),
-                style: AppTextStyles.caption(context),
+                style: AppTextStyles.caption(context, color: tokens.inkMuted),
               ),
-              const SizedBox(height: 14),
-              _headerRow(context, colorScheme),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.md),
+              _headerRow(context),
+              const SizedBox(height: AppSpacing.xs),
               for (final row in rows) _dataRow(context, row, languageCode),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppSpacing.md),
               Text(
                 context.tr('imsakiya_note'),
-                style: AppTextStyles.caption(context),
+                style: AppTextStyles.caption(context, color: tokens.inkMuted),
               ),
             ],
           );
@@ -172,7 +165,8 @@ class ImsakiyaTable extends ConsumerWidget {
     });
   }
 
-  Widget _headerRow(BuildContext context, ColorScheme colorScheme) {
+  Widget _headerRow(BuildContext context) {
+    final tokens = context.tokens;
     Widget cell(String text, {int flex = 2}) => Expanded(
       flex: flex,
       child: Text(
@@ -180,16 +174,16 @@ class ImsakiyaTable extends ConsumerWidget {
         textAlign: TextAlign.center,
         style: AppTextStyles.caption(
           context,
-          color: colorScheme.onSurfaceVariant,
-        ),
+          color: tokens.ink,
+        ).copyWith(fontWeight: FontWeight.w800),
       ),
     );
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
+        color: tokens.brandSoft,
+        borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
       child: Row(
         children: [
@@ -203,7 +197,7 @@ class ImsakiyaTable extends ConsumerWidget {
   }
 
   Widget _dataRow(BuildContext context, _ImsakiyaRow row, String languageCode) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final today = HijriService.fromGregorian(DateTime.now());
     final isToday =
         today.hYear == hijriYear &&
@@ -215,26 +209,26 @@ class ImsakiyaTable extends ConsumerWidget {
         Expanded(
           flex: flex,
           child: Text(
-            text,
+            localizeDigits(context, text),
             textAlign: TextAlign.center,
             style: AppTextStyles.caption(
               context,
-              color: emphasise ? colorScheme.primary : null,
-            ).copyWith(fontWeight: isToday ? FontWeight.bold : null),
+              color: emphasise ? tokens.brand : tokens.ink,
+            ).copyWith(fontWeight: isToday ? FontWeight.w800 : null),
           ),
         );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 2),
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       decoration: BoxDecoration(
         color:
             isToday
-                ? colorScheme.primary.withValues(alpha: 0.12)
+                ? tokens.brand.withValues(alpha: 0.14)
                 : isLastTen
-                ? colorScheme.secondary.withValues(alpha: 0.06)
+                ? tokens.gold.withValues(alpha: 0.10)
                 : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadii.xs),
       ),
       child: Row(
         children: [
@@ -272,7 +266,6 @@ class ImsakiyaTable extends ConsumerWidget {
     String languageCode,
     String locationLabel,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
     final preparing = context.tr('preparing_image');
     final failed = context.tr('share_failed');
 
@@ -306,7 +299,11 @@ class ImsakiyaTable extends ConsumerWidget {
       ],
     );
 
-    messenger.showSnackBar(SnackBar(content: Text(preparing)));
+    final dismissPreparing = AppToast.show(
+      context,
+      preparing,
+      type: AppToastType.info,
+    );
 
     try {
       // Measured, not guessed: a guessed height clipped the last days of the
@@ -321,6 +318,7 @@ class ImsakiyaTable extends ConsumerWidget {
         ),
       );
 
+      dismissPreparing();
       await SharePlus.instance.share(
         ShareParams(
           files: [
@@ -331,7 +329,10 @@ class ImsakiyaTable extends ConsumerWidget {
       );
     } catch (e, stack) {
       AppLogger.error('Failed to render the imsakiya poster', e, stack);
-      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      dismissPreparing();
+      if (context.mounted) {
+        AppToast.show(context, failed, type: AppToastType.error);
+      }
     }
   }
 
