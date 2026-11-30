@@ -110,7 +110,7 @@ lib/features/<name>/
    taps and the update prompt until the reveal is over.
 3. `HomePage` is a `GlassScaffold` over an `IndexedStack`, with a floating glass `ShellTabBar` (five
    icon + label tabs, a lifted lens for the selected one, a round **search** button at the trailing end that opens
-   `ShellSearchSheet`) and, while audio is loaded, the glass `MiniPlayer` above it. Tab indices stay logical
+   `ShellSearchSheet`) and, while audio is loaded, the glass `MiniPlayer` above it. Scrolling a tab down condenses the bar into the selected tab's circle with the mini-player beside it (`GlassTabBar.minimizable`, fed by one `NotificationListener` in `HomePage`); scrolling up, the top, a tab change or a new track restores it. Tab indices stay logical
    (0 dashboard, 1 Quran, 2 azkar, 3 wird, 4 prayer times). Qibla opens from the dashboard. Settings is pushed.
 4. Data sources: prayer times calculated locally by `PrayerCalculationService` (Aladhan is a fallback only); Quran text, pages, and juz from the bundled `quran` package; tafsir from AlQuran Cloud (cached in Hive for good); verse audio from `cdn.islamic.network`; Azkar from bundled JSON + GitHub JSON.
 

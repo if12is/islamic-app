@@ -228,7 +228,6 @@ class AppListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final rtl = Directionality.of(context) == TextDirection.rtl;
 
     final leadWidget =
         leading ??

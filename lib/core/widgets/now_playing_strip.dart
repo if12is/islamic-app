@@ -438,7 +438,33 @@ class _MiniPlayerCapsule extends StatelessWidget {
                     ),
                   ),
                 ] else
-                  const Spacer(),
+                  // Condensed beside the tab pill: the title alone, if there is
+                  // room for it after the tile and the play button.
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder:
+                          (context, box) =>
+                              box.maxWidth < 64
+                                  ? const SizedBox.shrink()
+                                  : Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      start: AppSpacing.md,
+                                    ),
+                                    child: Text(
+                                      entry.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.body(
+                                        context,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.35,
+                                        color: tokens.ink,
+                                      ),
+                                    ),
+                                  ),
+                    ),
+                  ),
                 playButton,
                 if (!inline && skip != null)
                   _CapsuleButton(

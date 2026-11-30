@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassMaterialize, GlassScaffold;
+    show
+        GlassBarMinimizeBehavior,
+        GlassMaterialize,
+        GlassScaffold,
+        GlassTabBarMinimizeController;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
@@ -83,6 +87,12 @@ class _HomePageState extends ConsumerState<HomePage>
     with WidgetsBindingObserver {
   final Set<int> _openedTabs = {0};
 
+  /// Condenses the bar (and the mini-player with it) while a page scrolls
+  /// down; one controller for every tab, fed from [build]'s listener.
+  final GlassTabBarMinimizeController _minimize = GlassTabBarMinimizeController(
+    behavior: GlassBarMinimizeBehavior.onScrollDown,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -107,6 +117,7 @@ class _HomePageState extends ConsumerState<HomePage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _minimize.dispose();
     super.dispose();
   }
 
@@ -152,6 +163,16 @@ class _HomePageState extends ConsumerState<HomePage>
     final selectedNavIndex = ref.watch(mainTabIndexProvider);
     final playing = ref.watch(nowPlayingActiveProvider);
     _openedTabs.add(selectedNavIndex);
+
+    // A new page starts at its top, and a track that just started should be
+    // seen: either way the bar comes back (whatever opened the tab — a tap, a
+    // deep link, a notification).
+    ref.listen<int>(mainTabIndexProvider, (_, _) => _minimize.expand());
+    ref.listen<bool>(nowPlayingActiveProvider, (was, now) {
+      if (now && was != true) {
+        _minimize.expand();
+      }
+    });
     final tabs = <Widget>[
       _tabAt(0, _HomeDashboard(onOpenTab: _onTabTapped)),
       _tabAt(1, const QuranPage()),
@@ -163,6 +184,7 @@ class _HomePageState extends ConsumerState<HomePage>
     final bar = ShellTabBar(
       selectedTab: selectedNavIndex,
       onSelected: _onTabTapped,
+      minimizeController: _minimize,
       showMiniPlayer: playing,
       searchLabel: context.tr('search'),
       onSearch: () => ShellSearchSheet.show(context),
@@ -223,7 +245,19 @@ class _HomePageState extends ConsumerState<HomePage>
         body: AppShellScope(
           providesBackdrop: true,
           extraBottomInset: playing ? MiniPlayer.height + AppSpacing.sm : 0,
-          child: IndexedStack(index: selectedNavIndex, children: tabs),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              // Only the page's own vertical scroll: a carousel is horizontal
+              // (the controller ignores it) and a scrollable nested inside a
+              // card is depth > 0. Pushed pages (the reader…) live outside this
+              // subtree, so they never reach here. Never swallow it.
+              if (notification.depth == 0) {
+                _minimize.handleNotification(notification);
+              }
+              return false;
+            },
+            child: IndexedStack(index: selectedNavIndex, children: tabs),
+          ),
         ),
         bottomBar:
             widget.chromeVisible == null

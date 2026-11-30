@@ -36,15 +36,22 @@ class ShellDestination {
 /// the trailing end (search), and — only while audio is loaded — the
 /// [MiniPlayer] capsule riding above.
 ///
-/// Built on `GlassTabBar.bottom` with an `extraButton`, **not** on
-/// `.minimizable`/`.searchable`: those two pin their trailing button to the
-/// physical right edge, which is the wrong side in Arabic. `.bottom` lets the
-/// button be placed on either physical side, so it is on the left (trailing)
-/// in RTL and the right in LTR, with the tabs ordered the reading way. The
-/// price is that the bar does not condense while scrolling.
+/// Built on `GlassTabBar.minimizable`, so while the page scrolls **down** the
+/// whole bar condenses into the selected tab's circle and the mini-player
+/// tucks in beside it as a compact icon + play chip (the iOS 26
+/// `tabBarMinimizeBehavior` + `tabViewBottomAccessory` pair); scrolling up, a
+/// tab change, or reaching the top springs it back. The shell feeds the
+/// [minimizeController] from a `NotificationListener` (see `HomePage`).
 ///
-/// Destinations are given in *logical* order; the package lays them out in the
-/// reading direction, so in Arabic the first is at the right edge.
+/// **RTL.** `.minimizable` pins its trailing button to the physical right edge,
+/// which is the wrong side in Arabic. In RTL the bar is therefore laid out
+/// left-to-right and mirrored as a whole with `Transform.flip`, and every piece
+/// of content (tab glyphs, the search icon, the mini-player) is flipped back,
+/// so the capsule sits on the right, the search button on the left, and nothing
+/// reads mirrored. Hit-testing follows the transform.
+///
+/// Destinations are given in *logical* order; in Arabic the first is at the
+/// right edge.
 class ShellTabBar extends StatelessWidget {
   const ShellTabBar({
     super.key,
@@ -53,6 +60,7 @@ class ShellTabBar extends StatelessWidget {
     required this.onSelected,
     required this.onSearch,
     required this.searchLabel,
+    required this.minimizeController,
     this.showMiniPlayer = false,
   });
 
@@ -64,70 +72,130 @@ class ShellTabBar extends StatelessWidget {
   final VoidCallback onSearch;
   final String searchLabel;
 
+  /// Condenses the bar (and the mini-player with it) on scroll.
+  final GlassTabBarMinimizeController minimizeController;
+
   /// Slides the mini-player in above the bar.
   final bool showMiniPlayer;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final direction = Directionality.of(context);
+    final rtl = direction == TextDirection.rtl;
     final selectedPosition = destinations.indexWhere(
       (d) => d.tabIndex == selectedTab,
     );
     final solid = AppGlass.of(context).isSolid;
 
-    final rtl = Directionality.of(context) == TextDirection.rtl;
+    /// Content must read the way the app reads: put the original direction back
+    /// and undo the mirror the bar was laid out under.
+    Widget restore(Widget child) => Directionality(
+      textDirection: direction,
+      child: rtl ? Transform.flip(flipX: true, child: child) : child,
+    );
 
-    return GlassTabBar.bottom(
+    Widget glyph(
+      IconData icon,
+      String label,
+      Color colour,
+      FontWeight weight,
+    ) => restore(
+      // Scale a long label down to the tab (or to the condensed circle) rather
+      // than letting it spill out of it.
+      SizedBox(
+        width: 46,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 23, color: colour),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: AppTextStyles.bodyFamily,
+                  fontSize: 10.5,
+                  height: 1.2,
+                  fontWeight: weight,
+                  color: colour,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final bar = GlassTabBar.minimizable(
       tabs: [
         for (final destination in destinations)
           GlassTab(
-            icon: Icon(destination.icon),
-            activeIcon: Icon(destination.selectedIcon),
-            label: destination.label,
+            icon: glyph(
+              destination.icon,
+              destination.label,
+              tokens.inkMuted,
+              FontWeight.w600,
+            ),
+            activeIcon: glyph(
+              destination.selectedIcon,
+              destination.label,
+              tokens.brand,
+              FontWeight.w700,
+            ),
             semanticLabel: destination.semanticLabel ?? destination.label,
           ),
       ],
       selectedIndex: selectedPosition < 0 ? 0 : selectedPosition,
       onTabSelected: (position) => onSelected(destinations[position].tabIndex),
-      extraButton: GlassTabBarExtraButton(
-        icon: const Icon(Icons.search_rounded),
+      minimizeController: minimizeController,
+      onMinimizedTabTap: minimizeController.expand,
+      trailingButton: GlassTabBarTrailingButton(
+        icon: restore(const Icon(Icons.search_rounded)),
         label: searchLabel,
         onTap: onSearch,
-        // The trailing end: left in Arabic, right in English.
-        placement:
-            rtl
-                ? GlassExtraButtonPlacement.left
-                : GlassExtraButtonPlacement.right,
       ),
       bottomAccessory:
           showMiniPlayer
-              ? const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 21),
-                child: MiniPlayer(),
-              )
+              ? restore(const _AccessorySlot(child: MiniPlayer()))
               : null,
       bottomAccessoryEnabled: showMiniPlayer,
       bottomAccessoryHeight: MiniPlayer.height,
       bottomAccessorySpacing: 8,
-      // The brand green is the selected state; the muted ink is everything else.
-      selectedIconColor: tokens.brand,
-      selectedLabelColor: tokens.brand,
-      unselectedIconColor: tokens.inkMuted,
-      unselectedLabelColor: tokens.inkMuted,
-      labelFontSize: 10.5,
-      iconSize: 23,
-      selectedLabelStyle: TextStyle(
-        fontFamily: AppTextStyles.bodyFamily,
-        fontSize: 10.5,
-        fontWeight: FontWeight.w700,
-      ),
-      unselectedLabelStyle: TextStyle(
-        fontFamily: AppTextStyles.bodyFamily,
-        fontSize: 10.5,
-        fontWeight: FontWeight.w600,
-      ),
       horizontalPadding: 16,
       quality: solid ? GlassQuality.minimal : null,
     );
+
+    if (!rtl) {
+      return bar;
+    }
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Transform.flip(flipX: true, child: bar),
+    );
+  }
+}
+
+/// Expanded, the accessory spans the bar with the bar's own gutter; inline
+/// (condensed bar) the package already sizes it to the gap, so no padding.
+class _AccessorySlot extends StatelessWidget {
+  const _AccessorySlot({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final inline =
+        GlassTabBarAccessoryPlacementScope.of(context) ==
+        GlassTabBarAccessoryPlacement.inline;
+    return inline
+        ? child
+        : Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 21),
+          child: child,
+        );
   }
 }
