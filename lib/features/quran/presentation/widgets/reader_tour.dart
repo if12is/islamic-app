@@ -99,104 +99,106 @@ class _ReaderTourState extends State<ReaderTour> {
     final step = ReaderTour.steps[_index];
     final isLast = _index == ReaderTour.steps.length - 1;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppIconTile(step.icon, role: AppIconRole.feature),
-        const SizedBox(height: AppSpacing.lg),
-        AnimatedSwitcher(
-          duration: AppMotion.base,
-          child: Column(
-            key: ValueKey(_index),
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppIconTile(step.icon, role: AppIconRole.feature),
+          const SizedBox(height: AppSpacing.lg),
+          AnimatedSwitcher(
+            duration: AppMotion.base,
+            child: Column(
+              key: ValueKey(_index),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr(step.titleKey),
+                  style: AppTextStyles.display(
+                    context,
+                    fontSize: 20,
+                    color: tokens.ink,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  context.tr(step.bodyKey),
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 14.5,
+                    height: 1.7,
+                    color: tokens.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          // Where you are in the set, so "next" has a visible end.
+          Row(
             children: [
-              Text(
-                context.tr(step.titleKey),
-                style: AppTextStyles.display(
-                  context,
-                  fontSize: 20,
-                  color: tokens.ink,
+              for (var i = 0; i < ReaderTour.steps.length; i++)
+                AnimatedContainer(
+                  duration: AppMotion.base,
+                  margin: const EdgeInsetsDirectional.only(end: 5),
+                  width: i == _index ? 18 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color:
+                        i == _index
+                            ? tokens.brand
+                            : tokens.brand.withValues(alpha: 0.22),
+                    borderRadius: AppRadii.pillAll,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          // Laid out by hand rather than left to a bar that puts three buttons in
+          // a column when they will not fit on one line — and three stacked
+          // buttons of equal weight give no clue which is the way forward. The
+          // two that move through the cards share a row; the one that ends it
+          // for good sits under them, quieter.
+          Row(
+            children: [
+              Expanded(
+                child: AppGlassButton(
+                  expand: true,
+                  onPressed: () => Navigator.of(context).pop(),
+                  label: context.tr('skip'),
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                context.tr(step.bodyKey),
-                style: AppTextStyles.body(
-                  context,
-                  fontSize: 14.5,
-                  height: 1.7,
-                  color: tokens.inkMuted,
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: AppGlassButton(
+                  expand: true,
+                  style: AppButtonStyle.primary,
+                  onPressed: () {
+                    if (isLast) {
+                      Navigator.of(context).pop();
+                      return;
+                    }
+                    setState(() => _index++);
+                  },
+                  label: context.tr(isLast ? 'done' : 'tour_next'),
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        // Where you are in the set, so "next" has a visible end.
-        Row(
-          children: [
-            for (var i = 0; i < ReaderTour.steps.length; i++)
-              AnimatedContainer(
-                duration: AppMotion.base,
-                margin: const EdgeInsetsDirectional.only(end: 5),
-                width: i == _index ? 18 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color:
-                      i == _index
-                          ? tokens.brand
-                          : tokens.brand.withValues(alpha: 0.22),
-                  borderRadius: AppRadii.pillAll,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        // Laid out by hand rather than left to a bar that puts three buttons in
-        // a column when they will not fit on one line — and three stacked
-        // buttons of equal weight give no clue which is the way forward. The
-        // two that move through the cards share a row; the one that ends it
-        // for good sits under them, quieter.
-        Row(
-          children: [
-            Expanded(
-              child: AppGlassButton(
-                expand: true,
-                onPressed: () => Navigator.of(context).pop(),
-                label: context.tr('skip'),
-              ),
+          Center(
+            child: AppGlassButton(
+              style: AppButtonStyle.quiet,
+              onPressed: () async {
+                await ReaderTourStore.dismissForever(appPreferences);
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                }
+              },
+              label: context.tr('tour_never_again'),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: AppGlassButton(
-                expand: true,
-                style: AppButtonStyle.primary,
-                onPressed: () {
-                  if (isLast) {
-                    Navigator.of(context).pop();
-                    return;
-                  }
-                  setState(() => _index++);
-                },
-                label: context.tr(isLast ? 'done' : 'tour_next'),
-              ),
-            ),
-          ],
-        ),
-        Center(
-          child: AppGlassButton(
-            style: AppButtonStyle.quiet,
-            onPressed: () async {
-              await ReaderTourStore.dismissForever(appPreferences);
-              if (context.mounted) {
-                Navigator.of(context).pop();
-              }
-            },
-            label: context.tr('tour_never_again'),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
