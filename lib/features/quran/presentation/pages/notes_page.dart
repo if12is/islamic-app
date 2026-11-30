@@ -3,12 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
+import '../../../../core/widgets/glass_container.dart';
 import '../../data/bookmark_store.dart';
 import '../../data/services/mushaf_reader.dart';
 import '../../data/services/quran_local_service.dart';
 import '../providers/bookmarks_provider.dart';
+import '../widgets/quran_reveal.dart';
+import '../widgets/quran_states.dart';
 import 'surah_reader_page.dart';
 
 /// Everything the reader has written down, in one place.
@@ -104,30 +112,24 @@ class _NotesPageState extends ConsumerState<NotesPage> {
 
   Future<void> _editNote(QuranBookmark bookmark) async {
     final controller = TextEditingController(text: bookmark.note);
-    final saved = await showDialog<bool>(
+    final saved = await AppDialog.show<bool>(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(dialogContext.tr('add_note')),
-            content: TextField(
-              controller: controller,
-              maxLines: 5,
-              maxLength: 500,
-              decoration: InputDecoration(
-                hintText: dialogContext.tr('note_hint'),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(dialogContext.tr('cancel')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(dialogContext.tr('save')),
-              ),
-            ],
-          ),
+      title: context.tr('add_note'),
+      content: AppTextField(
+        controller: controller,
+        maxLines: 5,
+        minLines: 3,
+        autofocus: true,
+        hintText: context.tr('note_hint'),
+      ),
+      actions: [
+        AppDialogAction<bool>(label: context.tr('cancel'), value: false),
+        AppDialogAction<bool>(
+          label: context.tr('save'),
+          value: true,
+          isPrimary: true,
+        ),
+      ],
     );
 
     if (saved == true) {
@@ -136,9 +138,14 @@ class _NotesPageState extends ConsumerState<NotesPage> {
         bookmark.surahNumber,
         bookmark.verseNumber,
       );
+      final text = controller.text.trim();
       await ref
           .read(bookmarksProvider.notifier)
-          .save(verse: verse, tag: bookmark.tag, note: controller.text.trim());
+          .save(
+            verse: verse,
+            tag: bookmark.tag,
+            note: text.length > 500 ? text.substring(0, 500) : text,
+          );
     }
     controller.dispose();
   }
@@ -146,15 +153,15 @@ class _NotesPageState extends ConsumerState<NotesPage> {
   @override
   Widget build(BuildContext context) {
     final bookmarks = ref.watch(bookmarksProvider);
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
 
     return AppScaffold(
       showBack: true,
-      titleWidget: Text(context.tr('my_reflections')),
+      title: 'my_reflections',
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: context.tr('sort'),
-          icon: const Icon(Icons.swap_vert),
+          icon: Icons.swap_vert_rounded,
           onPressed:
               () => setState(() {
                 _order =
@@ -163,94 +170,104 @@ class _NotesPageState extends ConsumerState<NotesPage> {
                         : _NotesOrder.newest;
               }),
         ),
-        IconButton(
+        AppIconButton(
           tooltip: context.tr('export_notes'),
-          icon: const Icon(Icons.ios_share),
+          icon: Icons.ios_share_rounded,
           onPressed: () => _export(_visibleNotes(bookmarks.value ?? const [])),
         ),
       ],
       body: bookmarks.when(
-        loading:
-            () => const Center(child: CircularProgressIndicator.adaptive()),
-        error: (error, _) => Center(child: Text(error.toString())),
+        loading: () => const QuranLoading(),
+        error: (error, _) => QuranErrorState(message: error.toString()),
         data: (all) {
           final notes = _visibleNotes(all);
 
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: context.tr('search_notes_hint'),
-                    border: const OutlineInputBorder(),
+          return Builder(
+            builder: (context) {
+              final padding = AppScaffold.scrollPaddingOf(context);
+              return Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      padding.left,
+                      AppSpacing.sm,
+                      padding.right,
+                      AppSpacing.sm,
+                    ),
+                    child: GlassSearchField(
+                      controller: _searchController,
+                      hintText: context.tr('search_notes_hint'),
+                      onChanged: (value) => setState(() => _query = value),
+                    ),
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Text(
-                      _order == _NotesOrder.newest
-                          ? context.tr('sort_newest')
-                          : context.tr('sort_mushaf'),
-                      style: Theme.of(context).textTheme.labelSmall,
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: padding.left + AppSpacing.xs,
                     ),
-                    const Spacer(),
-                    Text(
-                      '${notes.length}',
-                      style: Theme.of(context).textTheme.labelSmall,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.swap_vert_rounded,
+                          size: 15,
+                          color: tokens.inkFaint,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Text(
+                          _order == _NotesOrder.newest
+                              ? context.tr('sort_newest')
+                              : context.tr('sort_mushaf'),
+                          style: AppTextStyles.caption(
+                            context,
+                            color: tokens.inkFaint,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${notes.length}',
+                          style: AppTextStyles.caption(
+                            context,
+                            color: tokens.inkFaint,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              if (notes.isEmpty)
-                Expanded(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.edit_note,
-                            size: 48,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            context.tr('no_notes_yet'),
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
+                  ),
+                  if (notes.isEmpty)
+                    Expanded(
+                      child: QuranEmptyState(
+                        icon: Icons.edit_note_rounded,
+                        message: context.tr('no_notes_yet'),
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: ListView.separated(
+                        padding: padding.copyWith(top: AppSpacing.md),
+                        itemCount: notes.length,
+                        separatorBuilder:
+                            (_, _) => const SizedBox(height: AppSpacing.md),
+                        itemBuilder:
+                            (context, index) => QuranReveal(
+                              index: index,
+                              child: _noteCard(notes[index]),
+                            ),
                       ),
                     ),
-                  ),
-                )
-              else
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: notes.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder:
-                        (context, index) =>
-                            _noteCard(notes[index], colorScheme),
-                  ),
-                ),
-            ],
+                ],
+              );
+            },
           );
         },
       ),
     );
   }
 
-  Widget _noteCard(QuranBookmark bookmark, ColorScheme colorScheme) {
+  Widget _noteCard(QuranBookmark bookmark) {
+    final tokens = context.tokens;
+    final tagColor = bookmarkTagColor(
+      bookmark.tag,
+      Theme.of(context).colorScheme,
+    );
     // AppCard: this was a bordered container at radius 16 with its own
     // padding, in an app whose cards are 28 with a soft shadow and no border.
     return AppCard(
@@ -261,46 +278,72 @@ class _NotesPageState extends ConsumerState<NotesPage> {
             children: [
               Container(
                 width: 6,
-                height: 18,
+                height: 22,
                 decoration: BoxDecoration(
-                  color: bookmarkTagColor(bookmark.tag, colorScheme),
-                  borderRadius: BorderRadius.circular(3),
+                  color: tagColor,
+                  borderRadius: AppRadii.pillAll,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.sm + 2),
               Expanded(
                 child: Text(
                   '${context.tr('surah_word')} ${bookmark.surahName} · '
                   '${context.tr('ayah_word')} ${bookmark.verseNumber}',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: AppTextStyles.display(
+                    context,
+                    fontSize: 16,
+                    color: tokens.ink,
+                  ),
                 ),
               ),
-              IconButton(
+              AppIconButton(
+                flat: true,
                 tooltip: context.tr('add_note'),
-                icon: const Icon(Icons.edit_outlined, size: 18),
+                icon: Icons.edit_outlined,
                 onPressed: () => _editNote(bookmark),
               ),
             ],
           ),
           if (bookmark.preview.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               bookmark.preview,
               textDirection: TextDirection.rtl,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'AmiriQuran',
-                fontSize: 16,
+                fontFamily: AppTextStyles.quranFamily,
+                fontSize: 18,
                 height: 1.9,
-                color: colorScheme.onSurfaceVariant,
+                color: tokens.inkMuted,
               ),
             ),
           ],
-          const SizedBox(height: 10),
-          Text(bookmark.note, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: tokens.brand.withValues(
+                alpha: tokens.isDark ? 0.14 : 0.07,
+              ),
+              borderRadius: AppRadii.mdAll,
+            ),
+            child: Text(
+              bookmark.note,
+              style: AppTextStyles.body(
+                context,
+                fontSize: 14.5,
+                height: 1.7,
+                color: tokens.ink,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: AppGlassButton(
+              style: AppButtonStyle.quiet,
               onPressed:
                   () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -311,8 +354,8 @@ class _NotesPageState extends ConsumerState<NotesPage> {
                           ),
                     ),
                   ),
-              icon: const Icon(Icons.menu_book, size: 18),
-              label: Text(context.tr('open_in_reader')),
+              icon: Icons.menu_book_rounded,
+              label: context.tr('open_in_reader'),
             ),
           ),
         ],

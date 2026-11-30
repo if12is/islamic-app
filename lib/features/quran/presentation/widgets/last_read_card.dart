@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
 import '../../data/services/quran_local_service.dart';
 import '../pages/surah_reader_page.dart';
@@ -15,6 +17,9 @@ import 'reading_history_sheet.dart';
 /// Reads the live position rather than a snapshot taken when the screen was
 /// built, so it is right even if the reader was closed a second ago — and it
 /// shows how far into the surah that position is.
+///
+/// It is the Quran tab's one gold surface: the same plate the other tabs open
+/// with, so "carry on" is where the eye lands first.
 class LastReadCard extends ConsumerWidget {
   const LastReadCard({super.key});
 
@@ -27,132 +32,227 @@ class LastReadCard extends ConsumerWidget {
     }
     final resume = resumeForLastRead(lastRead, history);
 
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final surah = QuranLocalService.surahInfo(lastRead.surahNumber);
     final verse = lastRead.verseNumber.clamp(1, surah.versesCount);
     final progress = verse / surah.versesCount;
     final languageCode = Localizations.localeOf(context).languageCode;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(24),
+    void open() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder:
+            (_) => SurahReaderPage(
+              surahNumber: lastRead.surahNumber,
+              initialVerse: verse,
+              historyId: resume?.historyId,
+            ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: AppRadii.lgAll,
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: tokens.heroGradient,
+        ),
+        border: Border.all(
+          color: tokens.surfaceRaised.withValues(alpha: 0.45),
+          width: 1,
+        ),
+        boxShadow: AppShadows.lift(tokens.ink),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: AppRadii.lgAll,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: open,
+          child: Stack(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
+              PositionedDirectional(
+                end: -14,
+                top: 4,
+                bottom: 4,
+                width: 150,
+                child: IgnorePointer(
+                  child: Icon(
+                    Icons.auto_stories_rounded,
+                    size: 120,
+                    color: tokens.onGold.withValues(alpha: 0.10),
+                  ),
                 ),
-                decoration: BoxDecoration(
-                  color: colorScheme.onPrimaryContainer.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg + 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.history,
-                      size: 14,
-                      color: colorScheme.onPrimaryContainer,
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.history_rounded,
+                          size: 15,
+                          color: tokens.onGold.withValues(alpha: 0.78),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          context.tr('last_read'),
+                          style: AppTextStyles.caption(
+                            context,
+                            fontSize: 12,
+                            color: tokens.onGold.withValues(alpha: 0.78),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(height: AppSpacing.sm),
                     Text(
-                      context.tr('last_read'),
+                      '${context.tr('surah_word')} ${surah.nameAr}',
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.onGold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      AppLocalizations.translate(
+                        languageCode,
+                        'last_read_position',
+                        replacements: {
+                          'verse': localizeDigits(context, '$verse'),
+                          'total': localizeDigits(
+                            context,
+                            '${surah.versesCount}',
+                          ),
+                          'page': localizeDigits(
+                            context,
+                            '${QuranLocalService.verse(lastRead.surahNumber, verse).page}',
+                          ),
+                        },
+                      ),
                       style: AppTextStyles.caption(
                         context,
-                        color: colorScheme.onPrimaryContainer,
+                        fontSize: 12.5,
+                        color: tokens.onGold.withValues(alpha: 0.82),
                       ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    ClipRRect(
+                      borderRadius: AppRadii.pillAll,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: progress),
+                        duration: AppMotion.slow,
+                        curve: AppMotion.enter,
+                        builder:
+                            (context, value, _) => LinearProgressIndicator(
+                              value: value,
+                              minHeight: 6,
+                              backgroundColor: tokens.onGold.withValues(
+                                alpha: 0.16,
+                              ),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                tokens.onGold,
+                              ),
+                            ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _HeroPill(
+                          icon: Icons.play_arrow_rounded,
+                          label: context.tr('continue_reading'),
+                          filled: true,
+                          onTap: open,
+                        ),
+                        // "Last read" is only ever the last place. Everywhere
+                        // before it — the khatmah left for a verse looked up in
+                        // a search — is one tap further, not gone.
+                        if (history.length > 1)
+                          _HeroPill(
+                            icon: Icons.history_rounded,
+                            label: context.tr('history_open'),
+                            onTap: () => ReadingHistorySheet.show(context),
+                          ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            '${context.tr('surah_word')} ${surah.nameAr}',
-            style: AppTextStyles.display(
-              context,
-              fontSize: 24,
-              color: colorScheme.onPrimaryContainer,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            AppLocalizations.translate(
-              languageCode,
-              'last_read_position',
-              replacements: {
-                'verse': localizeDigits(context, '$verse'),
-                'total': localizeDigits(context, '${surah.versesCount}'),
-                'page': localizeDigits(
-                  context,
-                  '${QuranLocalService.verse(lastRead.surahNumber, verse).page}',
-                ),
-              },
-            ),
-            style: AppTextStyles.caption(
-              context,
-              color: colorScheme.onPrimaryContainer,
-            ),
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              backgroundColor: colorScheme.onPrimaryContainer.withValues(
-                alpha: 0.15,
-              ),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                colorScheme.onPrimaryContainer,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              FilledButton.icon(
-                onPressed:
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder:
-                            (_) => SurahReaderPage(
-                              surahNumber: lastRead.surahNumber,
-                              initialVerse: verse,
-                              historyId: resume?.historyId,
-                            ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A button that lives on the gold plate: deep green when it is the main
+/// action, a faint wash when it is the second.
+class _HeroPill extends StatelessWidget {
+  const _HeroPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final foreground = filled ? tokens.surfaceRaised : tokens.onGold;
+
+    return Semantics(
+      button: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: Material(
+          color: filled ? tokens.onGold : tokens.onGold.withValues(alpha: 0.10),
+          borderRadius: AppRadii.pillAll,
+          child: InkWell(
+            borderRadius: AppRadii.pillAll,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 19, color: foreground),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.bodyFamily,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: foreground,
+                        ),
                       ),
                     ),
-                icon: const Icon(Icons.play_arrow, size: 18),
-                label: Text(context.tr('continue_reading')),
-              ),
-              // "Last read" is only ever the last place. Everywhere before it
-              // — the khatmah left for a verse looked up in a search — is one
-              // tap further, not gone.
-              if (history.length > 1)
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: colorScheme.onPrimaryContainer,
-                  ),
-                  onPressed: () => ReadingHistorySheet.show(context),
-                  icon: const Icon(Icons.history, size: 18),
-                  label: Text(context.tr('history_open')),
+                  ],
                 ),
-            ],
+              ),
+            ),
           ),
-        ],
+        ),
       ),
     );
   }

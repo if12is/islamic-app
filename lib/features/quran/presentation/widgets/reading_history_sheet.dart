@@ -8,6 +8,7 @@ import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/widgets/app_cards.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../data/reading_history_store.dart';
 import '../../data/services/quran_local_service.dart';
 import '../pages/surah_reader_page.dart';
@@ -22,15 +23,17 @@ class ReadingHistorySheet extends ConsumerWidget {
   const ReadingHistorySheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return AppSheet.show<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder:
-          (sheetContext) => Directionality(
-            textDirection: sheetContext.appTextDirection,
-            child: const ReadingHistorySheet(),
-          ),
+      title: context.tr('history_title'),
+      size: AppSheetSize.expandable,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        0,
+      ),
+      builder: (_) => const ReadingHistorySheet(),
     );
   }
 
@@ -44,56 +47,38 @@ class ReadingHistorySheet extends ConsumerWidget {
       return b.updatedAt.compareTo(a.updatedAt);
     });
 
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.78,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            0,
-            AppSpacing.page,
-            AppSpacing.lg,
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: Text(
+            context.tr('history_desc'),
+            style: AppTextStyles.caption(context, color: tokens.inkMuted),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                context.tr('history_title'),
-                style: AppTextStyles.display(context, fontSize: 18),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                context.tr('history_desc'),
-                style: AppTextStyles.caption(context, color: tokens.inkMuted),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (marks.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                  child: Text(
-                    context.tr('history_empty'),
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.body(
-                      context,
-                      fontSize: 14,
-                      color: tokens.inkMuted,
-                    ),
-                  ),
-                )
-              else
-                Flexible(
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: [for (final mark in marks) _MarkRow(mark: mark)],
+        ),
+        if (marks.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: Column(
+              children: [
+                Icon(Icons.history_rounded, size: 40, color: tokens.inkFaint),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  context.tr('history_empty'),
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 14,
+                    color: tokens.inkMuted,
                   ),
                 ),
-            ],
-          ),
-        ),
-      ),
+              ],
+            ),
+          )
+        else
+          for (final mark in marks) _MarkRow(mark: mark),
+      ],
     );
   }
 }
@@ -162,36 +147,24 @@ class _MarkRow extends ConsumerWidget {
           ),
         );
       },
-      trailing: MenuAnchor(
-        builder:
-            (context, controller, _) => IconButton(
-              tooltip: context.tr('history_options'),
-              icon: const Icon(Icons.more_vert),
-              onPressed:
-                  () =>
-                      controller.isOpen
-                          ? controller.close()
-                          : controller.open(),
-            ),
-        menuChildren: [
-          MenuItemButton(
-            leadingIcon: Icon(
-              mark.pinned ? Icons.push_pin_outlined : Icons.push_pin,
-              size: 18,
-            ),
-            onPressed:
+      trailing: AppMenuButton(
+        tooltip: context.tr('history_options'),
+        icon: Icons.more_vert_rounded,
+        items: [
+          AppMenuItem(
+            icon: mark.pinned ? Icons.push_pin_outlined : Icons.push_pin,
+            label: context.tr(mark.pinned ? 'history_unpin' : 'history_pin'),
+            onTap:
                 () => ref
                     .read(readingHistoryProvider.notifier)
                     .setPinned(mark.id, pinned: !mark.pinned),
-            child: Text(
-              context.tr(mark.pinned ? 'history_unpin' : 'history_pin'),
-            ),
           ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.delete_outline, size: 18),
-            onPressed:
+          AppMenuItem(
+            icon: Icons.delete_outline_rounded,
+            destructive: true,
+            label: context.tr('history_remove'),
+            onTap:
                 () => ref.read(readingHistoryProvider.notifier).remove(mark.id),
-            child: Text(context.tr('history_remove')),
           ),
         ],
       ),
