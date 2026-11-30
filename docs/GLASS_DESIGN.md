@@ -199,12 +199,23 @@ render flat. Pass `solid: true` for a sheet that is opaque at every detent.
   link or notification) or a track starting springs it all back.** `HomePage` feeds
   one `GlassTabBarMinimizeController` from a `NotificationListener` around the
   `IndexedStack` (vertical, depth 0 only — carousels, nested scrollables and pushed
-  pages such as the reader never reach it). Pages do nothing to take part. Under
+  pages such as the reader never reach it). Pages do nothing to take part. In the condensed
+  circle the tab shows its icon alone (a 50 px circle has no room for a legible label). Under
   reduce-motion the package's springs snap instead of animating.
-* `MiniPlayer` (+ `NowPlayingStrip`, the old name, kept for the Broadcasts page) —
-  glass capsule with icon tile, title/subtitle, play-pause, skip-30s (next verse for
-  verse audio, none for live radio). Tap opens the full player; swipe down or
-  long-press the tile stops it. `nowPlayingActiveProvider` says whether it is up.
+* `MiniPlayer` → `MiniPlayerCapsule` (+ `NowPlayingStrip`, the old name, kept for the Broadcasts
+  page) — one anatomy in two shapes, in the reading direction: **artwork tile · title
+  (+ subtitle when there is width) · play/pause · skip**.
+  *Expanded* (above the bar, 60 high): 44 tile with 8 padding all round, title + subtitle, a
+  slim determinate **progress bar** under them, play/pause, skip (+30 s; next verse for verse
+  audio). *Condensed* (beside the condensed tab circle): 50 high — the same height, centre line
+  and full roundness as that circle and the search button — a 36 tile, the title (and the
+  subtitle from ≈116 px of text width), and play/pause with the progress as a **ring** around
+  it; no skip. Live radio has no duration: a steady live dot + rule (expanded) or a faint ring
+  (condensed) replaces the progress; while a duration is unknown the bar keeps its place and
+  fades out. Tap targets are ≥ 44 px; tap opens the full player; swipe down or long-press the
+  tile stops it. `playbackProgressProvider` supplies the position (override it in tests / the
+  harness), `playbackFraction` is the pure position/duration helper, `nowPlayingActiveProvider`
+  says whether it is up.
 * `ShellSearchSheet` — what the search button opens (offline Quran/verse search +
   "Which verse is this?").
 * Tab pages needing extra bottom room: `AppShellScope.maybeOf(context)?.extraBottomInset`.

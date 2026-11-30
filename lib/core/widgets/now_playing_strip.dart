@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../features/broadcasts/presentation/pages/broadcasts_page.dart';
@@ -73,6 +74,7 @@ class NowPlayingEntry {
     this.onSkip,
     this.skipIcon = Icons.forward_30_rounded,
     this.skipTooltipKey = 'skip_forward_30',
+    this.isLive = false,
   });
 
   final IconData icon;
@@ -89,6 +91,9 @@ class NowPlayingEntry {
   final Future<void> Function()? onSkip;
   final IconData skipIcon;
   final String skipTooltipKey;
+
+  /// A live broadcast: no duration, so a live dot replaces the progress.
+  final bool isLive;
 }
 
 /// Whichever source currently owns the shared player, as a [NowPlayingEntry].
@@ -122,6 +127,7 @@ NowPlayingEntry? resolveNowPlaying(BuildContext context, WidgetRef ref) {
         onToggle: ref.read(radioProvider.notifier).toggle,
         onStop: ref.read(radioProvider.notifier).stop,
         onOpen: () => BroadcastsPage.open(context),
+        isLive: true,
       );
 
     case AudioOwner.surah:
@@ -264,10 +270,38 @@ class NowPlayingStrip extends ConsumerWidget {
   }
 }
 
-/// Feeds the capsule the play position, and nothing else.
-///
-/// Kept apart so the position stream — which ticks several times a second —
-/// rebuilds only the hairline progress, not the whole glass capsule.
+/// How far through the current audio is, as a fraction `0..1`, or `null` when
+/// there is nothing to measure against (a live stream, or a duration the player
+/// has not reported yet).
+double? playbackFraction(Duration position, Duration? total) {
+  if (total == null || total.inMilliseconds <= 0) {
+    return null;
+  }
+  return (position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
+}
+
+/// Where the mini-player reads its position from. Kept as a small value so the
+/// capsule can be mounted in a test with a stream of its own.
+class PlaybackProgress {
+  const PlaybackProgress({required this.positions, required this.duration});
+
+  /// The shared player's position, which ticks several times a second.
+  factory PlaybackProgress.of(AudioPlayer player) => PlaybackProgress(
+    positions: player.positionStream,
+    duration: () => player.duration,
+  );
+
+  final Stream<Duration> positions;
+  final Duration? Function() duration;
+}
+
+/// The shared player's position source. A provider so a test (or the visual
+/// harness) can swap in a position of its own.
+final playbackProgressProvider = Provider<PlaybackProgress>(
+  (ref) => PlaybackProgress.of(ref.watch(quranAudioPlayerProvider)),
+);
+
+/// Feeds the capsule the player's position source, and nothing else.
 class _MiniPlayerProgress extends ConsumerWidget {
   const _MiniPlayerProgress({required this.entry});
 
@@ -275,66 +309,212 @@ class _MiniPlayerProgress extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final player = ref.watch(quranAudioPlayerProvider);
-
-    return _MiniPlayerCapsule(
+    return MiniPlayerCapsule(
       entry: entry,
-      progress: StreamBuilder<Duration>(
-        stream: player.positionStream,
-        builder: (context, snapshot) {
-          final total = player.duration;
-          final position = snapshot.data ?? Duration.zero;
-          // A live stream reports no duration, and a bar with nothing to
-          // measure against should not be drawn rather than sit at zero.
-          final value =
-              (total == null || total.inMilliseconds <= 0)
-                  ? null
-                  : (position.inMilliseconds / total.inMilliseconds).clamp(
-                    0.0,
-                    1.0,
-                  );
-          return _Hairline(value: value);
-        },
-      ),
+      progress: ref.watch(playbackProgressProvider),
     );
   }
 }
 
-class _Hairline extends StatelessWidget {
-  const _Hairline({required this.value});
+/// The slim progress bar of the expanded mini-player, under the title.
+///
+/// Rebuilds on the position stream alone, so the glass capsule around it is not
+/// repainted several times a second. While the duration is unknown it keeps its
+/// place (so nothing jumps when it arrives) but fades out.
+class MiniPlayerProgressBar extends StatelessWidget {
+  const MiniPlayerProgressBar({
+    super.key,
+    required this.progress,
+    this.live = false,
+  });
 
-  final double? value;
+  final PlaybackProgress progress;
+
+  /// A live broadcast: no fill, a steady "live" dot and a faint rule instead.
+  final bool live;
+
+  static const double height = 3.5;
 
   @override
   Widget build(BuildContext context) {
-    if (value == null) {
-      return const SizedBox.shrink();
-    }
     final tokens = context.tokens;
-    return ClipRRect(
-      borderRadius: AppRadii.pillAll,
-      child: LinearProgressIndicator(
-        value: value,
-        minHeight: 2.5,
-        backgroundColor: tokens.ink.withValues(alpha: 0.10),
-        valueColor: AlwaysStoppedAnimation(tokens.brand),
-      ),
+    final track = tokens.ink.withValues(alpha: tokens.isDark ? 0.16 : 0.12);
+
+    if (live) {
+      return Row(
+        children: [
+          _LiveDot(color: tokens.danger),
+          const SizedBox(width: 6),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: AppRadii.pillAll,
+              child: ColoredBox(
+                color: tokens.danger.withValues(alpha: 0.28),
+                child: const SizedBox(height: height, width: double.infinity),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return StreamBuilder<Duration>(
+      stream: progress.positions,
+      builder: (context, snapshot) {
+        final value = playbackFraction(
+          snapshot.data ?? Duration.zero,
+          progress.duration(),
+        );
+        return AnimatedOpacity(
+          duration: AppMotion.base,
+          opacity: value == null ? 0 : 1,
+          child: ClipRRect(
+            borderRadius: AppRadii.pillAll,
+            child: SizedBox(
+              height: height,
+              child: LinearProgressIndicator(
+                value: value ?? 0,
+                minHeight: height,
+                backgroundColor: track,
+                valueColor: AlwaysStoppedAnimation(tokens.brand),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-class _MiniPlayerCapsule extends StatelessWidget {
-  const _MiniPlayerCapsule({required this.entry, required this.progress});
+class _LiveDot extends StatelessWidget {
+  const _LiveDot({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: color,
+      boxShadow: [
+        BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 5),
+      ],
+    ),
+    child: const SizedBox(width: 7, height: 7),
+  );
+}
+
+/// The floating glass mini-player capsule.
+///
+/// **Anatomy** (the same in both shapes, so the eye finds the same things in the
+/// same order, in the reading direction): artwork tile, title (and subtitle,
+/// when there is width), play/pause, skip.
+///
+/// * **Expanded** (above the bar, 60 high): a 44 tile with 8 padding on every
+///   side, title + subtitle, a slim progress bar beneath them, play/pause, skip.
+/// * **Condensed** (beside the condensed tab circle, 50 high — the same height
+///   and centre line as that circle and the search button): a 38 tile with the
+///   same concentric padding, title (and subtitle if it fits), and play/pause
+///   with the progress as a ring around it. No skip.
+///
+/// Both shapes use a fully rounded capsule (radius = height / 2), the same
+/// roundness as the circles beside it. Live radio shows a steady "live" dot in
+/// place of the progress.
+class MiniPlayerCapsule extends StatelessWidget {
+  const MiniPlayerCapsule({
+    super.key,
+    required this.entry,
+    required this.progress,
+  });
 
   final NowPlayingEntry entry;
-  final Widget progress;
+  final PlaybackProgress progress;
+
+  /// Height beside the condensed bar: equal to the condensed tab circle.
+  static const double condensedHeight = 50;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final solid = AppGlass.of(context).isSolid;
-    final placement = GlassTabBarAccessoryPlacementScope.of(context);
-    final inline = placement == GlassTabBarAccessoryPlacement.inline;
+    final inline =
+        GlassTabBarAccessoryPlacementScope.of(context) ==
+        GlassTabBarAccessoryPlacement.inline;
+
+    // The package keeps the accessory slot at [MiniPlayer.height] and centres
+    // it on the bar's centre line; the capsule itself shrinks inside it, so
+    // when condensed it is exactly as tall as the circles beside it.
+    return SizedBox(
+      height: MiniPlayer.height,
+      child: Center(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(
+            end: inline ? condensedHeight : MiniPlayer.height,
+          ),
+          duration: AppMotion.base,
+          curve: AppMotion.enter,
+          builder: (context, height, _) {
+            return Semantics(
+              container: true,
+              customSemanticsActions: {
+                CustomSemanticsAction(label: context.tr('stop')):
+                    () => entry.onStop(),
+              },
+              child: GlassContainer(
+                height: height,
+                shape: LiquidRoundedSuperellipse(borderRadius: height / 2),
+                useOwnLayer: true,
+                settings: solid ? null : AppGlass.denseSettingsOf(context),
+                quality: solid ? GlassQuality.minimal : null,
+                color: solid ? tokens.surfaceRaised : null,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: entry.onOpen,
+                  // A downward flick dismisses, the way a sheet would.
+                  onVerticalDragEnd: (details) {
+                    if ((details.primaryVelocity ?? 0) > 400) {
+                      HapticFeedback.mediumImpact();
+                      entry.onStop();
+                    }
+                  },
+                  child: _CapsuleBody(
+                    entry: entry,
+                    progress: progress,
+                    inline: inline,
+                    height: height,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _CapsuleBody extends StatelessWidget {
+  const _CapsuleBody({
+    required this.entry,
+    required this.progress,
+    required this.inline,
+    required this.height,
+  });
+
+  final NowPlayingEntry entry;
+  final PlaybackProgress progress;
+  final bool inline;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+
+    // Concentric: the padding around the tile is what is left of the height,
+    // so the tile's corners follow the capsule's.
+    final tileSize = inline ? 36.0 : 44.0;
+    final pad = (height - tileSize) / 2;
+    final titleSize = inline ? 12.5 : 14.0;
 
     final tile = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -343,183 +523,207 @@ class _MiniPlayerCapsule extends StatelessWidget {
         entry.onStop();
       },
       child: Container(
-        width: 44,
-        height: 44,
+        width: tileSize,
+        height: tileSize,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(tileSize * 0.32),
           gradient: LinearGradient(
             begin: AlignmentDirectional.topStart,
             end: AlignmentDirectional.bottomEnd,
             colors: [tokens.brand, tokens.brandDeep],
           ),
-          boxShadow: AppShadows.glow(tokens.brand, alpha: 0.28),
+          boxShadow: AppShadows.glow(tokens.brand, alpha: 0.24),
         ),
         child: Icon(
           entry.icon,
-          size: 22,
+          size: tileSize * 0.5,
           color: tokens.isDark ? tokens.ink : tokens.surfaceRaised,
         ),
       ),
     );
 
-    final playButton = _CapsuleButton(
-      tooltip: context.tr(entry.playing ? 'pause' : 'play'),
-      onTap: entry.onToggle,
-      child:
-          entry.loading
-              ? SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  valueColor: AlwaysStoppedAnimation(tokens.ink),
-                ),
-              )
-              : Icon(
-                entry.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                size: 30,
-                color: tokens.ink,
-              ),
-    );
-
-    final skip = entry.onSkip;
-
-    final body = SizedBox(
-      height: MiniPlayer.height,
-      child: Stack(
+    Widget titleBlock(bool withSubtitle, bool withProgress) => MergeSemantics(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        // Stretch so the progress bar spans the whole text column; the texts
+        // still start at the reading-direction edge.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: 8,
-              end: 6,
-              top: 8,
-              bottom: 8,
-            ),
-            child: Row(
-              children: [
-                tile,
-                if (!inline) ...[
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    // What is playing is one announcement — the surah and the
-                    // reciter together — and the buttons beside it stay their
-                    // own, because they are what a listener reaches for.
-                    child: MergeSemantics(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            entry.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.body(
-                              context,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              height: 1.35,
-                              color: tokens.ink,
-                            ),
-                          ),
-                          if (entry.subtitle.isNotEmpty)
-                            Text(
-                              entry.subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.caption(
-                                context,
-                                fontSize: 11.5,
-                                height: 1.35,
-                                color: tokens.inkMuted,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ] else
-                  // Condensed beside the tab pill: the title alone, if there is
-                  // room for it after the tile and the play button.
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder:
-                          (context, box) =>
-                              box.maxWidth < 64
-                                  ? const SizedBox.shrink()
-                                  : Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      start: AppSpacing.md,
-                                    ),
-                                    child: Text(
-                                      entry.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTextStyles.body(
-                                        context,
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.35,
-                                        color: tokens.ink,
-                                      ),
-                                    ),
-                                  ),
-                    ),
-                  ),
-                playButton,
-                if (!inline && skip != null)
-                  _CapsuleButton(
-                    tooltip: context.tr(entry.skipTooltipKey),
-                    onTap: skip,
-                    child: Icon(
-                      entry.skipIcon,
-                      size: 26,
-                      color: tokens.ink,
-                      // The canonical "forward 30" glyph in both directions —
-                      // mirrored it reads as a rewind.
-                      textDirection: TextDirection.ltr,
-                    ),
-                  ),
-              ],
+          Text(
+            entry.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.body(
+              context,
+              fontSize: titleSize,
+              fontWeight: FontWeight.w700,
+              height: 1.3,
+              color: tokens.ink,
             ),
           ),
-          if (!inline)
-            PositionedDirectional(
-              start: 30,
-              end: 30,
-              bottom: 3,
-              child: IgnorePointer(child: progress),
+          if (withSubtitle && entry.subtitle.isNotEmpty)
+            Text(
+              entry.subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption(
+                context,
+                fontSize: inline ? 11 : 11.5,
+                height: 1.3,
+                color: tokens.inkMuted,
+              ),
             ),
+          if (withProgress) ...[
+            const SizedBox(height: 5),
+            MiniPlayerProgressBar(progress: progress, live: entry.isLive),
+          ],
         ],
       ),
     );
 
-    final capsule = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: entry.onOpen,
-      // A downward flick dismisses, the way a sheet would.
-      onVerticalDragEnd: (details) {
-        if ((details.primaryVelocity ?? 0) > 400) {
-          HapticFeedback.mediumImpact();
-          entry.onStop();
-        }
-      },
-      child: body,
+    final text = Expanded(
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: inline ? 6 : 10,
+          end: inline ? 2 : 8,
+        ),
+        child:
+            inline
+                ? LayoutBuilder(
+                  builder: (context, box) {
+                    if (box.maxWidth < 44) {
+                      return const SizedBox.shrink();
+                    }
+                    // Title alone when tight; the subtitle joins it when the
+                    // text column is wide enough to carry both.
+                    return Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: titleBlock(box.maxWidth >= 116, false),
+                    );
+                  },
+                )
+                : Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: titleBlock(true, true),
+                ),
+      ),
     );
 
-    return Semantics(
-      container: true,
-      customSemanticsActions: {
-        CustomSemanticsAction(label: context.tr('stop')): () => entry.onStop(),
-      },
-      child: GlassContainer(
-        height: MiniPlayer.height,
-        shape: const LiquidRoundedSuperellipse(borderRadius: 30),
-        useOwnLayer: true,
-        settings: solid ? null : AppGlass.denseSettingsOf(context),
-        quality: solid ? GlassQuality.minimal : null,
-        color: solid ? tokens.surfaceRaised : null,
-        child: capsule,
+    final glyph =
+        entry.loading
+            ? SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.2,
+                valueColor: AlwaysStoppedAnimation(tokens.ink),
+              ),
+            )
+            : Icon(
+              entry.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              size: inline ? 22 : 30,
+              color: tokens.ink,
+            );
+
+    final playButton = _CapsuleButton(
+      width: inline ? 44 : 48,
+      tooltip: context.tr(entry.playing ? 'pause' : 'play'),
+      onTap: entry.onToggle,
+      child:
+          inline
+              // The progress as a ring around the button: a thin determinate
+              // arc on a faint track, inside the 48 target.
+              ? _ProgressRing(
+                progress: progress,
+                live: entry.isLive,
+                child: glyph,
+              )
+              : glyph,
+    );
+
+    final skip = entry.onSkip;
+
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: pad,
+        end: pad > 4 ? pad - 2 : 3,
       ),
+      child: Row(
+        children: [
+          tile,
+          text,
+          playButton,
+          if (!inline && skip != null)
+            _CapsuleButton(
+              tooltip: context.tr(entry.skipTooltipKey),
+              onTap: skip,
+              child: Icon(
+                entry.skipIcon,
+                size: 26,
+                color: tokens.ink,
+                // The canonical "forward 30" glyph in both directions —
+                // mirrored it reads as a rewind.
+                textDirection: TextDirection.ltr,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A thin determinate ring around the play/pause glyph (condensed chip).
+class _ProgressRing extends StatelessWidget {
+  const _ProgressRing({
+    required this.progress,
+    required this.live,
+    required this.child,
+  });
+
+  final PlaybackProgress progress;
+  final bool live;
+  final Widget child;
+
+  static const double size = 34;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final track = tokens.ink.withValues(alpha: tokens.isDark ? 0.16 : 0.12);
+
+    Widget ring(double? value) => SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: CircularProgressIndicator(
+              value: value ?? (live ? 1 : 0),
+              strokeWidth: 2.5,
+              backgroundColor: track,
+              valueColor: AlwaysStoppedAnimation(
+                live ? tokens.danger.withValues(alpha: 0.5) : tokens.brand,
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+
+    if (live) {
+      return ring(null);
+    }
+    return StreamBuilder<Duration>(
+      stream: progress.positions,
+      builder:
+          (context, snapshot) => ring(
+            playbackFraction(
+              snapshot.data ?? Duration.zero,
+              progress.duration(),
+            ),
+          ),
     );
   }
 }
@@ -531,8 +735,10 @@ class _CapsuleButton extends StatelessWidget {
     required this.child,
     required this.onTap,
     required this.tooltip,
+    this.width = 48,
   });
 
+  final double width;
   final Widget child;
   final Future<void> Function() onTap;
   final String tooltip;
@@ -550,7 +756,11 @@ class _CapsuleButton extends StatelessWidget {
             onTap();
           },
           radius: 26,
-          child: SizedBox(width: 48, height: 48, child: Center(child: child)),
+          child: SizedBox(
+            width: width,
+            height: 48,
+            child: Center(child: child),
+          ),
         ),
       ),
     );
