@@ -11,6 +11,7 @@ const Map<String, String> kEnHifz = {
   'recite_x_letter_hint': 'First-letter hint',
   'recite_x_word_hidden': 'Hidden word',
   'recite_x_idle': 'Ready when you are',
+  'recite_x_start_hint': 'Tap the mic and recite from memory.',
   'recite_x_lag': 'Delay {s} s',
   'recite_x_lag_title': 'Your phone is a little behind you',
   'recite_x_lag_body':
@@ -76,6 +77,7 @@ const Map<String, String> kArHifz = {
   'recite_x_letter_hint': 'تلميح الحرف الأول',
   'recite_x_word_hidden': 'كلمة مخفية',
   'recite_x_idle': 'جاهز متى شئت',
+  'recite_x_start_hint': 'اضغط الميكروفون وسمِّع من حفظك.',
   'recite_x_lag': 'تأخّر {s} ث',
   'recite_x_lag_title': 'هاتفك يتأخّر قليلًا عن صوتك',
   'recite_x_lag_body':

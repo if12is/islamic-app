@@ -53,10 +53,15 @@ class RecitationPage extends ConsumerStatefulWidget {
     required this.fromAyah,
     required this.toAyah,
     this.backend,
+    this.lagSustain = const Duration(seconds: 6),
   }) : startInIdentifyMode = false;
 
   /// Open straight into "which verse is this?", with no passage in mind.
-  const RecitationPage.identify({super.key, this.backend})
+  const RecitationPage.identify({
+    super.key,
+    this.backend,
+    this.lagSustain = const Duration(seconds: 6),
+  })
     : surahNumber = 1,
       fromAyah = 1,
       toAyah = 1,
@@ -70,6 +75,10 @@ class RecitationPage extends ConsumerStatefulWidget {
   /// A stand-in for the device's engine and model store. Only tests and design
   /// previews pass it.
   final TilawaBackend? backend;
+
+  /// How long the engine must stay behind before the Lite hint appears. Only
+  /// tests shorten it.
+  final Duration lagSustain;
 
   @override
   ConsumerState<RecitationPage> createState() => _RecitationPageState();
@@ -104,7 +113,7 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
 
   /// The model the listener is running on, once loaded.
   TilawaTier? _tier;
-  final LagWatch _lag = LagWatch();
+  late final LagWatch _lag = LagWatch(sustain: widget.lagSustain);
   bool _lagHintDismissed = false;
 
   bool _identify = false;
@@ -249,6 +258,7 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
           _phase = _Phase.ready;
           _finalMistakes = event.mistakes;
           if (!_identify) {
+            _progress.finish();
             _summary = RecitationSummary.of(
               _progress,
               mistakes: event.mistakes,
@@ -278,10 +288,22 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
       if (!mounted || target == null) {
         return;
       }
+      // Only follow when the verse is heading off the lower part of the
+      // screen (or already above the header): a page that jumps for no reason
+      // is worse than one that stays put.
+      final box = target.findRenderObject();
+      if (box is RenderBox && box.hasSize) {
+        final top = box.localToGlobal(Offset.zero).dy;
+        final bottom = top + box.size.height;
+        final screen = MediaQuery.sizeOf(context).height;
+        if (top > 150 && bottom < screen * 0.62) {
+          return;
+        }
+      }
       unawaited(
         Scrollable.ensureVisible(
           target,
-          alignment: 0.28,
+          alignment: 0.22,
           duration:
               MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
@@ -449,17 +471,47 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
             builder: (context) {
               final padding = AppScaffold.scrollPaddingOf(
                 context,
-              ).copyWith(bottom: 190);
+              ).copyWith(bottom: 250);
               return ListView(
                 controller: _scroll,
                 padding: padding,
                 children: [
                   if (!widget.startInIdentifyMode) ...[
-                    Text(
-                      '${context.tr('surah_word')} ${surah.nameAr} · '
-                      '${localizeDigits(context, '${widget.fromAyah}-${widget.toAyah}')}',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.display(context, fontSize: 19),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '${context.tr('surah_word')} ${surah.nameAr}',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.display(context, fontSize: 20),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: context.tokens.gold.withValues(alpha: 0.24),
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 3,
+                            ),
+                            child: Text(
+                              localizeDigits(
+                                context,
+                                '${widget.fromAyah} – ${widget.toAyah}',
+                              ),
+                              style: AppTextStyles.display(
+                                context,
+                                fontSize: 13.5,
+                                color: context.tokens.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 6),
                   ],
@@ -553,35 +605,67 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
           gap(
             AppSettingsSection(
               children: [
-                AppSwitchTile(
+                AppListTile(
+                  dense: true,
                   icon: Icons.visibility_off_rounded,
                   title: context.tr('recite_x_hidden_title'),
                   subtitle: context.tr('recite_x_hidden_sub'),
-                  value: _concealed,
-                  onChanged: (v) => setState(() => _concealed = v),
+                  onTap: () => setState(() => _concealed = !_concealed),
+                  trailing: AppSwitch(
+                    value: _concealed,
+                    semanticLabel: context.tr('recite_x_hidden_title'),
+                    onChanged: (v) => setState(() => _concealed = v),
+                  ),
                 ),
                 if (_concealed)
-                  AppSwitchTile(
-                    icon: Icons.abc_rounded,
+                  AppListTile(
+                    dense: true,
+                    icon: Icons.spellcheck_rounded,
                     title: context.tr('recite_x_letter_hint'),
-                    value: _firstLetterHint,
-                    onChanged: (v) => setState(() => _firstLetterHint = v),
+                    onTap:
+                        () => setState(
+                          () => _firstLetterHint = !_firstLetterHint,
+                        ),
+                    trailing: AppSwitch(
+                      value: _firstLetterHint,
+                      semanticLabel: context.tr('recite_x_letter_hint'),
+                      onChanged: (v) => setState(() => _firstLetterHint = v),
+                    ),
                   ),
               ],
             ),
           ),
-          gap(_statusCard(listening)),
+          if (listening || _progress.heardCount > 0 || _summary != null)
+            gap(_statusCard(listening)),
           if (_showLiteHint) gap(_liteHint()),
           AppCard(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
               vertical: AppSpacing.lg,
             ),
-            child: TilawaPassageView(
-              progress: _progress,
-              concealed: _concealed,
-              hint: _firstLetterHint,
-              verseKeys: _verseKeys,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!listening && _summary == null && _progress.heardCount == 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(
+                      context.tr('recite_x_start_hint'),
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption(
+                        context,
+                        fontSize: 12.5,
+                        color: context.tokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                TilawaPassageView(
+                  progress: _progress,
+                  concealed: _concealed,
+                  hint: _firstLetterHint,
+                  verseKeys: _verseKeys,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppSpacing.lg),

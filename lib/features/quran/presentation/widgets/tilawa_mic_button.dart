@@ -168,7 +168,7 @@ class _TilawaMicButtonState extends State<TilawaMicButton>
             ],
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 16),
         // A readable plate: the label sits on the page backdrop, not on glass.
         DecoratedBox(
           decoration: BoxDecoration(

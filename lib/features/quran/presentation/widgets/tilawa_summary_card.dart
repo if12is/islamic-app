@@ -59,7 +59,6 @@ class TilawaSummaryCard extends StatelessWidget {
     final tokens = context.tokens;
     final outcome = summary.outcome;
     final ringColour = switch (outcome) {
-      RecitationOutcome.slips => tokens.danger,
       RecitationOutcome.gaps => tokens.goldInk,
       RecitationOutcome.silent => tokens.inkFaint,
       _ => tokens.brand,
@@ -177,31 +176,27 @@ class TilawaSummaryCard extends StatelessWidget {
             style: AppTextStyles.caption(context, fontSize: 11.5),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: AppGlassButton(
-                  label: context.tr('recite_x_again'),
-                  icon: Icons.replay_rounded,
-                  style: AppButtonStyle.primary,
-                  onPressed: onAgain,
-                  expand: true,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              AppGlassButton(
-                label:
-                    concealed
-                        ? context.tr('recite_x_show_text')
-                        : context.tr('recite_x_hide_text'),
-                icon:
-                    concealed
-                        ? Icons.visibility_rounded
-                        : Icons.visibility_off_rounded,
-                style: AppButtonStyle.glass,
-                onPressed: onToggleText,
-              ),
-            ],
+          AppGlassButton(
+            label: context.tr('recite_x_again'),
+            icon: Icons.replay_rounded,
+            style: AppButtonStyle.primary,
+            onPressed: onAgain,
+            expand: true,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Center(
+            child: AppGlassButton(
+              label:
+                  concealed
+                      ? context.tr('recite_x_show_text')
+                      : context.tr('recite_x_hide_text'),
+              icon:
+                  concealed
+                      ? Icons.visibility_rounded
+                      : Icons.visibility_off_rounded,
+              style: AppButtonStyle.quiet,
+              onPressed: onToggleText,
+            ),
           ),
         ],
       ),

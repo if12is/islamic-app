@@ -295,10 +295,7 @@ class _HifzQuizPageState extends ConsumerState<HifzQuizPage> {
                               _index >= _questions.length - 1
                                   ? context.tr('hifz_x_quiz_see_result')
                                   : context.tr('quiz_next'),
-                          icon:
-                              context.isAppRtl
-                                  ? Icons.arrow_back_rounded
-                                  : Icons.arrow_forward_rounded,
+                          icon: Icons.arrow_forward_rounded,
                           style: AppButtonStyle.primary,
                           expand: true,
                           onPressed: _next,

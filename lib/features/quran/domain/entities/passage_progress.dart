@@ -141,6 +141,18 @@ class PassageProgress {
     return last < 0 ? null : last;
   }
 
+  /// The session is over: the words the engine believed were recited but that
+  /// only waited on a later word to settle (the last one or two) will never
+  /// get that word, so they settle now. Nothing else changes — the live rules
+  /// and thresholds above are untouched.
+  void finish() {
+    for (var i = 0; i < length; i++) {
+      if (_status[i] == WordStatus.tentative) {
+        _status[i] = WordStatus.recited;
+      }
+    }
+  }
+
   /// Apply one engine event; returns whether anything changed.
   bool apply(TilawaEvent event) {
     switch (event) {
