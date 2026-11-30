@@ -337,9 +337,7 @@ void main() {
   });
 
   group('The verse of the day', () {
-    testWidgets('offers copy and shuffle, and the error state a retry', (
-      tester,
-    ) async {
+    testWidgets('offers copy and shuffle', (tester) async {
       await boot();
       await pump(
         tester,
@@ -353,7 +351,12 @@ void main() {
       expect(find.byTooltip('Copy'), findsOneWidget);
       expect(find.byTooltip('Random verse'), findsOneWidget);
       expect(find.text('Ash-Sharh · 6'), findsOneWidget);
+    });
 
+    testWidgets('offline it says so and offers a retry and a shuffle', (
+      tester,
+    ) async {
+      await boot();
       await pump(
         tester,
         app(
@@ -433,11 +436,11 @@ void main() {
               size: size,
               textScale: size.width < 330 ? 1.3 : 1.0,
             );
-            await tester.drag(
-              find.byType(CustomScrollView),
-              const Offset(0, -2000),
+            await tester.scrollUntilVisible(
+              find.text('الكهف'),
+              300,
+              scrollable: find.byType(Scrollable).first,
             );
-            await tester.pump(const Duration(milliseconds: 400));
             expect(find.text('الكهف'), findsOneWidget);
             expect(tester.takeException(), isNull);
           });

@@ -63,7 +63,9 @@ class _WirdPageState extends ConsumerState<WirdPage> {
                     // The shared portion first: it is the same for everyone and
                     // it is what a reader with an empty custom list still has to
                     // do today.
-                    const StaggeredEntrance(child: DailyWirdCard()),
+                    const StaggeredEntrance(
+                      child: DailyWirdCard(showTitle: false),
+                    ),
                     const SizedBox(height: AppSpacing.xl),
 
                     StaggeredEntrance(
@@ -288,22 +290,20 @@ class _WirdRow extends ConsumerWidget {
               ),
             ),
             if (counted && done > 0)
-              AppIconButton(
+              GhostIconButton(
                 icon: Icons.remove_rounded,
-                iconSize: 20,
-                flat: true,
+                size: 20,
                 tooltip: context.tr('undo'),
-                onPressed:
+                onTap:
                     () => ref
                         .read(customWirdProvider.notifier)
                         .mark(item, undo: true),
               ),
-            AppIconButton(
+            GhostIconButton(
               icon: Icons.close_rounded,
-              iconSize: 20,
-              flat: true,
+              size: 20,
               tooltip: context.tr('remove'),
-              onPressed:
+              onTap:
                   () => ref.read(customWirdProvider.notifier).remove(item.id),
             ),
           ],

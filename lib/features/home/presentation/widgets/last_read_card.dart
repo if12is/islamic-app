@@ -94,8 +94,8 @@ class _LastReadCardState extends State<LastReadCard> {
                   child: IgnorePointer(
                     child: CustomPaint(
                       painter: StarOutlinePainter(
-                        color: ink.withValues(alpha: 0.16),
-                        strokeWidth: 1.4,
+                        color: ink.withValues(alpha: 0.08),
+                        strokeWidth: 1.2,
                       ),
                     ),
                   ),

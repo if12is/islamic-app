@@ -22,7 +22,10 @@ import 'home_progress.dart';
 /// A ring says how much of the day's portion is done; every line under it has
 /// its own bar, so "what is left" is visible without opening anything.
 class DailyWirdCard extends ConsumerWidget {
-  const DailyWirdCard({super.key});
+  const DailyWirdCard({super.key, this.showTitle = true});
+
+  /// Off where the page already carries the title (the wird tab's large title).
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,16 +44,17 @@ class DailyWirdCard extends ConsumerWidget {
         error:
             (_, _) =>
                 _WirdError(onRetry: () => ref.invalidate(dailyWirdProvider)),
-        data: (data) => _WirdContent(wird: data),
+        data: (data) => _WirdContent(wird: data, showTitle: showTitle),
       ),
     );
   }
 }
 
 class _WirdContent extends ConsumerWidget {
-  const _WirdContent({required this.wird});
+  const _WirdContent({required this.wird, required this.showTitle});
 
   final DailyWird wird;
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -89,16 +93,18 @@ class _WirdContent extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    context.tr('daily_wird'),
-                    style: AppTextStyles.display(
-                      context,
-                      fontSize: 19,
-                      height: 1.3,
-                      color: tokens.ink,
+                  if (showTitle) ...[
+                    Text(
+                      context.tr('daily_wird'),
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 19,
+                        height: 1.3,
+                        color: tokens.ink,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
+                    const SizedBox(height: 2),
+                  ],
                   Text(
                     complete
                         ? context.tr('home_wird_all_done')
@@ -115,8 +121,8 @@ class _WirdContent extends ConsumerWidget {
                     style: AppTextStyles.caption(
                       context,
                       color: complete ? tokens.brand : tokens.inkMuted,
-                      fontSize: 12.5,
-                    ),
+                      fontSize: showTitle ? 12.5 : 15,
+                    ).copyWith(fontWeight: showTitle ? null : FontWeight.w700),
                   ),
                 ],
               ),
@@ -227,19 +233,25 @@ class _TaskRow extends ConsumerWidget {
                 const SizedBox(width: AppSpacing.md),
                 // What is not due yet is labelled rather than shown as a count
                 // someone is failing to reach.
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 96),
-                  child: Text(
-                    due
-                        ? localizeDigits(context, '${task.done}/${task.target}')
-                        : context.tr('wird_not_due'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption(
-                      context,
-                      color: due ? tokens.inkMuted : tokens.inkFaint,
-                      fontSize: 12,
-                    ).copyWith(fontWeight: FontWeight.w600),
+                SizedBox(
+                  width: 72,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      due
+                          ? localizeDigits(
+                            context,
+                            '${task.done}/${task.target}',
+                          )
+                          : context.tr('wird_not_due'),
+                      maxLines: 1,
+                      style: AppTextStyles.caption(
+                        context,
+                        color: due ? tokens.inkMuted : tokens.inkFaint,
+                        fontSize: 12,
+                      ).copyWith(fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 2),
