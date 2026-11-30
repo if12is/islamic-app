@@ -202,6 +202,10 @@ class AppDialog {
       message: message,
       content: content,
       barrierDismissible: barrierDismissible,
+      settings:
+          AppGlass.of(context).isSolid
+              ? null
+              : AppGlass.denseSettingsOf(context),
       actionTextStyle: TextStyle(
         fontFamily: AppTextStyles.bodyFamily,
         fontWeight: FontWeight.w600,
@@ -315,6 +319,10 @@ class AppToast {
         AppToastType.neutral => GlassToastType.neutral,
       },
       icon: icon == null ? null : Icon(icon),
+      settings:
+          AppGlass.of(context).isSolid
+              ? null
+              : AppGlass.denseSettingsOf(context),
       position: atBottom ? GlassToastPosition.bottom : GlassToastPosition.top,
       duration: duration,
       action:
