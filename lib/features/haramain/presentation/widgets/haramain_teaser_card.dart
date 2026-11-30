@@ -5,6 +5,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
 import '../../domain/haramain_roster.dart';
 import '../../domain/haramain_week.dart';
 import '../pages/haramain_imams_page.dart';
@@ -49,7 +50,7 @@ class HaramainTeaserCard extends ConsumerWidget {
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
-              Icon(Icons.mosque_rounded, color: tokens.brand, size: 28),
+              const AppIconTile(Icons.mosque_rounded, role: AppIconRole.card),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(

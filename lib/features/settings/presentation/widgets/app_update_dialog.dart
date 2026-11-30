@@ -5,7 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/update_service.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../shared/providers/app_update_provider.dart';
 
 /// Check-and-install sheet used from Settings and from the startup prompt.
@@ -52,30 +57,24 @@ class AppUpdateDialog extends ConsumerWidget {
                 },
               );
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(message),
-            duration: Duration(seconds: failed ? 6 : 6),
-            action:
-                failed
-                    ? SnackBarAction(
-                      label: context.tr('retry'),
-                      onPressed: () => present(context, ref, forceCheck: true),
-                    )
-                    : null,
-          ),
-        );
+      AppToast.show(
+        context,
+        message,
+        type: failed ? AppToastType.error : AppToastType.info,
+        duration: const Duration(seconds: 6),
+        actionLabel: failed ? context.tr('retry') : null,
+        onAction: failed ? () => present(context, ref, forceCheck: true) : null,
+      );
       return;
     }
 
-    await showDialog<void>(
+    await AppSheet.show<void>(
       context: context,
+      title: context.tr('app_update_available_title'),
       // Never dismissible by a tap outside. Once the download starts there is
-      // no way to bring the dialog back, and a download nobody can see is one
+      // no way to bring the sheet back, and a download nobody can see is one
       // nobody can cancel or tell has finished. Every exit is a button.
-      barrierDismissible: false,
+      dismissible: false,
       builder: (_) => const AppUpdateDialog(),
     );
   }
@@ -112,7 +111,7 @@ class AppUpdateDialog extends ConsumerWidget {
     final state = ref.watch(appUpdateProvider);
     final release = state.release;
     final language = Localizations.localeOf(context).languageCode;
-    final theme = Theme.of(context);
+    final tokens = context.tokens;
     final busy =
         state.status == AppUpdateStatus.downloading ||
         state.status == AppUpdateStatus.installing;
@@ -137,176 +136,244 @@ class AppUpdateDialog extends ConsumerWidget {
     final size = sizeText(context, release?.apkBytes ?? 0);
 
     return PopScope(
-      // The back button is the other way a dialog gets dismissed, and it has
+      // The back button is the other way a sheet gets dismissed, and it has
       // to be closed off for the same reason the barrier is.
       canPop: !busy,
-      child: AlertDialog(
-        title: Text(context.tr('app_update_available_title')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (release != null && showVersion)
-              Text(
-                AppLocalizations.translate(
-                  language,
-                  'app_update_version',
-                  replacements: {'version': versionText(context, release)},
-                ),
-                style: theme.textTheme.bodyMedium,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (release != null && showVersion || size.isNotEmpty)
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                if (release != null && showVersion)
+                  _Pill(
+                    icon: Icons.new_releases_rounded,
+                    text: AppLocalizations.translate(
+                      language,
+                      'app_update_version',
+                      replacements: {'version': versionText(context, release)},
+                    ),
+                    strong: true,
+                  ),
+                if (size.isNotEmpty)
+                  _Pill(
+                    icon: Icons.download_rounded,
+                    text: AppLocalizations.translate(
+                      language,
+                      'app_update_size',
+                      replacements: {'size': size},
+                    ),
+                  ),
+              ],
+            ),
+          if (whatsNew.isNotEmpty && !busy) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              context.tr('app_update_whats_new'),
+              style: AppTextStyles.display(
+                context,
+                fontSize: 16,
+                color: tokens.ink,
               ),
-            if (size.isNotEmpty)
-              Text(
-                AppLocalizations.translate(
-                  language,
-                  'app_update_size',
-                  replacements: {'size': size},
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.3,
               ),
-            if (whatsNew.isNotEmpty && !busy) ...[
-              const SizedBox(height: 16),
-              Text(
-                context.tr('app_update_whats_new'),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.36,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final line in whatsNew)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 7),
-                                child: Icon(
-                                  Icons.circle,
-                                  size: 6,
-                                  color: theme.colorScheme.primary,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final line in whatsNew)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 9),
+                              child: Icon(
+                                Icons.circle,
+                                size: 6,
+                                color: tokens.brand,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                line,
+                                style: AppTextStyles.body(
+                                  context,
+                                  fontSize: 14.5,
+                                  color: tokens.ink,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  line,
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (busy) ...[
-              const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  minHeight: 8,
-                  // Null until the first byte arrives, so the bar is
-                  // indeterminate rather than sitting at a false zero.
-                  value: percent == null ? null : (percent / 100).clamp(0, 1),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Text(
-                      installing
-                          ? context.tr('app_update_installing')
-                          : AppLocalizations.translate(
-                            language,
-                            'app_update_downloading',
-                            replacements: {
-                              'percent': localizeDigits(
-                                context,
-                                '${percent ?? 0}',
-                              ),
-                            },
-                          ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  if (!installing && percent != null && release != null)
-                    Text(
-                      // Derived from the percent against a size GitHub gave
-                      // us, so the megabytes are honest about the total even
-                      // though the plugin only reports a percentage.
-                      AppLocalizations.translate(
-                        language,
-                        'app_update_downloaded',
-                        replacements: {
-                          'done': sizeText(
-                            context,
-                            (release.apkBytes * percent / 100).round(),
-                          ),
-                          'total': sizeText(context, release.apkBytes),
-                        },
                       ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ],
-            if (state.status == AppUpdateStatus.failed) ...[
-              const SizedBox(height: 12),
-              Text(
-                context.tr(state.messageKey ?? 'app_update_failed'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
+            ),
           ],
-        ),
-        actions: [
+          if (busy) ...[
+            const SizedBox(height: AppSpacing.lg),
+            // Null until the first byte arrives, so the bar is indeterminate
+            // rather than sitting at a false zero.
+            AppProgress.linear(
+              height: 8,
+              minWidth: 100,
+              value: percent == null ? null : (percent / 100).clamp(0, 1),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    installing
+                        ? context.tr('app_update_installing')
+                        : AppLocalizations.translate(
+                          language,
+                          'app_update_downloading',
+                          replacements: {
+                            'percent': localizeDigits(
+                              context,
+                              '${percent ?? 0}',
+                            ),
+                          },
+                        ),
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.inkMuted,
+                    ),
+                  ),
+                ),
+                if (!installing && percent != null && release != null)
+                  Text(
+                    // Derived from the percent against a size GitHub gave us,
+                    // so the megabytes are honest about the total even though
+                    // the plugin only reports a percentage.
+                    AppLocalizations.translate(
+                      language,
+                      'app_update_downloaded',
+                      replacements: {
+                        'done': sizeText(
+                          context,
+                          (release.apkBytes * percent / 100).round(),
+                        ),
+                        'total': sizeText(context, release.apkBytes),
+                      },
+                    ),
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.inkMuted,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          if (state.status == AppUpdateStatus.failed) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              context.tr(state.messageKey ?? 'app_update_failed'),
+              style: AppTextStyles.caption(context, color: tokens.danger),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.xl),
           if (busy && !installing)
-            TextButton(
+            AppGlassButton(
+              label: context.tr('cancel'),
+              expand: true,
               onPressed: () {
                 ref.read(appUpdateProvider.notifier).cancelDownload();
               },
-              child: Text(context.tr('cancel')),
             ),
           if (!busy) ...[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(context.tr('app_update_later')),
-            ),
-            TextButton(
-              onPressed: () async {
-                await ref.read(appUpdateProvider.notifier).skip();
-                if (context.mounted) {
-                  Navigator.of(context).pop();
-                }
-              },
-              child: Text(context.tr('app_update_skip')),
-            ),
-            FilledButton(
+            AppGlassButton(
+              label: context.tr('app_update_now'),
+              icon: Icons.system_update_alt_rounded,
+              style: AppButtonStyle.primary,
+              expand: true,
               onPressed:
                   !state.canInstall
                       ? null
                       : () => unawaited(
                         ref.read(appUpdateProvider.notifier).download(),
                       ),
-              child: Text(context.tr('app_update_now')),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: AppGlassButton(
+                    label: context.tr('app_update_later'),
+                    style: AppButtonStyle.quiet,
+                    expand: true,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+                Expanded(
+                  child: AppGlassButton(
+                    label: context.tr('app_update_skip'),
+                    style: AppButtonStyle.quiet,
+                    expand: true,
+                    onPressed: () async {
+                      await ref.read(appUpdateProvider.notifier).skip();
+                      if (context.mounted) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  ),
+                ),
+              ],
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.text, this.strong = false});
+
+  final IconData icon;
+  final String text;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final color = strong ? tokens.brand : tokens.inkMuted;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: (strong ? tokens.brand : tokens.ink).withValues(alpha: 0.10),
+        borderRadius: AppRadii.pillAll,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 6,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 6),
+            Text(
+              text,
+              style: AppTextStyles.caption(context, color: color).copyWith(
+                fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

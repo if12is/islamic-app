@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/core/localization/app_localizations.dart';
 import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:islamic_app/core/theme/design_tokens.dart';
+import 'package:islamic_app/core/widgets/app_controls.dart';
 import 'package:islamic_app/core/utils/arabic_numerals.dart';
 import 'package:islamic_app/features/broadcasts/domain/recording.dart';
 import 'package:islamic_app/features/broadcasts/presentation/pages/recording_collection_page.dart';
@@ -118,13 +119,13 @@ void main() {
     (tester) async {
       await _pump(tester);
 
-      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byType(EditableText), findsOneWidget);
       expect(
         find.text(AppLocalizations.translate('ar', 'recordings_search_hint')),
         findsOneWidget,
       );
 
-      await tester.enterText(find.byType(TextField), '٢٧');
+      await tester.enterText(find.byType(EditableText), '٢٧');
       await tester.pumpAndSettle();
 
       expect(find.text(_shown('التسجيل 27')), findsOneWidget);
@@ -139,13 +140,13 @@ void main() {
   testWidgets('a group chip filters the list to that night', (tester) async {
     await _pump(tester);
 
-    expect(find.byType(ChoiceChip), findsWidgets);
+    expect(find.byType(AppChip), findsWidgets);
     expect(
-      find.widgetWithText(ChoiceChip, AppLocalizations.translate('ar', 'all')),
+      find.widgetWithText(AppChip, AppLocalizations.translate('ar', 'all')),
       findsOneWidget,
     );
 
-    await tester.tap(find.widgetWithText(ChoiceChip, _shown('الليلة 3')));
+    await tester.tap(find.widgetWithText(AppChip, _shown('الليلة 3')));
     await tester.pumpAndSettle();
 
     expect(find.text(_shown('التسجيل 9')), findsOneWidget);
@@ -159,7 +160,7 @@ void main() {
   ) async {
     final spy = await _pump(tester);
 
-    await tester.enterText(find.byType(TextField), '٢٧');
+    await tester.enterText(find.byType(EditableText), '٢٧');
     await tester.pumpAndSettle();
 
     await tester.tap(find.text(_shown('التسجيل 27')));

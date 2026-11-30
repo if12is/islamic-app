@@ -8,6 +8,8 @@ import '../../../../core/services/seasonal_theme.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/arc_gauge.dart';
@@ -169,8 +171,10 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
                           footnote: 'دمنهور، البحيرة، مصر',
                         ),
                       ),
-                      Slider(
+                      AppSlider(
                         value: _progress,
+                        min: 0,
+                        max: 1,
                         onChanged: (value) => setState(() => _progress = value),
                       ),
 
@@ -445,17 +449,27 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
                         runSpacing: AppSpacing.sm,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          FilledButton(
+                          AppGlassButton(
+                            label: 'أساسي',
+                            icon: Icons.check_rounded,
+                            style: AppButtonStyle.primary,
                             onPressed: () {},
-                            child: const Text('أساسي'),
                           ),
-                          OutlinedButton(
+                          AppGlassButton(
+                            label: 'مميّز',
+                            style: AppButtonStyle.accent,
                             onPressed: () {},
-                            child: const Text('ثانوي'),
                           ),
-                          TextButton(
+                          AppGlassButton(label: 'ثانوي', onPressed: () {}),
+                          AppGlassButton(
+                            label: 'نصّي',
+                            style: AppButtonStyle.quiet,
                             onPressed: () {},
-                            child: const Text('نصّي'),
+                          ),
+                          AppIconButton(
+                            icon: Icons.share_rounded,
+                            tooltip: context.tr('share_text'),
+                            onPressed: () {},
                           ),
                           GhostIconButton(
                             icon: Icons.play_arrow,
@@ -483,34 +497,15 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
   }
 
   Widget _seasonChip(BuildContext context, SeasonalEvent? event, String label) {
-    final tokens = context.tokens;
     final selected = ref.watch(seasonalOverrideProvider) == event;
 
     return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.sm),
-      child: GestureDetector(
-        onTap: () => ref.read(seasonalOverrideProvider.notifier).set(event),
-        child: AnimatedContainer(
-          duration: AppMotion.fast,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: 6,
-          ),
-          decoration: BoxDecoration(
-            color:
-                selected ? tokens.gold.withValues(alpha: 0.18) : tokens.surface,
-            borderRadius: AppRadii.pillAll,
-            boxShadow: AppShadows.soft(tokens.ink),
-          ),
-          child: Text(
-            label,
-            style: AppTextStyles.caption(
-              context,
-              color: selected ? tokens.gold : tokens.inkMuted,
-              fontSize: 12,
-            ),
-          ),
-        ),
+      padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+      child: AppChip(
+        label: label,
+        selected: selected,
+        onChanged:
+            (_) => ref.read(seasonalOverrideProvider.notifier).set(event),
       ),
     );
   }
@@ -524,7 +519,7 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
         fontSize: 11,
         letterSpacing: 1.4,
         fontWeight: FontWeight.w700,
-        color: context.tokens.gold,
+        color: context.tokens.goldInk,
       ),
     ),
   );

@@ -8,7 +8,12 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
+import '../../../../core/widgets/app_section.dart';
 import '../../domain/broadcast.dart';
 import '../providers/radio_provider.dart';
 
@@ -107,87 +112,125 @@ class _LiveTvPageState extends ConsumerState<LiveTvPage> {
         style: AppTextStyles.display(context, fontSize: 17, color: tokens.ink),
       ),
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.page),
-          child:
-              _loading
-                  ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator.adaptive(),
-                      const SizedBox(height: AppSpacing.lg),
-                      Text(
-                        context.tr('broadcast_connecting'),
-                        style: AppTextStyles.caption(
-                          context,
-                          color: tokens.inkFaint,
-                        ),
-                      ),
-                    ],
-                  )
-                  : controller != null
-                  ? _player(tokens, controller)
-                  : _failure(tokens),
+          child: AnimatedSwitcher(
+            duration: AppMotion.base,
+            child:
+                _loading
+                    ? _connecting(tokens)
+                    : controller != null
+                    ? _player(tokens, controller)
+                    : _failure(tokens),
+          ),
         ),
       ),
     );
   }
 
-  Widget _player(AppTokens tokens, VideoPlayerController controller) {
+  Widget _connecting(AppTokens tokens) {
     return Column(
+      key: const ValueKey('connecting'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        ClipRRect(
-          borderRadius: AppRadii.mdAll,
-          child: AspectRatio(
-            aspectRatio:
-                controller.value.aspectRatio > 0
-                    ? controller.value.aspectRatio
-                    : 16 / 9,
-            child: VideoPlayer(controller),
+        const AppIconTile(Icons.live_tv_rounded, role: AppIconRole.feature),
+        const SizedBox(height: AppSpacing.xl),
+        const AppProgress.circular(size: 28),
+        const SizedBox(height: AppSpacing.lg),
+        Text(
+          context.tr('broadcast_connecting'),
+          style: AppTextStyles.caption(context, color: tokens.inkMuted),
+        ),
+      ],
+    );
+  }
+
+  Widget _player(AppTokens tokens, VideoPlayerController controller) {
+    return Column(
+      key: const ValueKey('player'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The screen: a dark rounded stage with a soft lift, so the picture
+        // reads as an object on the page rather than a hole in it.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: AppRadii.lgAll,
+            boxShadow: AppShadows.lift(tokens.ink),
+          ),
+          child: ClipRRect(
+            borderRadius: AppRadii.lgAll,
+            child: ColoredBox(
+              color: tokens.brandDeep,
+              child: AspectRatio(
+                aspectRatio:
+                    controller.value.aspectRatio > 0
+                        ? controller.value.aspectRatio
+                        : 16 / 9,
+                child: VideoPlayer(controller),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
+        Text(
+          widget.channel.name,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.display(
+            context,
+            fontSize: 18,
+            color: tokens.ink,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Center(
+          child: HintPill(
+            text: context.tr('broadcast_live'),
+            icon: Icons.sensors_rounded,
+            tone: HintTone.success,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        // The controls float on the page, not inside a card: real glass.
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            IconButton(
+            AppIconButton(
+              tooltip: context.tr(
+                controller.value.volume == 0 ? 'unmute' : 'mute',
+              ),
+              size: 52,
+              icon:
+                  controller.value.volume == 0
+                      ? Icons.volume_off_rounded
+                      : Icons.volume_up_rounded,
+              onPressed: () async {
+                await controller.setVolume(
+                  controller.value.volume == 0 ? 1 : 0,
+                );
+                if (mounted) {
+                  setState(() {});
+                }
+              },
+            ),
+            const SizedBox(width: AppSpacing.xl),
+            AppIconButton(
               tooltip: context.tr(
                 controller.value.isPlaying ? 'pause' : 'play',
               ),
-              iconSize: 44,
-              icon: Icon(
-                controller.value.isPlaying
-                    ? Icons.pause_circle_filled_rounded
-                    : Icons.play_circle_fill_rounded,
-                color: tokens.brand,
-              ),
+              size: 72,
+              iconSize: 34,
+              prominent: true,
+              icon:
+                  controller.value.isPlaying
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
               onPressed: () async {
                 if (controller.value.isPlaying) {
                   await controller.pause();
                 } else {
                   await controller.play();
                 }
-                if (mounted) {
-                  setState(() {});
-                }
-              },
-            ),
-            IconButton(
-              tooltip: context.tr(
-                controller.value.volume == 0 ? 'unmute' : 'mute',
-              ),
-              iconSize: 26,
-              icon: Icon(
-                controller.value.volume == 0
-                    ? Icons.volume_off_rounded
-                    : Icons.volume_up_rounded,
-                color: tokens.inkMuted,
-              ),
-              onPressed: () async {
-                await controller.setVolume(
-                  controller.value.volume == 0 ? 1 : 0,
-                );
                 if (mounted) {
                   setState(() {});
                 }
@@ -201,61 +244,69 @@ class _LiveTvPageState extends ConsumerState<LiveTvPage> {
 
   Widget _failure(AppTokens tokens) {
     return Column(
+      key: const ValueKey('failure'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.cloud_off_rounded, size: 44, color: tokens.inkFaint),
+        const AppIconTile(
+          Icons.cloud_off_rounded,
+          role: AppIconRole.feature,
+          tone: AppIconTone.neutral,
+        ),
         const SizedBox(height: AppSpacing.lg),
         Text(
           context.tr(_errorKey ?? 'broadcast_failed'),
           textAlign: TextAlign.center,
-          style: AppTextStyles.body(context, fontSize: 14),
+          style: AppTextStyles.body(
+            context,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: tokens.ink,
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
           context.tr('broadcast_channel_down_desc'),
           textAlign: TextAlign.center,
-          style: AppTextStyles.caption(context, color: tokens.inkFaint),
+          style: AppTextStyles.caption(context, color: tokens.inkMuted),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        const SizedBox(height: AppSpacing.xl),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
           children: [
-            FilledButton.tonalIcon(
+            AppGlassButton(
+              label: context.tr('retry'),
+              icon: Icons.refresh_rounded,
+              style: AppButtonStyle.primary,
               onPressed: _start,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: Text(context.tr('retry')),
             ),
-            if (_errorDetail != null) ...[
-              const SizedBox(width: AppSpacing.sm),
-              TextButton(
+            if (_errorDetail != null)
+              AppGlassButton(
+                label: context.tr('details'),
+                style: AppButtonStyle.quiet,
                 onPressed:
-                    () => showDialog<void>(
+                    () => AppDialog.show<void>(
                       context: context,
-                      builder:
-                          (dialogContext) => AlertDialog(
-                            title: Text(dialogContext.tr('details')),
-                            content: SingleChildScrollView(
-                              child: SelectableText(
-                                _errorDetail!,
-                                textDirection: TextDirection.ltr,
-                                style: const TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed:
-                                    () => Navigator.of(dialogContext).pop(),
-                                child: Text(dialogContext.tr('close')),
-                              ),
-                            ],
+                      title: context.tr('details'),
+                      content: SingleChildScrollView(
+                        child: SelectableText(
+                          _errorDetail!,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 12,
                           ),
+                        ),
+                      ),
+                      actions: [
+                        AppDialogAction<void>(
+                          label: context.tr('close'),
+                          isPrimary: true,
+                        ),
+                      ],
                     ),
-                child: Text(context.tr('details')),
               ),
-            ],
           ],
         ),
       ],
