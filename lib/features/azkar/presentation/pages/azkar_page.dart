@@ -360,7 +360,7 @@ class _AzkarPageState extends ConsumerState<AzkarPage> {
                   children: [
                     Text(
                       label,
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.body(
                         context,
@@ -648,6 +648,17 @@ class _AzkarPageState extends ConsumerState<AzkarPage> {
                 // The icon and the count sit on the same wash.
                 AppIconTile(icon, role: AppIconRole.card),
                 const Spacer(),
+                if (onShare != null) ...[
+                  AppIconButton(
+                    icon: Icons.ios_share_rounded,
+                    tooltip: context.tr('azkar_share_open'),
+                    flat: true,
+                    size: 44,
+                    iconSize: 18,
+                    onPressed: onShare,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
                 AppIconCount(count: count),
               ],
             ),
@@ -664,39 +675,22 @@ class _AzkarPageState extends ConsumerState<AzkarPage> {
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.caption(context),
             ),
-            const Spacer(),
-            if (category != null || onShare != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  if (category != null)
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: AddToWirdButton(
-                            kind: WirdKind.azkar,
-                            reference:
-                                category.id.isEmpty ? title : category.id,
-                            title: title,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    const Spacer(),
-                  if (onShare != null)
-                    AppIconButton(
-                      icon: Icons.ios_share_rounded,
-                      tooltip: context.tr('azkar_share_open'),
-                      flat: true,
-                      size: 44,
-                      iconSize: 18,
-                      onPressed: onShare,
+            if (category != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                height: 44,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AddToWirdButton(
+                      kind: WirdKind.azkar,
+                      reference: category.id.isEmpty ? title : category.id,
+                      title: title,
                     ),
-                ],
+                  ),
+                ),
               ),
             ],
           ],

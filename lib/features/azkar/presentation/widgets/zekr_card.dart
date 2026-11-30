@@ -222,33 +222,57 @@ class ZekrCard extends StatelessWidget {
         complete: isDone,
         milestone:
             (previous, current) => previous < target && current >= target,
-        center: AnimatedSwitcher(
-          duration: AppMotion.fast,
-          transitionBuilder:
-              (child, animation) => ScaleTransition(
-                scale: animation,
-                child: FadeTransition(opacity: animation, child: child),
-              ),
-          child:
-              isDone
-                  ? Icon(
-                    Icons.check_rounded,
-                    key: const ValueKey('done'),
-                    size: 30,
-                    color: tokens.brand,
-                  )
-                  : Text(
-                    localizeDigits(context, '$count'),
-                    key: ValueKey(count),
-                    style: AppTextStyles.display(
-                      context,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.ink,
+        center: _Well(
+          child: AnimatedSwitcher(
+            duration: AppMotion.fast,
+            transitionBuilder:
+                (child, animation) => ScaleTransition(
+                  scale: animation,
+                  child: FadeTransition(opacity: animation, child: child),
+                ),
+            child:
+                isDone
+                    ? Icon(
+                      Icons.check_rounded,
+                      key: const ValueKey('done'),
+                      size: 30,
+                      color: tokens.brand,
+                    )
+                    : Text(
+                      localizeDigits(context, '$count'),
+                      key: ValueKey(count),
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.ink,
+                      ),
                     ),
-                  ),
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// A faint disc under the number, so an empty counter still reads as a button.
+class _Well extends StatelessWidget {
+  const _Well({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Container(
+      width: 48,
+      height: 48,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: tokens.brand.withValues(alpha: tokens.isDark ? 0.14 : 0.09),
+      ),
+      child: child,
     );
   }
 }

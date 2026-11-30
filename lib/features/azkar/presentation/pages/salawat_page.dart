@@ -10,7 +10,6 @@ import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/widgets/app_cards.dart';
 import '../../../../core/widgets/app_scaffold.dart';
-import '../../../../core/widgets/app_section.dart';
 import '../../data/salawat_store.dart';
 import '../../domain/salawat_forms.dart';
 import '../widgets/azkar_motion.dart';
@@ -120,9 +119,28 @@ class _SalawatPageState extends State<SalawatPage> {
           const SizedBox(height: AppSpacing.xl),
 
           section(
-            SectionHeader(
-              title: context.tr('salawat_forms'),
-              subtitle: context.tr('salawat_forms_desc'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('salawat_forms'),
+                    style: AppTextStyles.display(
+                      context,
+                      fontSize: 19,
+                      color: tokens.ink,
+                    ),
+                  ),
+                  Text(
+                    context.tr('salawat_forms_desc'),
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           for (final form in SalawatForms.all) ...[
@@ -317,24 +335,29 @@ class _SalawatPageState extends State<SalawatPage> {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Text(
-                    form.sourceAr,
-                    style: AppTextStyles.caption(
-                      context,
-                      fontSize: 12,
-                      color: tokens.goldInk,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        form.sourceAr,
+                        style: AppTextStyles.caption(
+                          context,
+                          fontSize: 12,
+                          color: tokens.goldInk,
+                        ),
+                      ),
+                      if (selected)
+                        Text(
+                          context.tr('azkar_form_active'),
+                          style: AppTextStyles.caption(
+                            context,
+                            fontSize: 11.5,
+                            color: tokens.brand,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                if (selected)
-                  Text(
-                    context.tr('azkar_form_active'),
-                    style: AppTextStyles.caption(
-                      context,
-                      fontSize: 11.5,
-                      color: tokens.brand,
-                    ),
-                  ),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
