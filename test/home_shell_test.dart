@@ -212,6 +212,22 @@ void main() {
       }
     }
 
+    testWidgets(
+      'the condensed circle shows the icon alone, not a squeezed label',
+      (tester) async {
+        await pumpShell(tester, size: const Size(320, 640));
+        expect(find.text('الرئيسية'), findsWidgets);
+
+        await drag(tester, -300);
+        expect(minimized(tester), isTrue);
+        expect(find.text('الرئيسية'), findsNothing);
+        expect(find.byIcon(Icons.home_rounded), findsWidgets);
+
+        await drag(tester, 200);
+        expect(find.text('الرئيسية'), findsWidgets);
+      },
+    );
+
     testWidgets('a tab change brings the bar back', (tester) async {
       await pumpShell(tester, size: const Size(390, 844));
       await drag(tester, -300);
@@ -219,7 +235,7 @@ void main() {
 
       // The condensed bar shows only the open tab; tapping it expands, then
       // another tab can be chosen.
-      await tester.tap(find.text('الرئيسية').first);
+      await tester.tap(find.byIcon(Icons.home_rounded).first);
       await tester.pump(const Duration(milliseconds: 500));
       expect(minimized(tester), isFalse);
       await tester.tap(find.text('القرآن').first);

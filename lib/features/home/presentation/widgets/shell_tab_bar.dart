@@ -80,6 +80,15 @@ class ShellTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The glyphs change with the condensed state (icon only in the circle), so
+    // rebuild on it — it is a handful of widgets, only when it flips.
+    return ListenableBuilder(
+      listenable: minimizeController,
+      builder: (context, _) => _bar(context, minimizeController.minimized),
+    );
+  }
+
+  Widget _bar(BuildContext context, bool minimized) {
     final tokens = context.tokens;
     final direction = Directionality.of(context);
     final rtl = direction == TextDirection.rtl;
@@ -95,40 +104,42 @@ class ShellTabBar extends StatelessWidget {
       child: rtl ? Transform.flip(flipX: true, child: child) : child,
     );
 
-    Widget glyph(
-      IconData icon,
-      String label,
-      Color colour,
-      FontWeight weight,
-    ) => restore(
-      // Scale a long label down to the tab (or to the condensed circle) rather
-      // than letting it spill out of it.
-      SizedBox(
-        width: 46,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 23, color: colour),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: AppTextStyles.bodyFamily,
-                  fontSize: 10.5,
-                  height: 1.2,
-                  fontWeight: weight,
-                  color: colour,
+    Widget glyph(IconData icon, String label, Color colour, FontWeight weight) {
+      // Condensed to one circle there is room for the icon alone — a label
+      // squeezed into 50 px is neither legible nor calm. (The name stays in the
+      // semantics, and the icons are the same ones the labelled bar showed.)
+      if (minimized) {
+        return restore(Icon(icon, size: 25, color: colour));
+      }
+      return restore(
+        // Scale a long label down to the tab rather than letting it spill out.
+        SizedBox(
+          width: 46,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 23, color: colour),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTextStyles.bodyFamily,
+                    fontSize: 10.5,
+                    height: 1.2,
+                    fontWeight: weight,
+                    color: colour,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    }
 
     final bar = GlassTabBar.minimizable(
       tabs: [
