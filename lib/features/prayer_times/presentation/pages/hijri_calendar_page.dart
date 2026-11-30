@@ -295,16 +295,18 @@ class _MonthHeader extends StatelessWidget {
               key: ValueKey('$year-$month'),
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  localizeDigits(
-                    context,
-                    '${context.tr('prayer_hijri_month_$month')} '
-                    '$year ${_yearSuffix(context)}',
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    localizeDigits(
+                      context,
+                      '${context.tr('prayer_hijri_month_$month')} '
+                      '$year ${_yearSuffix(context)}',
+                    ),
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.display(context, fontSize: 21),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.display(context, fontSize: 21),
                 ),
                 Text(
                   localizeDigits(context, range),

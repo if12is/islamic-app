@@ -246,6 +246,7 @@ class _TopRow extends StatelessWidget {
       children: [
         if (placeLabel != null)
           Flexible(
+            flex: 5,
             child: Material(
               color: tokens.brand.withValues(alpha: 0.10),
               shape: const StadiumBorder(),
@@ -297,16 +298,21 @@ class _TopRow extends StatelessWidget {
           ),
         if (dateLabel != null) ...[
           const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              dateLabel!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: AppTextStyles.caption(
-                context,
-                fontSize: 12.5,
-                color: tokens.inkMuted,
+          Flexible(
+            flex: 3,
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  dateLabel!,
+                  maxLines: 1,
+                  style: AppTextStyles.caption(
+                    context,
+                    fontSize: 12.5,
+                    color: tokens.inkMuted,
+                  ),
+                ),
               ),
             ),
           ),
