@@ -29,7 +29,7 @@ class SplashTimeline {
   static const Duration reducedDuration = Duration(milliseconds: 240);
 
   /// Progress at which the tab bar starts to materialize.
-  static const double chromeAt = 0.72;
+  static const double chromeAt = 0.74;
 
   /// Where the logo sits, as an alignment — also the centre of the window.
   static const Alignment logoAnchor = Alignment(0, -0.2);
@@ -42,28 +42,28 @@ class SplashTimeline {
     return curve == null ? value : curve.transform(value);
   }
 
-  /// 1 → 3.4, accelerating: it gathers, then lets go.
+  /// 1 → 3.6, accelerating: it gathers, then lets go.
   static double logoScale(double t) =>
-      1 + 2.4 * _span(t, 0.0, 0.62, Curves.easeInCubic);
+      1 + 2.6 * _span(t, 0.0, 0.66, Curves.easeInCubic);
 
-  /// Gaussian sigma of the logo's blur, 0 → 22.
+  /// Gaussian sigma of the logo's blur, 0 → 24.
   static double logoBlur(double t) =>
-      22 * _span(t, 0.04, 0.6, Curves.easeInOut);
+      24 * _span(t, 0.05, 0.66, Curves.easeInOut);
 
   /// Fully there until the pop begins, gone by the time it has grown.
   static double logoOpacity(double t) =>
-      1 - _span(t, 0.22, 0.62, Curves.easeIn);
+      1 - _span(t, 0.28, 0.68, Curves.easeIn);
 
   /// The wordmark and the spinner let go before the logo does.
   static double detailOpacity(double t) => 1 - _span(t, 0.0, 0.28);
 
-  /// The window's radius as a fraction of the screen diagonal, 0 → 1.15.
+  /// The window's radius as a fraction of the screen's longer side, 0 → 1.3.
   static double irisRadius(double t) =>
-      1.15 * _span(t, 0.1, 0.9, Curves.easeInOutCubic);
+      1.3 * _span(t, 0.16, 0.94, Curves.easeInOutCubic);
 
   /// What is left of the cover once the window has passed: a last veil that
   /// dissolves, so no hard edge is ever left behind.
-  static double veilOpacity(double t) => 1 - _span(t, 0.62, 0.98);
+  static double veilOpacity(double t) => 1 - _span(t, 0.7, 1.0);
 
   /// Whether the glass bar should be on its way in.
   static bool chromeVisible(double t) => t >= chromeAt;
@@ -149,7 +149,11 @@ class SplashCover extends StatelessWidget {
               centre.dy / bounds.height * 2 - 1,
             ),
             radius: math.max(radius / bounds.shortestSide, 0.0001),
-            colors: [tokens.ground, tokens.ground, tokens.ground.withValues(alpha: 0)],
+            colors: [
+              tokens.ground,
+              tokens.ground,
+              tokens.ground.withValues(alpha: 0),
+            ],
             stops: [0, solid, 1],
           ).createShader(bounds);
         },

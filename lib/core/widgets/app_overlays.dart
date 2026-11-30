@@ -66,6 +66,9 @@ class AppSheet {
       surfaceStyle: isSolid ? GlassSurfaceStyle.solid : GlassSurfaceStyle.glass,
       expandedColor: tokens.surface,
       expandedDarkColor: tokens.surface,
+      // A stronger cream / smoked-green tint than a bare glass control, so text
+      // stays legible over whatever scrolls behind the sheet.
+      settings: isSolid ? null : AppGlass.denseSettingsOf(context),
       detents:
           fitted
               ? const {GlassSheetDetent.fitted}
@@ -135,7 +138,10 @@ class _SheetBody extends StatelessWidget {
       child: Column(
         mainAxisSize: fitted ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [header, fitted ? Flexible(child: content) : Expanded(child: content)],
+        children: [
+          header,
+          fitted ? Flexible(child: content) : Expanded(child: content),
+        ],
       ),
     );
   }
@@ -207,7 +213,8 @@ class AppDialog {
             label: action.label,
             isPrimary: action.isPrimary,
             isDestructive: action.isDestructive,
-            tintColor: action.isPrimary && !action.isDestructive ? tokens.brand : null,
+            tintColor:
+                action.isPrimary && !action.isDestructive ? tokens.brand : null,
             onPressed: () {
               Navigator.of(context).pop<T>(action.value);
               action.onPressed?.call();

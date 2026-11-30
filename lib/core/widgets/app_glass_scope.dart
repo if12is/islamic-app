@@ -36,9 +36,35 @@ class AppGlass extends InheritedWidget {
     GlassSurfaceStyle preferred = GlassSurfaceStyle.glass,
   }) => of(context).isSolid ? GlassSurfaceStyle.solid : preferred;
 
+  /// Glass for a floating surface that **carries text** — a sheet, the
+  /// mini-player capsule: the ambient theme tinted harder (cream in light,
+  /// smoked green in dark) and frosted more, so the words stay legible over
+  /// whatever scrolls behind. Pass it as `settings:` to a package glass widget.
+  ///
+  /// Follows the style (iOS 27 / iOS 26) and the intensity setting.
+  static LiquidGlassSettings denseSettingsOf(BuildContext context) {
+    final tokens = context.tokens;
+    final glass = of(context);
+    final base =
+        glass.style == GlassStyleMode.ios26
+            ? LiquidGlassSettings.ios26(context)
+            : LiquidGlassSettings.ios27(context);
+    final strength = ((glass.intensity - 1) * 0.5 + 1).clamp(0.8, 1.2);
+    return GlassThemeSettings(
+      glassColor:
+          tokens.isDark
+              ? tokens.surfaceRaised.withValues(
+                alpha: (0.78 * strength).clamp(0.5, 0.95),
+              )
+              : tokens.surface.withValues(
+                alpha: (0.86 * strength).clamp(0.5, 0.95),
+              ),
+      frost: 16 * glass.intensity,
+    ).applyTo(base);
+  }
+
   @override
-  bool updateShouldNotify(AppGlass oldWidget) =>
-      oldWidget.settings != settings;
+  bool updateShouldNotify(AppGlass oldWidget) => oldWidget.settings != settings;
 }
 
 /// Mounts the glass system for the whole app. Place it **inside**

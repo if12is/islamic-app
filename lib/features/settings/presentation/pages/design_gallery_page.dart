@@ -17,6 +17,7 @@ import '../../../../core/widgets/islamic_icon.dart';
 import '../../../../core/widgets/motif_icon.dart';
 import '../../../../core/widgets/shortcut_grid.dart';
 import '../../../../shared/providers/app_providers.dart';
+import '../widgets/glass_catalogue.dart';
 
 /// Every component in the library, on one screen.
 ///
@@ -399,6 +400,9 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
               ),
             ],
           ),
+
+          // The Liquid Glass catalogue: settings + every shared glass widget.
+          const GlassCatalogue(),
         ],
       ),
     );

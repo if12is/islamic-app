@@ -84,7 +84,8 @@ class _ShellSearchSheetState extends State<ShellSearchSheet> {
     navigator.pop();
     navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) => SurahReaderPage(surahNumber: surah, initialVerse: verse),
+        builder:
+            (_) => SurahReaderPage(surahNumber: surah, initialVerse: verse),
       ),
     );
   }
@@ -197,7 +198,9 @@ class _ShellSearchSheetState extends State<ShellSearchSheet> {
                   for (final surah in _surahs)
                     _SurahRow(
                       title: arabic ? surah.nameAr : surah.nameEn,
-                      meta: '${surah.versesCount} ${context.tr('ayah_word')}',
+                      meta:
+                          '${localizeDigits(context, '${surah.versesCount}')} '
+                          '${context.tr('ayah_word')}',
                       badge: localizeDigits(context, '${surah.id}'),
                       onTap: () => _openSurah(surah.id),
                     ),
@@ -211,7 +214,10 @@ class _ShellSearchSheetState extends State<ShellSearchSheet> {
                           ' · ${localizeDigits(context, '${verse.numberInSurah}')}',
                       text: verse.text,
                       onTap:
-                          () => _openSurah(verse.surahNumber, verse.numberInSurah),
+                          () => _openSurah(
+                            verse.surahNumber,
+                            verse.numberInSurah,
+                          ),
                     ),
                 ],
               ],
@@ -263,7 +269,13 @@ class _SurahRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppListRow(title: title, meta: meta, badge: badge, onTap: onTap, dense: true);
+    return AppListRow(
+      title: title,
+      meta: meta,
+      badge: badge,
+      onTap: onTap,
+      dense: true,
+    );
   }
 }
 

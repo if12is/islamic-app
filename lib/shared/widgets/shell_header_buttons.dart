@@ -36,7 +36,8 @@ class ShellThemeButton extends ConsumerWidget {
       child: GlassIconButton(
         onPressed: () => ref.read(themeModeProvider.notifier).toggleTheme(),
         size: 44,
-        surfaceStyle: AppGlass.of(context).isSolid ? GlassSurfaceStyle.solid : null,
+        surfaceStyle:
+            AppGlass.of(context).isSolid ? GlassSurfaceStyle.solid : null,
         color: AppGlass.of(context).isSolid ? tokens.surfaceRaised : null,
         icon: AnimatedSwitcher(
           duration: AppMotion.base,
@@ -84,7 +85,8 @@ class ShellProfileButton extends ConsumerWidget {
         width: 44,
         height: 44,
         label: context.tr('profile'),
-        surfaceStyle: AppGlass.of(context).isSolid ? GlassSurfaceStyle.solid : null,
+        surfaceStyle:
+            AppGlass.of(context).isSolid ? GlassSurfaceStyle.solid : null,
         color: AppGlass.of(context).isSolid ? tokens.surfaceRaised : null,
         child:
             initial.isEmpty

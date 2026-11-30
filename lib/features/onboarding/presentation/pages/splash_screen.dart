@@ -176,8 +176,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       children: [
         if (!_showOnboarding)
           HomePage(startupGate: _gate.future, chromeVisible: _chromeVisible),
-        if (!_revealed)
-          SplashCover(progress: _reveal, reduceMotion: reduce),
+        if (!_revealed) SplashCover(progress: _reveal, reduceMotion: reduce),
       ],
     );
   }

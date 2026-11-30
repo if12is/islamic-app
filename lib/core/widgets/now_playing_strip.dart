@@ -376,9 +376,7 @@ class _MiniPlayerCapsule extends StatelessWidget {
                 ),
               )
               : Icon(
-                entry.playing
-                    ? Icons.pause_rounded
-                    : Icons.play_arrow_rounded,
+                entry.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 size: 30,
                 color: tokens.ink,
               ),
@@ -446,7 +444,14 @@ class _MiniPlayerCapsule extends StatelessWidget {
                   _CapsuleButton(
                     tooltip: context.tr(entry.skipTooltipKey),
                     onTap: skip,
-                    child: Icon(entry.skipIcon, size: 26, color: tokens.ink),
+                    child: Icon(
+                      entry.skipIcon,
+                      size: 26,
+                      color: tokens.ink,
+                      // The canonical "forward 30" glyph in both directions —
+                      // mirrored it reads as a rewind.
+                      textDirection: TextDirection.ltr,
+                    ),
                   ),
               ],
             ),
@@ -484,6 +489,7 @@ class _MiniPlayerCapsule extends StatelessWidget {
         height: MiniPlayer.height,
         shape: const LiquidRoundedSuperellipse(borderRadius: 30),
         useOwnLayer: true,
+        settings: solid ? null : AppGlass.denseSettingsOf(context),
         quality: solid ? GlassQuality.minimal : null,
         color: solid ? tokens.surfaceRaised : null,
         child: capsule,

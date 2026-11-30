@@ -167,14 +167,16 @@ class AppChip extends StatelessWidget {
       icon: icon == null ? null : Icon(icon),
       activeColor: tokens.brand,
       foregroundColor: tokens.ink,
-      activeForegroundColor: tokens.isDark ? tokens.ground : tokens.surfaceRaised,
+      activeForegroundColor:
+          tokens.isDark ? tokens.ground : tokens.surfaceRaised,
       labelStyle: TextStyle(
         fontFamily: AppTextStyles.bodyFamily,
         fontSize: 13,
         fontWeight: FontWeight.w600,
       ),
       minHeight: 36,
-      surfaceStyle: AppGlass.of(context).isSolid ? GlassSurfaceStyle.solid : null,
+      surfaceStyle:
+          AppGlass.of(context).isSolid ? GlassSurfaceStyle.solid : null,
     );
   }
 }
@@ -240,12 +242,13 @@ class AppListTile extends StatelessWidget {
 
     return MergeSemantics(
       child: InkWell(
-        onTap: onTap == null
-            ? null
-            : () {
-              HapticFeedback.selectionClick();
-              onTap!();
-            },
+        onTap:
+            onTap == null
+                ? null
+                : () {
+                  HapticFeedback.selectionClick();
+                  onTap!();
+                },
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
@@ -504,7 +507,8 @@ class AppTextField extends StatelessWidget {
         fontSize: 14.5,
         color: tokens.inkFaint,
       ),
-      surfaceStyle: AppGlass.of(context).isSolid ? GlassSurfaceStyle.solid : null,
+      surfaceStyle:
+          AppGlass.of(context).isSolid ? GlassSurfaceStyle.solid : null,
       color: AppGlass.of(context).isSolid ? tokens.surfaceRaised : null,
     );
   }

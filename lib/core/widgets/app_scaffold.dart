@@ -9,6 +9,7 @@ import '../localization/app_localizations.dart';
 import '../theme/app_density.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/design_tokens.dart';
+import '../utils/test_environment.dart';
 import 'app_buttons.dart';
 import 'app_glass_scope.dart';
 import 'app_shell_scope.dart';
@@ -30,12 +31,14 @@ import 'seasonal_decor.dart';
 /// * **Single owner:** inside the home shell a tab's `AppScaffold` does not
 ///   paint another one (see `AppShellScope`).
 class MeshBackground extends StatefulWidget {
-  const MeshBackground({super.key, required this.child, this.animated = true});
+  const MeshBackground({super.key, required this.child, this.animated});
 
   final Widget child;
 
-  /// Set `false` for a static wash (screenshots, tests, heavy screens).
-  final bool animated;
+  /// `false` for a static wash (screenshots, heavy screens). The default
+  /// (`null`) animates — except under `flutter test`, where a perpetual
+  /// animation would stop `pumpAndSettle` from ever settling.
+  final bool? animated;
 
   @override
   State<MeshBackground> createState() => _MeshBackgroundState();
@@ -68,7 +71,7 @@ class _MeshBackgroundState extends State<MeshBackground>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final animate =
-        widget.animated &&
+        (widget.animated ?? !isRunningFlutterTest) &&
         !MediaQuery.disableAnimationsOf(context) &&
         !AppGlass.of(context).isSolid;
     if (animate && !_ticker.isActive) {
@@ -437,7 +440,9 @@ class AppScaffold extends StatelessWidget {
             ? AppGlassBar(
               scrollUnder: scrollUnder,
               largeTitleController: largeTitleController,
-              leading: leading ?? (showBack ? AppBackButton(onPressed: onBack) : null),
+              leading:
+                  leading ??
+                  (showBack ? AppBackButton(onPressed: onBack) : null),
               title:
                   titleWidget ??
                   (title == null
@@ -490,6 +495,30 @@ class AppScaffold extends StatelessWidget {
       content = MeshBackground(child: content);
     }
 
-    return Directionality(textDirection: context.appTextDirection, child: content);
+    if (shell != null) {
+      // A tab page lives under the floating bar, so a plain SnackBar would
+      // slide in *behind* it. Lift snackbars above the bar (and the mini-player
+      // while it is up). New code should prefer `AppToast`, which floats at the
+      // top and needs no help.
+      final theme = Theme.of(context);
+      content = Theme(
+        data: theme.copyWith(
+          snackBarTheme: theme.snackBarTheme.copyWith(
+            insetPadding: EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.navClearance - 12 + shell.extraBottomInset,
+            ),
+          ),
+        ),
+        child: content,
+      );
+    }
+
+    return Directionality(
+      textDirection: context.appTextDirection,
+      child: content,
+    );
   }
 }

@@ -74,29 +74,28 @@ class AppGlassButton extends StatelessWidget {
     final enabled = onPressed != null && !loading;
     final solid = AppGlass.of(context).isSolid;
 
-    final (Color? tint, Color foreground, GlassButtonStyle glassStyle) =
-        switch (style) {
-          AppButtonStyle.primary => (
-            tokens.brand,
-            tokens.isDark ? tokens.ground : tokens.surfaceRaised,
-            GlassButtonStyle.prominent,
-          ),
-          AppButtonStyle.accent => (
-            tokens.gold,
-            tokens.onGold,
-            GlassButtonStyle.prominent,
-          ),
-          AppButtonStyle.glass => (
-            null,
-            tokens.ink,
-            GlassButtonStyle.filled,
-          ),
-          AppButtonStyle.quiet => (
-            null,
-            tokens.brand,
-            GlassButtonStyle.transparent,
-          ),
-        };
+    final (
+      Color? tint,
+      Color foreground,
+      GlassButtonStyle glassStyle,
+    ) = switch (style) {
+      AppButtonStyle.primary => (
+        tokens.brand,
+        tokens.isDark ? tokens.ground : tokens.surfaceRaised,
+        GlassButtonStyle.prominent,
+      ),
+      AppButtonStyle.accent => (
+        tokens.gold,
+        tokens.onGold,
+        GlassButtonStyle.prominent,
+      ),
+      AppButtonStyle.glass => (null, tokens.ink, GlassButtonStyle.filled),
+      AppButtonStyle.quiet => (
+        null,
+        tokens.brand,
+        GlassButtonStyle.transparent,
+      ),
+    };
 
     final textStyle = TextStyle(
       fontFamily: AppTextStyles.bodyFamily,
@@ -154,9 +153,9 @@ class AppGlassButton extends StatelessWidget {
     return expand
         ? SizedBox(width: double.infinity, child: button)
         : ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 96),
-            child: button,
-          );
+          constraints: const BoxConstraints(minWidth: 96),
+          child: button,
+        );
   }
 }
 

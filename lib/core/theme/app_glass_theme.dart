@@ -114,7 +114,9 @@ class AppGlassTheme {
     if (tokens.isDark) {
       return tokens.ink.withValues(alpha: (0.12 * intensity).clamp(0.05, 0.3));
     }
-    return tokens.surface.withValues(alpha: (0.55 * intensity).clamp(0.25, 0.85));
+    return tokens.surface.withValues(
+      alpha: (0.55 * intensity).clamp(0.25, 0.85),
+    );
   }
 
   static double? _scaled(double? value, double factor) =>

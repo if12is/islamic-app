@@ -60,7 +60,8 @@ class GlassContainer extends StatelessWidget {
       padding: padding,
       margin: margin,
       shape: lg.LiquidRoundedSuperellipse(borderRadius: borderRadius),
-      surfaceStyle: solid ? lg.GlassSurfaceStyle.solid : lg.GlassSurfaceStyle.glass,
+      surfaceStyle:
+          solid ? lg.GlassSurfaceStyle.solid : lg.GlassSurfaceStyle.glass,
       color: solid ? tokens.surfaceRaised : null,
       settings:
           opacity == null || solid

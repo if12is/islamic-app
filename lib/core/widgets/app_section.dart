@@ -223,25 +223,41 @@ class PillSelector<T> extends StatelessWidget {
             ),
           );
         } else {
+          // The package's scrollable track keeps its lens in physical (left to
+          // right) coordinates and does not mirror for Arabic, so in RTL it is
+          // laid out left-to-right with the segments reversed — the first
+          // option still ends up at the right edge, and the lens lands on the
+          // option that is actually selected.
+          final rtl = direction == TextDirection.rtl;
+          final count = options.length;
+          final shown = rtl ? segments.reversed.toList() : segments;
+          final current = selectedIndex < 0 ? 0 : selectedIndex;
           control = SizedBox(
             width: available,
-            child: GlassSegmentedControl.scrollable(
-              segments: segments,
-              selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
-              onSegmentSelected: (i) => onChanged(options[i].value),
-              height: height,
-              labelPadding: EdgeInsets.symmetric(horizontal: labelPad),
-              selectedTextStyle: selectedStyle,
-              unselectedTextStyle: unselectedStyle,
-              backgroundColor: tokens.groundAlt.withValues(alpha: 0.7),
-              selectedIconColor: tokens.brand,
-              unselectedIconColor: tokens.inkFaint,
-              iconSize: 18,
-              quality: solid ? GlassQuality.minimal : null,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: GlassSegmentedControl.scrollable(
+                segments: shown,
+                selectedIndex: rtl ? count - 1 - current : current,
+                onSegmentSelected:
+                    (i) => onChanged(options[rtl ? count - 1 - i : i].value),
+                height: height,
+                labelPadding: EdgeInsets.symmetric(horizontal: labelPad),
+                selectedTextStyle: selectedStyle,
+                unselectedTextStyle: unselectedStyle,
+                backgroundColor: tokens.groundAlt.withValues(alpha: 0.7),
+                selectedIconColor: tokens.brand,
+                unselectedIconColor: tokens.inkFaint,
+                iconSize: 18,
+                quality: solid ? GlassQuality.minimal : null,
+              ),
             ),
           );
         }
-        return Align(alignment: AlignmentDirectional.centerStart, child: control);
+        return Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: control,
+        );
       },
     );
   }

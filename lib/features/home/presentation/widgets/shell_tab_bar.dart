@@ -34,9 +34,14 @@ class ShellDestination {
 /// A glass capsule of icon + label tabs where the selected tab is a lifted
 /// lens that slides and jellies between them, a separate round glass button at
 /// the trailing end (search), and — only while audio is loaded — the
-/// [MiniPlayer] capsule riding above. It condenses to the selected tab's
-/// circle while the page scrolls down (`GlassTabBar.minimizable`) and the
-/// player tucks in beside it.
+/// [MiniPlayer] capsule riding above.
+///
+/// Built on `GlassTabBar.bottom` with an `extraButton`, **not** on
+/// `.minimizable`/`.searchable`: those two pin their trailing button to the
+/// physical right edge, which is the wrong side in Arabic. `.bottom` lets the
+/// button be placed on either physical side, so it is on the left (trailing)
+/// in RTL and the right in LTR, with the tabs ordered the reading way. The
+/// price is that the bar does not condense while scrolling.
 ///
 /// Destinations are given in *logical* order; the package lays them out in the
 /// reading direction, so in Arabic the first is at the right edge.
@@ -46,7 +51,6 @@ class ShellTabBar extends StatelessWidget {
     required this.destinations,
     required this.selectedTab,
     required this.onSelected,
-    required this.minimizeController,
     required this.onSearch,
     required this.searchLabel,
     this.showMiniPlayer = false,
@@ -57,7 +61,6 @@ class ShellTabBar extends StatelessWidget {
   /// The open tab, as a logical tab index (not a position in [destinations]).
   final int selectedTab;
   final ValueChanged<int> onSelected;
-  final GlassTabBarMinimizeController minimizeController;
   final VoidCallback onSearch;
   final String searchLabel;
 
@@ -72,7 +75,9 @@ class ShellTabBar extends StatelessWidget {
     );
     final solid = AppGlass.of(context).isSolid;
 
-    return GlassTabBar.minimizable(
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+
+    return GlassTabBar.bottom(
       tabs: [
         for (final destination in destinations)
           GlassTab(
@@ -84,19 +89,23 @@ class ShellTabBar extends StatelessWidget {
       ],
       selectedIndex: selectedPosition < 0 ? 0 : selectedPosition,
       onTabSelected: (position) => onSelected(destinations[position].tabIndex),
-      minimizeController: minimizeController,
-      onMinimizedTabTap: minimizeController.expand,
-      trailingButton: GlassTabBarTrailingButton(
+      extraButton: GlassTabBarExtraButton(
         icon: const Icon(Icons.search_rounded),
         label: searchLabel,
         onTap: onSearch,
+        // The trailing end: left in Arabic, right in English.
+        placement:
+            rtl
+                ? GlassExtraButtonPlacement.left
+                : GlassExtraButtonPlacement.right,
       ),
-      bottomAccessory: showMiniPlayer
-          ? const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 21),
-              child: MiniPlayer(),
-            )
-          : null,
+      bottomAccessory:
+          showMiniPlayer
+              ? const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 21),
+                child: MiniPlayer(),
+              )
+              : null,
       bottomAccessoryEnabled: showMiniPlayer,
       bottomAccessoryHeight: MiniPlayer.height,
       bottomAccessorySpacing: 8,

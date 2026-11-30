@@ -118,9 +118,7 @@ class GlassSettings {
       quality: GlassQualityMode.fromId(_string(prefs, qualityKey)),
       style: GlassStyleMode.fromId(_string(prefs, styleKey)),
       intensity: _clampIntensity(
-        storedIntensity is num
-            ? storedIntensity.toDouble()
-            : defaultIntensity,
+        storedIntensity is num ? storedIntensity.toDouble() : defaultIntensity,
       ),
       reduceTransparency: prefs.get(reduceTransparencyKey) == true,
     );
@@ -147,7 +145,8 @@ class GlassSettings {
       other.reduceTransparency == reduceTransparency;
 
   @override
-  int get hashCode => Object.hash(quality, style, intensity, reduceTransparency);
+  int get hashCode =>
+      Object.hash(quality, style, intensity, reduceTransparency);
 
   @override
   String toString() =>
