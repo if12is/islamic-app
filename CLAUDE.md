@@ -41,5 +41,8 @@ Always target the latest stable Flutter SDK and newest compatible packages (`flu
 - Prefer Material 3 widgets (`FilledButton`, `NavigationBar`, `MenuAnchor`, `SegmentedButton`).
 - Strings via `context.tr`. Theme via `AppTheme` / `design_colors.dart`.
 - HTTP only via `SecureHttpClient`. Log with `AppLogger`.
-- `HomePage` is the live navigator (IndexedStack). `app_router.dart` is a stub until wired.
+- `HomePage` is the live navigator (IndexedStack under a glass tab bar). `app_router.dart` is a stub until wired.
+- UI is Liquid Glass: use the shared `App*` widgets (`AppGlassButton`, `AppSheet`, `AppDialog`, `AppToast`, …) from
+  `lib/core/widgets/`, not raw Material buttons/dialogs/sheets or the package directly. Read `docs/GLASS_DESIGN.md`.
+- Extra UI strings go in `lib/core/localization/extra/strings_*.dart`, not the base dictionary.
 - Do not commit `build/`, secrets, or file-mode-only changes.

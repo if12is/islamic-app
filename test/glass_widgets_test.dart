@@ -76,7 +76,11 @@ void main() {
       children: [
         for (var i = 0; i < 3; i++) AppCard(child: Text('بطاقة ${i + 1}')),
         const SizedBox(height: AppSpacing.md),
-        AppGlassButton(label: 'تشغيل', icon: Icons.play_arrow, onPressed: () {}),
+        AppGlassButton(
+          label: 'تشغيل',
+          icon: Icons.play_arrow,
+          onPressed: () {},
+        ),
         const SizedBox(height: AppSpacing.md),
         Row(
           children: [
@@ -211,40 +215,41 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('PillSelector picks the option that was tapped (RTL, scrolling)', (
-      tester,
-    ) async {
-      viewport(tester, const Size(360, 780));
-      var value = 0;
-      await tester.pumpWidget(
-        app(
-          Scaffold(
-            body: StatefulBuilder(
-              builder:
-                  (context, setState) => Padding(
-                    padding: const EdgeInsets.all(AppSpacing.page),
-                    child: PillSelector<int>(
-                      value: value,
-                      onChanged: (v) => setState(() => value = v),
-                      options: const [
-                        PillOption(value: 0, label: 'السور'),
-                        PillOption(value: 1, label: 'الأجزاء'),
-                        PillOption(value: 2, label: 'الأحزاب'),
-                        PillOption(value: 3, label: 'الصفحات'),
-                        PillOption(value: 4, label: 'السجدات'),
-                      ],
+    testWidgets(
+      'PillSelector picks the option that was tapped (RTL, scrolling)',
+      (tester) async {
+        viewport(tester, const Size(360, 780));
+        var value = 0;
+        await tester.pumpWidget(
+          app(
+            Scaffold(
+              body: StatefulBuilder(
+                builder:
+                    (context, setState) => Padding(
+                      padding: const EdgeInsets.all(AppSpacing.page),
+                      child: PillSelector<int>(
+                        value: value,
+                        onChanged: (v) => setState(() => value = v),
+                        options: const [
+                          PillOption(value: 0, label: 'السور'),
+                          PillOption(value: 1, label: 'الأجزاء'),
+                          PillOption(value: 2, label: 'الأحزاب'),
+                          PillOption(value: 3, label: 'الصفحات'),
+                          PillOption(value: 4, label: 'السجدات'),
+                        ],
+                      ),
                     ),
-                  ),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('الأجزاء').first);
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(value, 1, reason: 'the tap must land on the option under it');
-      expect(tester.takeException(), isNull);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('الأجزاء').first);
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(value, 1, reason: 'the tap must land on the option under it');
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('AppSwitchTile toggles from the whole row', (tester) async {
       viewport(tester, const Size(390, 780));
