@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
-import '../../../../core/widgets/star_outline.dart';
+import '../../../../core/widgets/photo_card_background.dart';
 import '../../../../core/widgets/staggered_entrance.dart';
 import 'home_progress.dart';
 
-/// The gold card that sits under the prayer hero: pick up where you stopped.
+/// The card that sits under the prayer hero: pick up where you stopped.
 ///
-/// The one place on the dashboard where a large block of the accent colour is
-/// allowed. Text on it is the deep ink, never white. A thin bar shows how far
-/// into the surah the reader got, and the whole card is the "continue" button.
+/// It lies on a photograph of an illuminated Quran opening, under a deep green
+/// scrim, so its text is light and its one accent - the "continue" button and
+/// the progress bar - is the gold. A thin bar shows how far into the surah the
+/// reader got, and the whole card is the "continue" button.
 class LastReadCard extends StatefulWidget {
   const LastReadCard({
     super.key,
@@ -54,7 +55,8 @@ class _LastReadCardState extends State<LastReadCard> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final ink = tokens.onGold;
+    final ink = PhotoCardBackground.ink;
+    final gold = PhotoCardBackground.accent(tokens);
 
     return PressScale(
       pressed: _pressed,
@@ -62,203 +64,182 @@ class _LastReadCardState extends State<LastReadCard> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: AppRadii.lgAll,
-          gradient: LinearGradient(
-            begin: AlignmentDirectional.topStart,
-            end: AlignmentDirectional.bottomEnd,
-            colors: tokens.heroGradient,
-          ),
-          // A lit rim, like the edge of a glass plate catching the light.
-          border: Border.all(
-            color: tokens.surfaceRaised.withValues(alpha: 0.45),
-          ),
           boxShadow: AppShadows.lift(tokens.ink),
         ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: AppRadii.lgAll,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: widget.onTap,
-            onHighlightChanged: (value) => setState(() => _pressed = value),
-            child: Stack(
-              children: [
-                // An eight-point star, too large for the card, bleeding off
-                // the end edge: texture, not a picture.
-                PositionedDirectional(
-                  end: -34,
-                  top: -30,
-                  width: 190,
-                  height: 190,
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: StarOutlinePainter(
-                        color: ink.withValues(alpha: 0.08),
-                        strokeWidth: 1.2,
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.md,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: ink.withValues(alpha: 0.12),
-                                borderRadius: AppRadii.pillAll,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.auto_stories_rounded,
-                                    size: 15,
-                                    color: ink,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      widget.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTextStyles.caption(
-                                        context,
-                                        color: ink,
-                                        fontSize: 12.5,
-                                      ).copyWith(fontWeight: FontWeight.w700),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          const Spacer(),
-                          if (widget.secondaryLabel != null &&
-                              widget.onSecondaryTap != null)
-                            _HistoryButton(
-                              label: widget.secondaryLabel!,
-                              onTap: widget.onSecondaryTap!,
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        widget.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.display(
-                          context,
-                          fontSize: 28,
-                          height: 1.3,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.position,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption(
-                          context,
-                          color: ink.withValues(alpha: 0.84),
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      LayoutBuilder(
-                        builder: (context, box) {
-                          final wide = box.maxWidth >= 290;
-                          final progress = Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AnimatedBar(
-                                value: widget.progress,
-                                height: 7,
-                                color: ink,
-                                track: ink.withValues(alpha: 0.16),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                widget.progressLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.caption(
-                                  context,
-                                  color: ink.withValues(alpha: 0.78),
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ],
-                          );
-                          final button = Container(
-                            height: 44,
-                            width: wide ? null : double.infinity,
+        child: PhotoCardBackground(
+          photo: CardPhoto.quran,
+          // The ripple needs a Material above the picture, not under it.
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: AppRadii.lgAll,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: widget.onTap,
+              onHighlightChanged: (value) => setState(() => _pressed = value),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.lg,
+                              horizontal: AppSpacing.md,
+                              vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: ink,
+                              color: ink.withValues(alpha: 0.16),
                               borderRadius: AppRadii.pillAll,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Flexible(
-                                  child: Text(
-                                    widget.actionLabel,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: AppTextStyles.bodyFamily,
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: tokens.goldBright,
-                                    ),
-                                  ),
+                                Icon(
+                                  Icons.auto_stories_rounded,
+                                  size: 15,
+                                  color: ink,
                                 ),
                                 const SizedBox(width: 6),
-                                Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 18,
-                                  color: tokens.goldBright,
+                                Flexible(
+                                  child: Text(
+                                    widget.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.caption(
+                                      context,
+                                      color: ink,
+                                      fontSize: 12.5,
+                                    ).copyWith(fontWeight: FontWeight.w700),
+                                  ),
                                 ),
                               ],
                             ),
-                          );
-                          if (wide) {
-                            return Row(
-                              children: [
-                                Expanded(child: progress),
-                                const SizedBox(width: AppSpacing.lg),
-                                button,
-                              ],
-                            );
-                          }
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        const Spacer(),
+                        if (widget.secondaryLabel != null &&
+                            widget.onSecondaryTap != null)
+                          _HistoryButton(
+                            label: widget.secondaryLabel!,
+                            onTap: widget.onSecondaryTap!,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      widget.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 28,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.position,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption(
+                        context,
+                        color: PhotoCardBackground.inkMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        // Side by side only when the button and a readable bar both fit: the
+                        // button grows with the text scale, so the threshold does too.
+                        final scale = MediaQuery.textScalerOf(context).scale(1);
+                        final wide =
+                            box.maxWidth >= 290 * scale.clamp(1.0, 2.0);
+                        final progress = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AnimatedBar(
+                              value: widget.progress,
+                              height: 7,
+                              color: gold,
+                              track: ink.withValues(alpha: 0.24),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              widget.progressLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.caption(
+                                context,
+                                color: PhotoCardBackground.inkMuted,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        );
+                        final button = Container(
+                          height: 44,
+                          width: wide ? null : double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg,
+                          ),
+                          decoration: BoxDecoration(
+                            color: gold,
+                            borderRadius: AppRadii.pillAll,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              progress,
-                              const SizedBox(height: AppSpacing.md),
+                              Flexible(
+                                child: Text(
+                                  widget.actionLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: AppTextStyles.bodyFamily,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: tokens.onGold,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                                color: tokens.onGold,
+                              ),
+                            ],
+                          ),
+                        );
+                        if (wide) {
+                          return Row(
+                            children: [
+                              Expanded(child: progress),
+                              const SizedBox(width: AppSpacing.lg),
                               button,
                             ],
                           );
-                        },
-                      ),
-                    ],
-                  ),
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            progress,
+                            const SizedBox(height: AppSpacing.md),
+                            button,
+                          ],
+                        );
+                      },
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -275,7 +256,7 @@ class _HistoryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = context.tokens.onGold;
+    final ink = PhotoCardBackground.ink;
 
     return Material(
       color: Colors.transparent,

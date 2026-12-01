@@ -16,6 +16,7 @@ import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/custom_loader.dart';
+import '../../../../core/widgets/photo_card_background.dart';
 import '../../../../shared/widgets/shell_header_buttons.dart';
 import '../../../home/domain/custom_wird.dart';
 import '../../../home/presentation/providers/ayah_provider.dart';
@@ -464,6 +465,7 @@ class _AzkarPageState extends ConsumerState<AzkarPage> {
                       : 'azkar_start_now',
                 ),
         ornament: beforeNoon ? HeroOrnament.mosque : HeroOrnament.crescent,
+        photo: beforeNoon ? CardPhoto.morning : CardPhoto.dusk,
         height: 132,
         onTap: () => _navigateToDetails(snapshot.category),
       ),

@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassSurfaceStyle, InheritedGlassSurfaceStyle;
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/widgets/app_buttons.dart';
-import '../../../../core/widgets/app_cards.dart';
-import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_section.dart';
-import '../../../../core/widgets/motif_icon.dart';
+import '../../../../core/widgets/photo_card_background.dart';
 import '../providers/ayah_provider.dart';
 
 /// The verse of the day, as a quiet card rather than a shouting one: the
-/// verse in the Mushaf face with a small ornament over it, the surah and number
-/// on a chip, and the two things you may want to do with it.
+/// verse in the Mushaf face on a photograph under a deep scrim, the surah and
+/// number on a chip, and the two things you may want to do with it.
 class AyahOfDayCard extends ConsumerWidget {
   const AyahOfDayCard({super.key});
 
@@ -27,41 +27,56 @@ class AyahOfDayCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ayahAsync = ref.watch(dailyAyahProvider);
 
-    return AppCard(
-      corners: true,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.sm,
+    final tokens = context.tokens;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: AppRadii.lgAll,
+        boxShadow: AppShadows.soft(tokens.ink),
       ),
-      child: AnimatedSize(
-        duration: AppMotion.base,
-        curve: AppMotion.enter,
-        alignment: Alignment.topCenter,
-        child: AnimatedSwitcher(
-          duration: AppMotion.base,
-          switchInCurve: AppMotion.enter,
-          child: KeyedSubtree(
-            key: ValueKey<Object>(
-              ayahAsync.when(
-                skipLoadingOnReload: true,
-                data: (data) => data['number'] ?? data['text'] ?? 'data',
-                loading: () => 'loading',
-                error: (_, _) => 'error',
-              ),
+      child: PhotoCardBackground(
+        photo: CardPhoto.ayah,
+        child: InheritedGlassSurfaceStyle(
+          surfaceStyle: GlassSurfaceStyle.solid,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.sm,
             ),
-            child: ayahAsync.when(
-              skipLoadingOnReload: true,
-              loading: () => const _AyahSkeleton(),
-              error:
-                  (_, _) => _AyahError(
-                    onShuffle:
-                        () =>
-                            ref.read(dailyAyahIndexProvider.notifier).shuffle(),
-                    onRetry: () => ref.invalidate(dailyAyahProvider),
+            child: AnimatedSize(
+              duration: AppMotion.base,
+              curve: AppMotion.enter,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: AppMotion.base,
+                switchInCurve: AppMotion.enter,
+                child: KeyedSubtree(
+                  key: ValueKey<Object>(
+                    ayahAsync.when(
+                      skipLoadingOnReload: true,
+                      data: (data) => data['number'] ?? data['text'] ?? 'data',
+                      loading: () => 'loading',
+                      error: (_, _) => 'error',
+                    ),
                   ),
-              data: (ayahData) => _AyahBody(data: ayahData),
+                  child: ayahAsync.when(
+                    skipLoadingOnReload: true,
+                    loading: () => const _AyahSkeleton(),
+                    error:
+                        (_, _) => _AyahError(
+                          onShuffle:
+                              () =>
+                                  ref
+                                      .read(dailyAyahIndexProvider.notifier)
+                                      .shuffle(),
+                          onRetry: () => ref.invalidate(dailyAyahProvider),
+                        ),
+                    data: (ayahData) => _AyahBody(data: ayahData),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -77,7 +92,6 @@ class _AyahBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tokens = context.tokens;
     final text = (data['text'] as String? ?? '').trim();
     final numberInSurah = data['numberInSurah'] as int? ?? 1;
     final surahMap =
@@ -104,14 +118,14 @@ class _AyahBody extends ConsumerWidget {
                 vertical: 5,
               ),
               decoration: BoxDecoration(
-                color: tokens.brand.withValues(alpha: 0.10),
+                color: PhotoCardBackground.ink.withValues(alpha: 0.16),
                 borderRadius: AppRadii.pillAll,
               ),
               child: Text(
                 label,
                 style: AppTextStyles.caption(
                   context,
-                  color: tokens.brand,
+                  color: PhotoCardBackground.ink,
                   fontSize: 12.5,
                 ).copyWith(fontWeight: FontWeight.w700),
               ),
@@ -119,6 +133,7 @@ class _AyahBody extends ConsumerWidget {
             const Spacer(),
             GhostIconButton(
               icon: Icons.copy_rounded,
+              color: PhotoCardBackground.inkMuted,
               tooltip: context.tr('copy'),
               onTap: () async {
                 await Clipboard.setData(ClipboardData(text: '$text\n$label'));
@@ -133,25 +148,13 @@ class _AyahBody extends ConsumerWidget {
             ),
             GhostIconButton(
               icon: Icons.shuffle_rounded,
+              color: PhotoCardBackground.inkMuted,
               tooltip: context.tr('random_ayah'),
               onTap: () => ref.read(dailyAyahIndexProvider.notifier).shuffle(),
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
-        Center(
-          child: SizedBox(
-            width: 22,
-            height: 22,
-            child: CustomPaint(
-              painter: MotifPainter(
-                motif: Motif.star8,
-                color: tokens.gold.withValues(alpha: 0.9),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: AppSpacing.sm),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
           child: Text(
@@ -162,7 +165,7 @@ class _AyahBody extends ConsumerWidget {
               context,
               fontSize: 25,
               height: 2.0,
-              color: tokens.ink,
+              color: PhotoCardBackground.ink,
             ),
           ),
         ),
@@ -177,8 +180,7 @@ class _AyahSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    final wash = tokens.ink.withValues(alpha: tokens.isDark ? 0.10 : 0.06);
+    final wash = PhotoCardBackground.ink.withValues(alpha: 0.18);
 
     Widget bar(double? width) => Container(
       width: width,
@@ -211,16 +213,14 @@ class _AyahError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
-
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Column(
         children: [
-          const AppIconTile(
+          Icon(
             Icons.menu_book_rounded,
-            role: AppIconRole.card,
-            tone: AppIconTone.neutral,
+            size: 28,
+            color: PhotoCardBackground.ink,
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -229,7 +229,7 @@ class _AyahError extends StatelessWidget {
             style: AppTextStyles.body(
               context,
               fontSize: 14,
-              color: tokens.inkMuted,
+              color: PhotoCardBackground.inkMuted,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -246,7 +246,7 @@ class _AyahError extends StatelessWidget {
               AppGlassButton(
                 label: context.tr('random_ayah'),
                 icon: Icons.shuffle_rounded,
-                style: AppButtonStyle.quiet,
+                style: AppButtonStyle.glass,
                 onPressed: onShuffle,
               ),
             ],

@@ -371,6 +371,9 @@ Future<void> _seed() async {
   };
   await prefs.setString(AppConstants.readerSettingsKey, jsonEncode(settings));
   await prefs.setBool(ReaderTourStore.dismissedKey, true);
+  // "Last read": Al-Kahf, verse 45 (the home dashboard's continue card).
+  await prefs.setInt('last_read_surah_id', 18);
+  await prefs.setInt('last_read_verse_num', 45);
 
   // Thirty days of prayers: mostly on time, a few in the mosque, a few missed.
   const pattern = [

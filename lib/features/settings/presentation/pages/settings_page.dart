@@ -22,6 +22,7 @@ import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/glass_style_settings_section.dart';
+import '../../../../core/widgets/photo_credits.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../../../shared/providers/app_update_provider.dart';
 import '../../../broadcasts/presentation/pages/broadcasts_page.dart';
@@ -333,6 +334,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             chevron: true,
             onTap:
                 () => AppUpdateDialog.present(context, ref, forceCheck: true),
+          ),
+          AppListTile(
+            icon: Icons.photo_library_rounded,
+            title: context.tr('photo_credits'),
+            subtitle: context.tr('photo_credits_desc'),
+            chevron: true,
+            onTap: () => PhotoCreditsSheet.show(context),
           ),
         ],
       ),

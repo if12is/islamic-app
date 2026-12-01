@@ -7,6 +7,7 @@ import '../theme/design_tokens.dart';
 import 'app_glass_scope.dart';
 import 'app_icon_tile.dart';
 import 'islamic_ornaments.dart';
+import 'photo_card_background.dart';
 import 'seasonal_art.dart';
 
 /// The plain card everything else is built on: a surface, a big radius, and a
@@ -98,11 +99,14 @@ class AppCard extends StatelessWidget {
   }
 }
 
-/// The gold card that opens a screen.
+/// The big card that opens a screen.
 ///
-/// One per screen at most. It is the only place a large block of accent colour
-/// is allowed, which is exactly why it pulls the eye. Text on it is deep ink,
-/// never white: gold and white fail contrast in daylight.
+/// One per screen at most. By default it is the gold card - the only place a
+/// large block of accent colour is allowed, which is exactly why it pulls the
+/// eye - and text on it is deep ink, never white: gold and white fail contrast
+/// in daylight. Given a [photo] it lies on that photograph under a deep scrim
+/// instead (see [PhotoCardBackground]), its text turns white and its one action
+/// is the gold pill.
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
@@ -115,6 +119,7 @@ class HeroCard extends StatelessWidget {
     this.secondaryIcon,
     this.onSecondaryTap,
     this.ornament = HeroOrnament.mosque,
+    this.photo,
     this.height = 132,
   });
 
@@ -131,12 +136,188 @@ class HeroCard extends StatelessWidget {
   final IconData? secondaryIcon;
   final VoidCallback? onSecondaryTap;
 
+  /// The drawn ornament, used when there is no [photo].
   final HeroOrnament ornament;
+
+  /// A photograph to lie on instead of the gold gradient and its drawn
+  /// ornament. The text turns light and sits on a deep scrim.
+  final CardPhoto? photo;
   final double height;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final photo = this.photo;
+    final onPhoto = photo != null;
+    // On gold the text is the deep ink; on a photograph it is white.
+    final ink = onPhoto ? PhotoCardBackground.ink : tokens.onGold;
+    final muted = onPhoto ? PhotoCardBackground.inkMuted : null;
+
+    final content = Material(
+      color: Colors.transparent,
+      borderRadius: AppRadii.lgAll,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          // A minimum, never a maximum: the card grows for a long surah name
+          // or a second line of Arabic rather than clipping it.
+          constraints: BoxConstraints(minHeight: height),
+          child: Stack(
+            children: [
+              if (!onPhoto)
+                PositionedDirectional(
+                  end: -10,
+                  bottom: -6,
+                  top: 6,
+                  width: 190,
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: _HeroOrnamentPainter(
+                        ornament: ornament,
+                        color: tokens.onGold.withValues(alpha: 0.18),
+                      ),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg + 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      label,
+                      style: AppTextStyles.caption(
+                        context,
+                        color: muted ?? ink.withValues(alpha: 0.78),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 23,
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption(
+                          context,
+                          color: muted ?? ink.withValues(alpha: 0.82),
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                    if (actionLabel != null ||
+                        (secondaryLabel != null && onSecondaryTap != null)) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          if (actionLabel != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                // The one accent on a photo card: gold, with
+                                // the deep ink on it.
+                                color:
+                                    onPhoto
+                                        ? PhotoCardBackground.accent(tokens)
+                                        : tokens.onGold.withValues(alpha: 0.14),
+                                borderRadius: AppRadii.pillAll,
+                              ),
+                              child: Text(
+                                actionLabel!,
+                                style: TextStyle(
+                                  fontFamily: AppTextStyles.bodyFamily,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: onPhoto ? tokens.onGold : ink,
+                                ),
+                              ),
+                            ),
+                          if (secondaryLabel != null && onSecondaryTap != null)
+                            Material(
+                              color: Colors.transparent,
+                              borderRadius: AppRadii.pillAll,
+                              child: InkWell(
+                                borderRadius: AppRadii.pillAll,
+                                onTap: onSecondaryTap,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.md,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: AppRadii.pillAll,
+                                    color: ink.withValues(
+                                      alpha: onPhoto ? 0.16 : 0.07,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (secondaryIcon != null) ...[
+                                        Icon(
+                                          secondaryIcon,
+                                          size: 15,
+                                          color: ink,
+                                        ),
+                                        const SizedBox(width: 4),
+                                      ],
+                                      Flexible(
+                                        child: Text(
+                                          secondaryLabel!,
+                                          style: TextStyle(
+                                            fontFamily:
+                                                AppTextStyles.bodyFamily,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: ink,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (photo != null) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: AppRadii.lgAll,
+          boxShadow: AppShadows.lift(tokens.ink),
+        ),
+        child: PhotoCardBackground(photo: photo, child: content),
+      );
+    }
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -153,157 +334,7 @@ class HeroCard extends StatelessWidget {
         ),
         boxShadow: AppShadows.lift(tokens.ink),
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: AppRadii.lgAll,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            // A minimum, never a maximum: the card grows for a long surah name
-            // or a second line of Arabic rather than clipping it.
-            constraints: BoxConstraints(minHeight: height),
-            child: Stack(
-              children: [
-                PositionedDirectional(
-                  end: -10,
-                  bottom: -6,
-                  top: 6,
-                  width: 190,
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _HeroOrnamentPainter(
-                        ornament: ornament,
-                        color: tokens.onGold.withValues(alpha: 0.18),
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg + 2),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        label,
-                        style: AppTextStyles.caption(
-                          context,
-                          color: tokens.onGold.withValues(alpha: 0.78),
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.display(
-                          context,
-                          fontSize: 23,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.onGold,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.caption(
-                            context,
-                            color: tokens.onGold.withValues(alpha: 0.82),
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ],
-                      if (actionLabel != null ||
-                          (secondaryLabel != null &&
-                              onSecondaryTap != null)) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.sm,
-                          children: [
-                            if (actionLabel != null)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.lg,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: tokens.onGold.withValues(alpha: 0.14),
-                                  borderRadius: AppRadii.pillAll,
-                                ),
-                                child: Text(
-                                  actionLabel!,
-                                  style: TextStyle(
-                                    fontFamily: AppTextStyles.bodyFamily,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: tokens.onGold,
-                                  ),
-                                ),
-                              ),
-                            if (secondaryLabel != null &&
-                                onSecondaryTap != null)
-                              Material(
-                                color: Colors.transparent,
-                                borderRadius: AppRadii.pillAll,
-                                child: InkWell(
-                                  borderRadius: AppRadii.pillAll,
-                                  onTap: onSecondaryTap,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.md,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      borderRadius: AppRadii.pillAll,
-                                      color: tokens.onGold.withValues(
-                                        alpha: 0.07,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (secondaryIcon != null) ...[
-                                          Icon(
-                                            secondaryIcon,
-                                            size: 15,
-                                            color: tokens.onGold,
-                                          ),
-                                          const SizedBox(width: 4),
-                                        ],
-                                        Flexible(
-                                          child: Text(
-                                            secondaryLabel!,
-                                            style: TextStyle(
-                                              fontFamily:
-                                                  AppTextStyles.bodyFamily,
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: tokens.onGold,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      child: content,
     );
   }
 }
