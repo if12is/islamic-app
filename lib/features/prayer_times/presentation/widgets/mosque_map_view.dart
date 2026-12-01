@@ -41,7 +41,7 @@ class MosqueMapView extends StatefulWidget {
   /// this is the web build, where there is no WebView to put one in.
   static bool get isAvailable => MosqueMap.isConfigured && !kIsWeb;
 
-  static const double height = 280;
+  static const double height = 360;
 
   @override
   State<MosqueMapView> createState() => _MosqueMapViewState();

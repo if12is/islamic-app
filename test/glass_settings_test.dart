@@ -24,7 +24,7 @@ void main() {
   group('GlassSettings', () {
     test('defaults are auto / ios27 / 1.0 / transparent', () {
       const settings = GlassSettings();
-      expect(settings.quality, GlassQualityMode.auto);
+      expect(settings.quality, GlassQualityMode.standard);
       expect(settings.style, GlassStyleMode.ios27);
       expect(settings.intensity, 1.0);
       expect(settings.reduceTransparency, isFalse);
@@ -78,6 +78,7 @@ void main() {
   group('glassSettingsProvider', () {
     test('starts from what is stored', () async {
       SharedPreferences.setMockInitialValues({
+        GlassSettings.defaultsVersionKey: true,
         GlassSettings.qualityKey: 'premium',
         GlassSettings.intensityKey: 0.8,
       });
@@ -90,6 +91,28 @@ void main() {
       expect(settings.quality, GlassQualityMode.premium);
       expect(settings.intensity, 0.8);
     });
+
+    test(
+      'the first start resets an old choice to the current defaults',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          GlassSettings.qualityKey: 'premium',
+          GlassSettings.styleKey: 'ios26',
+          GlassSettings.intensityKey: 0.7,
+          GlassSettings.reduceTransparencyKey: true,
+        });
+        await initializeThemeProvider();
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        final settings = container.read(glassSettingsProvider);
+        expect(settings.quality, GlassQualityMode.standard);
+        expect(settings.style, GlassStyleMode.ios27);
+        expect(settings.intensity, 1.0);
+        expect(settings.reduceTransparency, isFalse);
+      },
+    );
 
     test('changes persist and notify', () async {
       final container = ProviderContainer();
@@ -125,7 +148,10 @@ void main() {
         ).light.quality;
 
     test('auto leaves the quality to the package', () {
-      expect(qualityOf(const GlassSettings()), isNull);
+      expect(
+        qualityOf(const GlassSettings(quality: GlassQualityMode.auto)),
+        isNull,
+      );
     });
 
     test('premium and standard pin the tier', () {

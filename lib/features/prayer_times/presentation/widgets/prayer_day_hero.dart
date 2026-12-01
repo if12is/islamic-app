@@ -808,18 +808,26 @@ class _ArcPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round,
       );
 
-    // A faint highlight along the top edge of the fill, like light on glass.
-    canvas.drawArc(
-      rect.deflate(stroke * 0.22),
-      start,
-      sweep,
-      false,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.22)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round,
-    );
+    // A thin highlight down the middle of the fill, like a glass tube. It sits
+    // on the arc's own centre line, so it is the same distance from both edges
+    // everywhere, and it stops short of the round foot and of the knob rather
+    // than running into either.
+    final inset = (stroke * 0.62) / radius;
+    final usable = sweep.abs() - 2 * inset;
+    if (usable > 0.02) {
+      final dir = sweep.isNegative ? -1.0 : 1.0;
+      canvas.drawArc(
+        rect,
+        start + dir * inset,
+        dir * usable,
+        false,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.26)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round,
+      );
+    }
 
     // The knob marks where the day has got to, with a halo that breathes.
     final angle = start + sweep;

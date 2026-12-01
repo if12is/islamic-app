@@ -32,8 +32,7 @@ const Map<String, String> kEnHome = {
   'home_onb_vp_times': 'Accurate prayer times and Qibla',
   'home_onb_vp_quran': 'The Quran, read and recited',
   'home_onb_vp_azkar': 'Azkar, tasbeeh and a daily wird',
-  'home_onb_why_location':
-      'Used only to work out prayer times and the Qibla.',
+  'home_onb_why_location': 'Used only to work out prayer times and the Qibla.',
   'home_onb_why_notifications':
       'Gentle reminders. You can change them any time in Settings.',
   'home_onb_page_of': 'Step {n} of {total}',

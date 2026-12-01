@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/theme/glass_settings.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/models/notification_preferences.dart';
 import '../../core/services/notification_scheduler.dart';
@@ -68,6 +70,7 @@ late SharedPreferences _globalPrefs;
 /// Call this in main() before running the app.
 Future<void> initializeThemeProvider() async {
   _globalPrefs = await SharedPreferences.getInstance();
+  await GlassSettings.migrateToCurrentDefaults(_globalPrefs);
 }
 
 /// The already-open preferences instance.

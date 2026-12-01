@@ -85,7 +85,8 @@ class AppTextScaleScope extends ConsumerWidget {
       1.0,
       _ceiling,
     );
-    final combined = (chosen * AppDensity.fromWidth(media.size.width).textFactor)
+    final combined = (chosen *
+            AppDensity.fromWidth(media.size.width).textFactor)
         .clamp(AppDensity.minTextFactor, _ceiling);
 
     return MediaQuery(

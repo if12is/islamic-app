@@ -61,11 +61,10 @@ class RecitationPage extends ConsumerStatefulWidget {
     super.key,
     this.backend,
     this.lagSustain = const Duration(seconds: 6),
-  })
-    : surahNumber = 1,
-      fromAyah = 1,
-      toAyah = 1,
-      startInIdentifyMode = true;
+  }) : surahNumber = 1,
+       fromAyah = 1,
+       toAyah = 1,
+       startInIdentifyMode = true;
 
   final int surahNumber;
   final int fromAyah;

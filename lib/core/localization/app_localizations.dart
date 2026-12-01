@@ -1481,7 +1481,8 @@ class AppLocalizations {
       'nav_wird': 'Wird',
       'shell_search_title': 'Search',
       'shell_search_hint': 'Search the Quran, or a surah by name',
-      'shell_search_prompt': 'Type a word from a verse, or a surah name or number.',
+      'shell_search_prompt':
+          'Type a word from a verse, or a surah name or number.',
       'shell_search_surahs': 'Surahs',
       'shell_search_verses': 'Verses',
       'shell_search_identify': 'Which verse is this?',
@@ -2929,7 +2930,8 @@ class AppLocalizations {
       'shell_search_identify': 'أي آية هذه؟',
       'shell_search_identify_desc': 'اقرأ بصوتك وسيجد التطبيق الآية.',
       'glass_section_title': 'الزجاج السائل',
-      'glass_section_desc': 'شكل الأشرطة والأزرار والنوافذ العائمة ومقدار ما تستهلكه.',
+      'glass_section_desc':
+          'شكل الأشرطة والأزرار والنوافذ العائمة ومقدار ما تستهلكه.',
       'glass_quality': 'جودة الزجاج',
       'glass_quality_auto': 'تلقائي',
       'glass_quality_premium': 'فاخر',
@@ -2937,9 +2939,12 @@ class AppLocalizations {
       'glass_quality_solid': 'مصمت',
       'glass_quality_auto_desc':
           'أفضل ما يتحمّله الهاتف — انكسار كامل على الهواتف الحديثة ومظهر أخف في غيرها.',
-      'glass_quality_premium_desc': 'انكسار حقيقي وإضاءة العدسة حيث يدعمها الجهاز.',
-      'glass_quality_standard_desc': 'زجاج أخف بمرحلة رسم واحدة. أرفق بالبطارية.',
-      'glass_quality_solid_desc': 'أسطح مصمتة مسطّحة بلا مؤثرات — للهواتف القديمة.',
+      'glass_quality_premium_desc':
+          'انكسار حقيقي وإضاءة العدسة حيث يدعمها الجهاز.',
+      'glass_quality_standard_desc':
+          'زجاج أخف بمرحلة رسم واحدة. أرفق بالبطارية.',
+      'glass_quality_solid_desc':
+          'أسطح مصمتة مسطّحة بلا مؤثرات — للهواتف القديمة.',
       'glass_style': 'نمط الزجاج',
       'glass_style_ios27': 'iOS 27',
       'glass_style_ios26': 'iOS 26',
