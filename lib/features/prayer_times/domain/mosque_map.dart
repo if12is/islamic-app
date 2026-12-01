@@ -29,7 +29,21 @@ class MosqueMap {
   /// rather than showing a broken frame.
   static const String key = String.fromEnvironment('MAPS_EMBED_KEY');
 
-  static bool get isConfigured => key.isNotEmpty;
+  /// A key the person pasted into the app itself, for builds made without the
+  /// repository secret. Kept on the device only; set from `mapsKeyProvider`.
+  static String _saved = '';
+
+  static void useSavedKey(String value) => _saved = value.trim();
+
+  /// The key in effect: the build-time one when there is one.
+  static String get activeKey => key.isNotEmpty ? key : _saved;
+
+  static bool get isConfigured => activeKey.isNotEmpty;
+
+  /// A Google key is `AIza` plus 35 URL-safe characters; anything else is a
+  /// slip of the paste rather than a key.
+  static bool looksLikeKey(String value) =>
+      RegExp(r'^AIza[0-9A-Za-z_\-]{35}$').hasMatch(value.trim());
 
   /// The one Google Cloud setting that has to be right.
   static const String restrictionNote = 'Maps Embed API';
@@ -46,7 +60,7 @@ class MosqueMap {
     String language = 'ar',
   }) {
     return Uri.https('www.google.com', '/maps/embed/v1/search', {
-      'key': key,
+      'key': activeKey,
       'q': term,
       'center': '$latitude,$longitude',
       'zoom': '$zoom',

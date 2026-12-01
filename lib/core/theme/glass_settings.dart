@@ -30,7 +30,7 @@ enum GlassQualityMode {
 
   static GlassQualityMode fromId(String? id) => values.firstWhere(
     (mode) => mode.id == id,
-    orElse: () => GlassQualityMode.auto,
+    orElse: () => GlassQualityMode.standard,
   );
 }
 
@@ -55,7 +55,7 @@ enum GlassStyleMode {
 @immutable
 class GlassSettings {
   const GlassSettings({
-    this.quality = GlassQualityMode.auto,
+    this.quality = GlassQualityMode.standard,
     this.style = GlassStyleMode.ios27,
     this.intensity = defaultIntensity,
     this.reduceTransparency = false,
@@ -72,12 +72,28 @@ class GlassSettings {
   static const String intensityKey = 'glass_intensity';
   static const String reduceTransparencyKey = 'glass_reduce_transparency';
 
+  /// Set once the stored choice has been reset to the current defaults (1.8.1:
+  /// quality Standard, style iOS 27, intensity 100 %, reduce transparency off).
+  static const String defaultsVersionKey = 'glass_defaults_v2';
+
   static const List<String> allKeys = [
     qualityKey,
     styleKey,
     intensityKey,
     reduceTransparencyKey,
   ];
+
+  /// One time only: drops whatever was stored so every install starts from the
+  /// current defaults. Called from `main()` before the first frame.
+  static Future<void> migrateToCurrentDefaults(SharedPreferences prefs) async {
+    if (prefs.getBool(defaultsVersionKey) == true) {
+      return;
+    }
+    for (final key in allKeys) {
+      await prefs.remove(key);
+    }
+    await prefs.setBool(defaultsVersionKey, true);
+  }
 
   final GlassQualityMode quality;
   final GlassStyleMode style;

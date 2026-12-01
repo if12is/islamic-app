@@ -13,6 +13,7 @@ import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
+import '../../../../core/widgets/photo_card_background.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../settings/presentation/widgets/staggered_entrance.dart';
 import '../../domain/haramain_roster.dart';
@@ -134,6 +135,7 @@ class _WeekView extends StatelessWidget {
         label: context.tr('haramain_each_prayer'),
         title: localizeDigits(context, range),
         ornament: HeroOrnament.mosque,
+        photo: CardPhoto.haramain,
         height: 120,
       ),
       if (stale)

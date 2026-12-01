@@ -6,7 +6,7 @@ publish_to: 'none'
 # APK as an upgrade. This value decides only what a locally built APK reports,
 # and it is kept near the published build so a local build does not announce
 # every release as an update to itself. The name is what people read.
-version: 1.8.0+47
+version: 1.8.1+48
 
 environment:
   sdk: '>=3.7.0 <4.0.0'
@@ -72,6 +72,7 @@ flutter:
   assets:
     - assets/data/
     - assets/images/
+    - assets/images/cards/
     - assets/icons/
     - assets/audio/
     - assets/video/

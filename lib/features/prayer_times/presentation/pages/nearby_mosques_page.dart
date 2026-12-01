@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -18,7 +19,9 @@ import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../domain/nearby_mosque.dart';
+import '../providers/maps_key_provider.dart';
 import '../providers/nearby_mosques_provider.dart';
+import '../../domain/mosque_map.dart';
 import '../widgets/mosque_map_view.dart';
 import '../widgets/mosque_radar.dart';
 
@@ -63,6 +66,8 @@ class _NearbyMosquesPageState extends ConsumerState<NearbyMosquesPage> {
     final state = ref.watch(nearbyMosquesProvider);
     final language = Localizations.localeOf(context).languageCode;
     final coordinates = ref.watch(currentLocationCoordinatesProvider).value;
+    // Watched so the map appears the moment a key is pasted.
+    ref.watch(mapsKeyProvider);
 
     return AppScaffold(
       title: 'nearby_mosques',
@@ -114,14 +119,20 @@ class _NearbyMosquesPageState extends ConsumerState<NearbyMosquesPage> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                ] else if (!state.loading &&
-                    state.failure == null &&
-                    state.mosques.isNotEmpty) ...[
-                  MosqueRadar(
-                    mosques: state.mosques,
-                    radiusMetres: state.radiusMetres,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
+                ] else ...[
+                  if (!kIsWeb && coordinates != null) ...[
+                    const _MapsKeyCard(),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                  if (!state.loading &&
+                      state.failure == null &&
+                      state.mosques.isNotEmpty) ...[
+                    MosqueRadar(
+                      mosques: state.mosques,
+                      radiusMetres: state.radiusMetres,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
                 ],
 
                 if (state.loading)
@@ -692,5 +703,95 @@ class _SearchElsewhere extends StatelessWidget {
     if (context.mounted) {
       AppToast.show(context, failed, type: AppToastType.error);
     }
+  }
+}
+
+/// Asks for a Google Maps key when the build was made without one, so the map
+/// can still be switched on from the phone. The key stays on the device.
+class _MapsKeyCard extends ConsumerStatefulWidget {
+  const _MapsKeyCard();
+
+  @override
+  ConsumerState<_MapsKeyCard> createState() => _MapsKeyCardState();
+}
+
+class _MapsKeyCardState extends ConsumerState<_MapsKeyCard> {
+  final _controller = TextEditingController();
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final value = _controller.text.trim();
+    if (!MosqueMap.looksLikeKey(value)) {
+      setState(() => _invalid = true);
+      return;
+    }
+    setState(() => _invalid = false);
+    await ref.read(mapsKeyProvider.notifier).save(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const AppIconTile(
+                Icons.map_rounded,
+                role: AppIconRole.row,
+                tone: AppIconTone.accent,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  context.tr('mosques_key_title'),
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            context.tr('mosques_key_body'),
+            style: AppTextStyles.caption(context),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppTextField(
+            controller: _controller,
+            hintText: 'AIza…',
+            prefixIcon: Icons.vpn_key_rounded,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+          ),
+          if (_invalid) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              context.tr('mosques_key_invalid'),
+              style: AppTextStyles.caption(context, color: tokens.danger),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          AppGlassButton(
+            label: context.tr('mosques_key_save'),
+            icon: Icons.check_rounded,
+            style: AppButtonStyle.primary,
+            expand: true,
+            onPressed: _save,
+          ),
+        ],
+      ),
+    );
   }
 }
