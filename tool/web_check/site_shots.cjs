@@ -113,10 +113,7 @@ const SHOTS = [
   { name: 'notification_center', q: 'p=notifications', steps: [] },
   { name: 'settings', q: 'p=settings', steps: [] },
   { name: 'settings_glass', q: 'p=settings', steps: [up(1300), { wait: 600 }] },
-  { name: 'zakat', q: 'p=zakat', steps: [
-    { click: [330, 267] }, { type: '5400' }, { click: [330, 362] }, { type: '62' },
-    { click: [330, 622] }, { type: '60000' }, { click: [330, 718] }, { type: '120000' }, { click: [330, 813] }, { type: '40' },
-    { key: 'Tab' }, up(300), { wait: 600 }] },
+  { name: 'zakat', q: 'p=zakat', steps: [] },
   { name: 'haramain_imams', q: 'p=haramain', steps: [] },
   { name: 'broadcasts', q: 'p=broadcasts', steps: [{ wait: 800 }] },
   { name: 'rare_recitations', q: 'p=broadcasts', steps: [{ click: [98, 88] }, { wait: 1500 }] },
