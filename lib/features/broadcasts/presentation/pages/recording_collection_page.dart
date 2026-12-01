@@ -5,9 +5,14 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
+import '../../../../core/widgets/app_section.dart';
+import '../../../../core/widgets/glass_container.dart';
 import '../../../quran/presentation/providers/quran_audio_provider.dart';
 import '../../data/recordings_catalogue.dart';
 import '../../domain/recording.dart';
@@ -58,9 +63,7 @@ class _RecordingCollectionPageState
         if (!context.mounted) {
           return;
         }
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(context.tr(key))));
+        AppToast.show(context, context.tr(key), type: AppToastType.warning);
         ref.read(recordingsProvider.notifier).clearError();
       });
     });
@@ -74,11 +77,12 @@ class _RecordingCollectionPageState
               loading:
                   () => Column(
                     children: [
-                      _Header(collection: collection),
+                      Padding(
+                        padding: _topPad(context),
+                        child: _Header(collection: collection),
+                      ),
                       const Expanded(
-                        child: Center(
-                          child: CircularProgressIndicator.adaptive(),
-                        ),
+                        child: Center(child: AppProgress.circular(size: 30)),
                       ),
                     ],
                   ),
@@ -102,10 +106,18 @@ class _RecordingCollectionPageState
     );
   }
 
+  EdgeInsets _topPad(BuildContext context) {
+    final pad = AppScaffold.scrollPaddingOf(context);
+    return EdgeInsets.fromLTRB(pad.left, pad.top, pad.right, 0);
+  }
+
   Widget _failed(AppTokens tokens, RecordingCollection collection) {
     return Column(
       children: [
-        _Header(collection: collection),
+        Padding(
+          padding: _topPad(context),
+          child: _Header(collection: collection),
+        ),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -123,12 +135,14 @@ class _RecordingCollectionPageState
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  FilledButton(
+                  AppGlassButton(
+                    label: context.tr('retry'),
+                    icon: Icons.refresh_rounded,
+                    style: AppButtonStyle.primary,
                     onPressed:
                         () => ref.invalidate(
                           recordingTracksProvider(collection.id),
                         ),
-                    child: Text(context.tr('retry')),
                   ),
                 ],
               ),
@@ -151,51 +165,83 @@ class _Header extends StatelessWidget {
     final tokens = context.tokens;
     final language = Localizations.localeOf(context).languageCode;
 
+    // An album sleeve: the artwork tile beside the reciter and the title.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.sm,
-        AppSpacing.page,
-        AppSpacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            localizeDigits(context, collection.reciterAr),
-            style: AppTextStyles.display(context, fontSize: 22),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            localizeDigits(context, collection.titleAr),
-            style: AppTextStyles.body(context, fontSize: 15),
-          ),
-          if (collection.subtitleAr.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              localizeDigits(context, collection.subtitleAr),
-              style: AppTextStyles.caption(context, color: tokens.inkMuted),
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: AppCard(
+        corners: true,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const AppIconTile(
+              Icons.album_rounded,
+              role: AppIconRole.feature,
+              tone: AppIconTone.accent,
             ),
-          ],
-          if (collection.noteAr.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              localizeDigits(context, collection.noteAr),
-              style: AppTextStyles.caption(context, color: tokens.inkFaint),
-            ),
-          ],
-          if (trackCount != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              AppLocalizations.translate(
-                language,
-                'recordings_count',
-                replacements: {'count': localizeDigits(context, '$trackCount')},
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    localizeDigits(context, collection.reciterAr),
+                    style: AppTextStyles.display(
+                      context,
+                      fontSize: 21,
+                      color: tokens.ink,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    localizeDigits(context, collection.titleAr),
+                    style: AppTextStyles.body(
+                      context,
+                      fontSize: 15,
+                      color: tokens.ink,
+                    ),
+                  ),
+                  if (collection.subtitleAr.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      localizeDigits(context, collection.subtitleAr),
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.inkMuted,
+                      ),
+                    ),
+                  ],
+                  if (collection.noteAr.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      localizeDigits(context, collection.noteAr),
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.inkFaint,
+                      ),
+                    ),
+                  ],
+                  if (trackCount != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      AppLocalizations.translate(
+                        language,
+                        'recordings_count',
+                        replacements: {
+                          'count': localizeDigits(context, '$trackCount'),
+                        },
+                      ),
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.brand,
+                      ).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ],
               ),
-              style: AppTextStyles.caption(context, color: tokens.brand),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -300,7 +346,7 @@ class _TrackListState extends ConsumerState<_TrackList> {
           onRefresh: _refresh,
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: AppScaffold.scrollPadding,
+            padding: AppScaffold.scrollPaddingOf(context),
             itemCount: visible.isEmpty ? 2 : visible.length + 1,
             itemBuilder: (context, index) {
               if (index == 0) {
@@ -309,17 +355,16 @@ class _TrackListState extends ConsumerState<_TrackList> {
                   children: [
                     _Header(collection: collection, trackCount: tracks.length),
                     if (resumeIndex >= 0) ...[
-                      SizedBox(
-                        width: double.infinity,
+                      AppGlassButton(
+                        label: context.tr('recordings_continue'),
+                        icon: Icons.play_arrow_rounded,
+                        style: AppButtonStyle.primary,
+                        expand: true,
                         height: 52,
-                        child: FilledButton.icon(
-                          onPressed:
-                              () => ref
-                                  .read(recordingsProvider.notifier)
-                                  .play(collection, tracks, resumeIndex),
-                          icon: const Icon(Icons.play_arrow_rounded),
-                          label: Text(context.tr('recordings_continue')),
-                        ),
+                        onPressed:
+                            () => ref
+                                .read(recordingsProvider.notifier)
+                                .play(collection, tracks, resumeIndex),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                     ],
@@ -408,35 +453,13 @@ class _TrackListState extends ConsumerState<_TrackList> {
   }
 
   Widget _searchField(BuildContext context) {
-    final tokens = context.tokens;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: TextField(
-          controller: _search,
-          onChanged: (_) => setState(() {}),
-          style: AppTextStyles.body(context, fontSize: 16),
-          decoration: InputDecoration(
-            hintText: context.tr('recordings_search_hint'),
-            hintStyle: AppTextStyles.body(
-              context,
-              color: tokens.inkMuted,
-              fontSize: 16,
-            ),
-            suffixIcon:
-                _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                      tooltip: context.tr('clear'),
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _search.clear();
-                        setState(() {});
-                      },
-                    ),
-          ),
-        ),
+      child: GlassSearchField(
+        controller: _search,
+        hintText: context.tr('recordings_search_hint'),
+        onChanged: (_) => setState(() {}),
+        onClear: () => setState(() {}),
       ),
     );
   }
@@ -445,35 +468,27 @@ class _TrackListState extends ConsumerState<_TrackList> {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: SizedBox(
-        height: 56,
+        height: 48,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: groups.length + 1,
           separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
           itemBuilder: (context, index) {
             if (index == 0) {
-              return ChoiceChip(
-                label: Text(context.tr('all')),
-                selected: _group == null,
-                onSelected: (_) => setState(() => _group = null),
-                materialTapTargetSize: MaterialTapTargetSize.padded,
-                visualDensity: VisualDensity.standard,
-                labelPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
+              return Center(
+                child: AppChip(
+                  label: context.tr('all'),
+                  selected: _group == null,
+                  onChanged: (_) => setState(() => _group = null),
                 ),
               );
             }
             final group = groups[index - 1];
-            return ChoiceChip(
-              label: Text(localizeDigits(context, group)),
-              selected: _group == group,
-              onSelected: (_) => setState(() => _group = group),
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              visualDensity: VisualDensity.standard,
-              labelPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
+            return Center(
+              child: AppChip(
+                label: localizeDigits(context, group),
+                selected: _group == group,
+                onChanged: (_) => setState(() => _group = group),
               ),
             );
           },
@@ -497,23 +512,24 @@ class _PlayerBar extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    return Material(
-      color: tokens.surface,
-      elevation: 0,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: tokens.surface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadii.lg),
-          ),
-          boxShadow: AppShadows.lift(tokens.ink),
+    // One floating glass panel over the list (a pushed page hides the shell's
+    // own mini-player). Everything inside is flat: glass does not nest.
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.sm,
+          AppSpacing.page,
+          AppSpacing.md,
         ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
+        child: GlassContainer(
+          borderRadius: AppRadii.xl,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
             AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.md,
-            MediaQuery.of(context).padding.bottom + AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.sm,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -528,14 +544,19 @@ class _PlayerBar extends ConsumerWidget {
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.body(context, fontSize: 15),
+                      style: AppTextStyles.body(
+                        context,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.ink,
+                      ),
                     ),
                   ),
-                  IconButton(
+                  GhostIconButton(
                     tooltip: context.tr('stop'),
-                    onPressed: () => controller.stop(),
-                    icon: const Icon(Icons.stop_rounded),
+                    onTap: () => controller.stop(),
+                    icon: Icons.stop_rounded,
+                    size: 22,
                   ),
                 ],
               ),
@@ -543,29 +564,31 @@ class _PlayerBar extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  IconButton(
+                  GhostIconButton(
                     tooltip: context.tr('previous'),
-                    onPressed:
+                    onTap:
                         state.hasPrevious ? () => controller.previous() : null,
-                    icon: const Icon(Icons.skip_previous_rounded),
+                    icon: Icons.skip_previous_rounded,
+                    size: 26,
                   ),
-                  IconButton(
+                  GhostIconButton(
                     tooltip: context.tr('recordings_back_30'),
-                    onPressed:
-                        () => controller.skip(const Duration(seconds: -30)),
-                    icon: const Icon(Icons.replay_30_rounded),
+                    onTap: () => controller.skip(const Duration(seconds: -30)),
+                    icon: Icons.replay_30_rounded,
+                    size: 26,
                   ),
                   _PlayPause(state: state, onToggle: controller.toggle),
-                  IconButton(
+                  GhostIconButton(
                     tooltip: context.tr('recordings_forward_30'),
-                    onPressed:
-                        () => controller.skip(const Duration(seconds: 30)),
-                    icon: const Icon(Icons.forward_30_rounded),
+                    onTap: () => controller.skip(const Duration(seconds: 30)),
+                    icon: Icons.forward_30_rounded,
+                    size: 26,
                   ),
-                  IconButton(
+                  GhostIconButton(
                     tooltip: context.tr('next'),
-                    onPressed: state.hasNext ? () => controller.next() : null,
-                    icon: const Icon(Icons.skip_next_rounded),
+                    onTap: state.hasNext ? () => controller.next() : null,
+                    icon: Icons.skip_next_rounded,
+                    size: 26,
                   ),
                 ],
               ),
@@ -587,36 +610,48 @@ class _PlayPause extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final onBrand = Theme.of(context).colorScheme.onPrimary;
+    final label = context.tr(state.playing ? 'pause' : 'play');
 
     return Semantics(
       button: true,
-      label: context.tr(state.playing ? 'pause' : 'play'),
-      child: IconButton(
-        tooltip: context.tr(state.playing ? 'pause' : 'play'),
-        onPressed: onToggle,
-        style: IconButton.styleFrom(
-          backgroundColor: tokens.brand,
-          foregroundColor: onBrand,
-          disabledForegroundColor: onBrand,
-          minimumSize: const Size(64, 64),
-          maximumSize: const Size(72, 72),
-          iconSize: 36,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: tokens.brand,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onToggle,
+            child: SizedBox(
+              width: 60,
+              height: 60,
+              child: Center(
+                child:
+                    state.loading
+                        ? SizedBox(
+                          width: 26,
+                          height: 26,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.4,
+                            color: onBrand,
+                          ),
+                        )
+                        : AnimatedSwitcher(
+                          duration: AppMotion.fast,
+                          child: Icon(
+                            state.playing
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            key: ValueKey(state.playing),
+                            size: 34,
+                            color: onBrand,
+                          ),
+                        ),
+              ),
+            ),
+          ),
         ),
-        icon:
-            state.loading
-                ? SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: onBrand,
-                  ),
-                )
-                : Icon(
-                  state.playing
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
-                ),
       ),
     );
   }
@@ -652,27 +687,18 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
 
         return Column(
           children: [
-            SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 4,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
-                activeTrackColor: tokens.brand,
-                inactiveTrackColor: tokens.groundAlt,
-                thumbColor: tokens.brand,
-              ),
-              child: Slider(
-                value: value.toDouble(),
-                max: max <= 0 ? 1 : max,
-                onChanged:
-                    max <= 0 ? null : (raw) => setState(() => _dragging = raw),
-                onChangeEnd: (raw) async {
-                  await widget.onSeek(Duration(milliseconds: raw.round()));
-                  if (mounted) {
-                    setState(() => _dragging = null);
-                  }
-                },
-              ),
+            AppSlider(
+              value: value.toDouble(),
+              min: 0,
+              max: max <= 0 ? 1 : max,
+              onChanged:
+                  max <= 0 ? null : (raw) => setState(() => _dragging = raw),
+              onChangeEnd: (raw) async {
+                await widget.onSeek(Duration(milliseconds: raw.round()));
+                if (mounted) {
+                  setState(() => _dragging = null);
+                }
+              },
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -686,7 +712,7 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
                     ),
                     style: AppTextStyles.caption(
                       context,
-                      color: tokens.inkFaint,
+                      color: tokens.inkMuted,
                     ),
                   ),
                   Text(
@@ -695,7 +721,7 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
                         : localizeDigits(context, '0:00'),
                     style: AppTextStyles.caption(
                       context,
-                      color: tokens.inkFaint,
+                      color: tokens.inkMuted,
                     ),
                   ),
                 ],

@@ -2,9 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../data/bookmark_store.dart';
 import '../providers/bookmarks_provider.dart';
+import '../widgets/quran_reveal.dart';
+import '../widgets/quran_states.dart';
 import 'notes_page.dart';
 import 'surah_reader_page.dart';
 
@@ -22,15 +30,14 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
   @override
   Widget build(BuildContext context) {
     final bookmarks = ref.watch(bookmarksProvider);
-    final colorScheme = Theme.of(context).colorScheme;
 
     return AppScaffold(
       showBack: true,
-      titleWidget: Text(context.tr('bookmarks')),
+      title: 'bookmarks',
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: context.tr('my_reflections'),
-          icon: const Icon(Icons.edit_note),
+          icon: Icons.edit_note_rounded,
           onPressed:
               () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const NotesPage()),
@@ -38,181 +45,192 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
         ),
       ],
       body: bookmarks.when(
-        loading:
-            () => const Center(child: CircularProgressIndicator.adaptive()),
-        error: (error, _) => Center(child: Text(error.toString())),
+        loading: () => const QuranLoading(),
+        error: (error, _) => QuranErrorState(message: error.toString()),
         data: (items) {
           final filtered =
               _filter == null
                   ? items
                   : items.where((item) => item.tag == _filter).toList();
 
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 40,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            ChoiceChip(
-                              selected: _filter == null,
-                              onSelected: (_) => setState(() => _filter = null),
-                              label: Text(context.tr('all')),
-                            ),
-                            for (final tag in BookmarkTag.values) ...[
-                              const SizedBox(width: 8),
-                              ChoiceChip(
-                                selected: _filter == tag,
-                                onSelected:
-                                    (_) => setState(() => _filter = tag),
-                                label: Text(
-                                  context.tr('bookmark_tag_${tag.name}'),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+          return Builder(
+            builder: (context) {
+              final padding = AppScaffold.scrollPaddingOf(context);
+              return Column(
+                children: [
+                  SizedBox(
+                    height: 56,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.fromLTRB(
+                        padding.left,
+                        AppSpacing.sm,
+                        padding.right,
+                        AppSpacing.sm,
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              if (filtered.isEmpty)
-                Expanded(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.bookmark_border,
-                            size: 48,
-                            color: colorScheme.onSurfaceVariant,
+                      children: [
+                        Center(
+                          child: AppChip(
+                            selected: _filter == null,
+                            onChanged: (_) => setState(() => _filter = null),
+                            label: context.tr('all'),
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            context.tr('no_bookmarks_yet'),
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        for (final tag in BookmarkTag.values) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          Center(
+                            child: AppChip(
+                              selected: _filter == tag,
+                              onChanged: (_) => setState(() => _filter = tag),
+                              label: context.tr('bookmark_tag_${tag.name}'),
+                            ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
-                )
-              else
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final bookmark = filtered[index];
-                      return _bookmarkTile(bookmark, colorScheme);
-                    },
-                  ),
-                ),
-            ],
+                  if (filtered.isEmpty)
+                    Expanded(
+                      child: QuranEmptyState(
+                        icon: Icons.bookmark_border_rounded,
+                        message: context.tr('no_bookmarks_yet'),
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: ListView.separated(
+                        padding: padding.copyWith(top: AppSpacing.sm),
+                        itemCount: filtered.length,
+                        separatorBuilder:
+                            (_, _) => const SizedBox(height: AppSpacing.md),
+                        itemBuilder:
+                            (context, index) => QuranReveal(
+                              index: index,
+                              child: _bookmarkTile(filtered[index]),
+                            ),
+                      ),
+                    ),
+                ],
+              );
+            },
           );
         },
       ),
     );
   }
 
-  Widget _bookmarkTile(QuranBookmark bookmark, ColorScheme colorScheme) {
-    final tagColor = bookmarkTagColor(bookmark.tag, colorScheme);
+  Widget _bookmarkTile(QuranBookmark bookmark) {
+    final tokens = context.tokens;
+    final tagColor = bookmarkTagColor(
+      bookmark.tag,
+      Theme.of(context).colorScheme,
+    );
 
     return Dismissible(
       key: ValueKey(bookmark.key),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: AlignmentDirectional.centerEnd,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         decoration: BoxDecoration(
-          color: colorScheme.errorContainer,
-          borderRadius: BorderRadius.circular(16),
+          color: tokens.danger.withValues(alpha: 0.16),
+          borderRadius: AppRadii.lgAll,
         ),
-        child: Icon(Icons.delete_outline, color: colorScheme.onErrorContainer),
+        child: Icon(Icons.delete_outline_rounded, color: tokens.danger),
       ),
       onDismissed: (_) {
         ref
             .read(bookmarksProvider.notifier)
             .remove(bookmark.surahNumber, bookmark.verseNumber);
       },
-      child: Material(
-        color: Theme.of(context).cardColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colorScheme.outlineVariant),
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
         ),
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 8,
-          ),
-          leading: Container(
-            width: 6,
-            height: 44,
-            decoration: BoxDecoration(
-              color: tagColor,
-              borderRadius: BorderRadius.circular(3),
+        onTap:
+            () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder:
+                    (_) => SurahReaderPage(
+                      surahNumber: bookmark.surahNumber,
+                      initialVerse: bookmark.verseNumber,
+                    ),
+              ),
             ),
-          ),
-          title: Text(
-            '${context.tr('surah_word')} ${bookmark.surahName} · '
-            '${context.tr('ayah_word')} ${bookmark.verseNumber}',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (bookmark.preview.isNotEmpty)
-                Text(
-                  bookmark.preview,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.rtl,
+              Container(
+                width: 5,
+                decoration: BoxDecoration(
+                  color: tagColor,
+                  borderRadius: AppRadii.pillAll,
                 ),
-              if (bookmark.note.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.edit_note,
-                        size: 16,
-                        color: colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${context.tr('surah_word')} ${bookmark.surahName} · '
+                      '${context.tr('ayah_word')} '
+                      '${localizeDigits(context, '${bookmark.verseNumber}')}',
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 16,
+                        color: tokens.ink,
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          bookmark.note,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (bookmark.preview.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        bookmark.preview,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.quranFamily,
+                          fontSize: 17,
+                          height: 1.8,
+                          color: tokens.inkMuted,
                         ),
                       ),
                     ],
-                  ),
-                ),
-            ],
-          ),
-          onTap:
-              () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder:
-                      (_) => SurahReaderPage(
-                        surahNumber: bookmark.surahNumber,
-                        initialVerse: bookmark.verseNumber,
+                    if (bookmark.note.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.edit_note_rounded,
+                              size: 18,
+                              color: tokens.inkFaint,
+                            ),
+                            const SizedBox(width: AppSpacing.xs + 2),
+                            Expanded(
+                              child: Text(
+                                bookmark.note,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.caption(
+                                  context,
+                                  fontSize: 13,
+                                  color: tokens.inkMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                  ],
                 ),
               ),
+            ],
+          ),
         ),
       ),
     );

@@ -9,6 +9,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../../../core/utils/app_logger.dart';
 import '../../domain/entities/tilawa_event.dart';
+import 'tilawa_backend.dart';
 import 'tilawa_server.dart';
 import 'tilawa_store.dart';
 
@@ -21,7 +22,7 @@ import 'tilawa_store.dart';
 /// WebView from a loopback [TilawaServer], so after that listening needs no
 /// network. Audio is captured and recognised inside the WebView; nothing is
 /// uploaded.
-class TilawaEngine {
+class TilawaEngine implements TilawaListener {
   TilawaEngine() {
     final controller =
         WebViewController(onPermissionRequest: (request) => request.grant())
@@ -49,10 +50,12 @@ class TilawaEngine {
   TilawaServer? _server;
   bool _disposed = false;
 
+  @override
   Stream<TilawaEvent> get events => _events.stream;
 
   /// Put this in the widget tree (a 1×1 box is enough) so the platform view
   /// is created.
+  @override
   Widget get view => WebViewWidget(controller: _controller);
 
   void _onMessage(JavaScriptMessage message) {
@@ -104,6 +107,7 @@ class TilawaEngine {
   /// Boot the page and load the model; the files must already be installed
   /// ([TilawaStore.isInstalled] for [tier]). Emits [TilawaProgress], then
   /// [TilawaReady] or [TilawaFailure].
+  @override
   Future<void> load(TilawaTier tier) async {
     try {
       await _ensureBooted();
@@ -127,6 +131,7 @@ class TilawaEngine {
   /// Ask for the microphone at the OS level (the WebView cannot do it alone on
   /// Android), then start a session. A null [passage] is free recitation.
   /// Returns false when the permission was refused.
+  @override
   Future<bool> start({int? surah, int? fromAyah, int? toAyah}) async {
     final recorder = AudioRecorder();
     try {
@@ -145,8 +150,10 @@ class TilawaEngine {
   }
 
   /// Stop listening; a [TilawaDone] follows with the confirmed slips.
+  @override
   Future<void> stop() => _call('window.host.stop()');
 
+  @override
   Future<void> dispose() async {
     if (_disposed) {
       return;

@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../data/models/azkar_models.dart';
 import '../../domain/dua_library.dart';
+import '../widgets/azkar_empty_state.dart';
+import '../widgets/azkar_motion.dart';
 import 'azkar_details_page.dart';
 
 /// The supplications, shelved by the situation you are in.
@@ -48,55 +53,148 @@ class DuaLibraryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final shelves = _shelves;
+    final themes = [
+      for (final theme in DuaTheme.values)
+        if ((shelves[theme] ?? const []).isNotEmpty) theme,
+    ];
+
+    Widget tile(DuaTheme theme) {
+      return Expanded(
+        child: _ShelfTile(
+          icon: _icons[theme] ?? Icons.auto_awesome,
+          title: context.tr(theme.labelKey),
+          description: context.tr(theme.descriptionKey),
+          count: localizeDigits(context, '${shelves[theme]!.length}'),
+          onTap:
+              () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder:
+                      (_) => _DuaShelfPage(
+                        theme: theme,
+                        categories: shelves[theme]!,
+                      ),
+                ),
+              ),
+        ),
+      );
+    }
 
     return AppScaffold(
       title: 'dua_library',
       showBack: true,
-      body: ListView(
-        padding: AppScaffold.scrollPadding,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: Text(
-              context.tr('dua_library_desc'),
-              style: AppTextStyles.caption(context, color: tokens.inkMuted),
-            ),
-          ),
-          for (final theme in DuaTheme.values)
-            if ((shelves[theme] ?? const []).isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: AppListRow(
-                  dense: true,
-                  leading: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: tokens.brand.withValues(alpha: 0.12),
-                      borderRadius: AppRadii.smAll,
-                    ),
-                    child: Icon(
-                      _icons[theme] ?? Icons.auto_awesome,
-                      size: 18,
-                      color: tokens.brand,
-                    ),
-                  ),
-                  title: context.tr(theme.labelKey),
-                  meta: context.tr(theme.descriptionKey),
-                  trailingText: '${shelves[theme]!.length}',
-                  onTap:
-                      () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder:
-                              (_) => _DuaShelfPage(
-                                theme: theme,
-                                categories: shelves[theme]!,
-                              ),
+      body:
+          themes.isEmpty
+              ? AzkarEmptyState(
+                message: context.tr('azkar_shelf_empty'),
+                icon: Icons.menu_book_outlined,
+              )
+              : ListView(
+                padding: AppScaffold.scrollPaddingOf(context),
+                children: [
+                  StaggerIn(
+                    index: 0,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.xs,
+                        0,
+                        AppSpacing.xs,
+                        AppSpacing.lg,
+                      ),
+                      child: Text(
+                        context.tr('dua_library_desc'),
+                        style: AppTextStyles.body(
+                          context,
+                          fontSize: 14,
+                          color: tokens.inkMuted,
                         ),
                       ),
-                ),
+                    ),
+                  ),
+                  for (var row = 0; row < themes.length; row += 2)
+                    StaggerIn(
+                      index: row ~/ 2 + 1,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              tile(themes[row]),
+                              const SizedBox(width: AppSpacing.md),
+                              if (row + 1 < themes.length)
+                                tile(themes[row + 1])
+                              else
+                                const Spacer(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-        ],
+    );
+  }
+}
+
+/// A shelf, as a tile: what it holds, how many chapters, a line on when to
+/// reach for it.
+class _ShelfTile extends StatelessWidget {
+  const _ShelfTile({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.count,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final String count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+
+    return SpringPress(
+      pressedScale: 0.97,
+      child: AppCard(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                AppIconTile(icon, role: AppIconRole.card),
+                const Spacer(),
+                AppIconCount(count: count),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.display(
+                context,
+                fontSize: 15.5,
+                color: tokens.ink,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              description,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption(context),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -122,41 +220,65 @@ class _DuaShelfPage extends StatelessWidget {
       showBack: true,
       titleWidget: Text(
         context.tr(theme.labelKey),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: AppTextStyles.display(context, fontSize: 18, color: tokens.ink),
       ),
-      body: ListView.builder(
-        padding: AppScaffold.scrollPadding,
-        itemCount: ordered.length,
-        itemBuilder: (context, index) {
-          final category = ordered[index];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: AppListRow(
-              dense: true,
-              title:
-                  context.isAppRtl || category.nameEn.isEmpty
-                      ? category.nameAr
-                      : category.nameEn,
-              meta: '${category.azkar.length} ${context.tr('zekr_word')}',
-              trailing: Icon(
-                context.isAppRtl
-                    ? Icons.keyboard_arrow_left
-                    : Icons.keyboard_arrow_right,
-                size: 18,
-                color: tokens.inkFaint,
-              ),
-              onTap:
-                  category.azkar.isEmpty
-                      ? null
-                      : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => AzkarDetailsPage(category: category),
-                        ),
+      body:
+          ordered.isEmpty
+              ? AzkarEmptyState(
+                message: context.tr('azkar_shelf_empty'),
+                icon: Icons.menu_book_outlined,
+              )
+              : ListView.builder(
+                padding: AppScaffold.scrollPaddingOf(context),
+                itemCount: ordered.length,
+                itemBuilder: (context, index) {
+                  final category = ordered[index];
+                  final chapter = DuaLibrary.chapterOf(category.id);
+
+                  return StaggerIn(
+                    index: index,
+                    step: 40,
+                    child: AppListRow(
+                      dense: true,
+                      badge:
+                          chapter == null
+                              ? null
+                              : localizeDigits(context, '$chapter'),
+                      leading:
+                          chapter == null
+                              ? const AppIconTile(
+                                Icons.auto_awesome,
+                                role: AppIconRole.row,
+                              )
+                              : null,
+                      title:
+                          context.isAppRtl || category.nameEn.isEmpty
+                              ? category.nameAr
+                              : category.nameEn,
+                      meta:
+                          '${localizeDigits(context, '${category.azkar.length}')} '
+                          '${context.tr('zekr_word')}',
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        size: 22,
+                        color: tokens.inkFaint,
                       ),
-            ),
-          );
-        },
-      ),
+                      onTap:
+                          category.azkar.isEmpty
+                              ? null
+                              : () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder:
+                                      (_) =>
+                                          AzkarDetailsPage(category: category),
+                                ),
+                              ),
+                    ),
+                  );
+                },
+              ),
     );
   }
 }

@@ -11,7 +11,14 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
+import '../../../../core/widgets/app_section.dart';
+import '../widgets/staggered_entrance.dart';
 
 enum _LibraryFilter { all, fajr, rare }
 
@@ -146,6 +153,7 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
         context
             .tr('adhan_library_chosen')
             .replaceAll('{name}', voice.name(_lang)),
+        type: AppToastType.success,
       );
     } on AdhanLibraryException catch (error) {
       AppLogger.warning('Adhan library choose failed: $error');
@@ -174,10 +182,8 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
 
   String get _lang => Localizations.localeOf(context).languageCode;
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+  void _toast(String message, {AppToastType type = AppToastType.neutral}) {
+    AppToast.show(context, message, type: type);
   }
 
   bool _matches(AdhanVoice voice) => switch (_filter) {
@@ -190,14 +196,14 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
   Widget build(BuildContext context) {
     return AppScaffold(
       showBack: true,
-      titleWidget: Text(context.tr('adhan_library_title')),
+      title: 'adhan_library_title',
       body: FutureBuilder<void>(
         future: _loaded,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AppProgress.circular(size: 30));
           }
-          return _list(context);
+          return Builder(builder: _list);
         },
       ),
     );
@@ -207,14 +213,14 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
     final tokens = context.tokens;
     final selected = AdhanLibrary.voiceFor(_current);
     final children = <Widget>[
-      Wrap(
-        spacing: 8,
-        children: [
+      PillSelector<_LibraryFilter>(
+        value: _filter,
+        onChanged: (filter) => setState(() => _filter = filter),
+        options: [
           for (final filter in _LibraryFilter.values)
-            ChoiceChip(
-              label: Text(context.tr('adhan_filter_${filter.name}')),
-              selected: _filter == filter,
-              onSelected: (_) => setState(() => _filter = filter),
+            PillOption(
+              value: filter,
+              label: context.tr('adhan_filter_${filter.name}'),
             ),
         ],
       ),
@@ -232,10 +238,17 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
       any = true;
       children.add(
         Padding(
-          padding: const EdgeInsets.only(top: 20, bottom: 8),
+          padding: const EdgeInsets.only(
+            top: AppSpacing.xl,
+            bottom: AppSpacing.md,
+          ),
           child: Text(
             context.tr('adhan_region_${region.name}'),
-            style: AppTextStyles.display(context, fontSize: 18),
+            style: AppTextStyles.display(
+              context,
+              fontSize: 18,
+              color: tokens.ink,
+            ),
           ),
         ),
       );
@@ -246,14 +259,30 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
     if (!any) {
       children.add(
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 32),
-          child: Center(child: Text(context.tr('adhan_library_empty'))),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AppIconTile(
+                  Icons.graphic_eq_rounded,
+                  role: AppIconRole.feature,
+                  tone: AppIconTone.neutral,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  context.tr('adhan_library_empty'),
+                  style: AppTextStyles.body(context, color: tokens.inkMuted),
+                ),
+              ],
+            ),
+          ),
         ),
       );
     }
     children.add(
       Padding(
-        padding: const EdgeInsets.only(top: 20),
+        padding: const EdgeInsets.only(top: AppSpacing.xl),
         child: Text(
           context.tr('adhan_library_note'),
           style: AppTextStyles.caption(
@@ -264,8 +293,11 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
     );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-      children: children,
+      padding: AppScaffold.scrollPaddingOf(context),
+      children: [
+        for (var i = 0; i < children.length; i++)
+          i < 6 ? StaggeredEntrance(index: i, child: children[i]) : children[i],
+      ],
     );
   }
 
@@ -275,7 +307,6 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
     required bool isSelected,
   }) {
     final tokens = context.tokens;
-    final scheme = Theme.of(context).colorScheme;
     final installing = _installingId == voice.id;
     final previewing = _previewId == _previewKey(voice);
     final size = localizeDigits(
@@ -283,10 +314,14 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
       (voice.bytes / (1024 * 1024)).toStringAsFixed(1),
     );
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppCard(
+        accent: isSelected ? tokens.brand.withValues(alpha: 0.12) : null,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md,
+        ),
         child: Row(
           children: [
             SizedBox(
@@ -294,23 +329,21 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
               height: 48,
               child:
                   previewing && _previewLoading
-                      ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: CircularProgressIndicator(strokeWidth: 3),
-                      )
-                      : IconButton(
+                      ? const Center(child: AppProgress.circular(size: 24))
+                      : AppIconButton(
                         tooltip: context.tr('preview_sound'),
-                        iconSize: 30,
-                        icon: Icon(
-                          previewing
-                              ? Icons.stop_circle_outlined
-                              : Icons.play_circle_outline,
-                          color: previewing ? scheme.primary : null,
-                        ),
+                        flat: true,
+                        size: 48,
+                        iconSize: 26,
+                        icon:
+                            previewing
+                                ? Icons.stop_rounded
+                                : Icons.play_arrow_rounded,
+                        color: previewing ? tokens.brand : tokens.ink,
                         onPressed: () => _preview(voice),
                       ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,14 +352,19 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
                     voice.name(_lang),
                     style: AppTextStyles.body(
                       context,
-                      fontSize: 17,
-                    ).copyWith(fontWeight: FontWeight.w700),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.ink,
+                    ),
                   ),
                   Text(
                     voice.place(_lang),
-                    style: AppTextStyles.caption(context),
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.inkMuted,
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpacing.xs),
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,
@@ -336,21 +374,27 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
                       if (voice.rare) _chip(context, 'adhan_chip_rare'),
                       Text(
                         context.tr('adhan_size_mb').replaceAll('{n}', size),
-                        style: AppTextStyles.caption(context),
+                        style: AppTextStyles.caption(
+                          context,
+                          color: tokens.inkFaint,
+                        ),
                       ),
                       if (AdhanLibrary.isInstalled(voice))
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.download_done,
+                              Icons.download_done_rounded,
                               size: 14,
                               color: tokens.inkMuted,
                             ),
                             const SizedBox(width: 2),
                             Text(
                               context.tr('adhan_installed'),
-                              style: AppTextStyles.caption(context),
+                              style: AppTextStyles.caption(
+                                context,
+                                color: tokens.inkMuted,
+                              ),
                             ),
                           ],
                         ),
@@ -359,35 +403,32 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             if (installing)
               const SizedBox(
                 width: 48,
                 height: 48,
-                child: Padding(
-                  padding: EdgeInsets.all(12),
-                  child: CircularProgressIndicator(strokeWidth: 3),
-                ),
+                child: Center(child: AppProgress.circular(size: 24)),
               )
             else if (isSelected)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_circle, color: scheme.primary),
-                  const SizedBox(width: 4),
+                  Icon(Icons.check_circle_rounded, color: tokens.brand),
+                  const SizedBox(width: AppSpacing.xs),
                   Text(
                     context.tr('adhan_selected'),
                     style: AppTextStyles.caption(
                       context,
-                    ).copyWith(color: scheme.primary),
+                      color: tokens.brand,
+                    ).copyWith(fontWeight: FontWeight.w700),
                   ),
                 ],
               )
             else
-              FilledButton.tonal(
-                style: FilledButton.styleFrom(minimumSize: const Size(72, 48)),
+              AppGlassButton(
+                label: context.tr('adhan_choose'),
                 onPressed: _installingId == null ? () => _choose(voice) : null,
-                child: Text(context.tr('adhan_choose')),
               ),
           ],
         ),
@@ -399,14 +440,18 @@ class _AdhanLibraryPageState extends State<AdhanLibraryPage> {
     final tokens = context.tokens;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: tokens.brandSoft,
-        borderRadius: BorderRadius.circular(8),
+        color: tokens.brand.withValues(alpha: 0.12),
+        borderRadius: AppRadii.pillAll,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
         child: Text(
           context.tr(key),
-          style: AppTextStyles.caption(context).copyWith(color: tokens.brand),
+          style: AppTextStyles.caption(
+            context,
+            fontSize: 11.5,
+            color: tokens.brand,
+          ).copyWith(fontWeight: FontWeight.w700),
         ),
       ),
     );

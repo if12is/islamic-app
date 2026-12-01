@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../data/services/quran_local_service.dart';
 import '../../domain/entities/hifz_item.dart';
 import '../providers/hifz_provider.dart';
+import '../widgets/hifz_progress_ring.dart';
+import '../widgets/tilawa_cards.dart';
 import 'hifz_quiz_page.dart';
 import 'hifz_review_page.dart';
+import 'recitation_page.dart';
 import 'surah_reader_page.dart';
 
 /// The memorisation desk: what is due today, everything being memorised, and
@@ -31,120 +39,197 @@ class HifzPage extends ConsumerWidget {
         style: AppTextStyles.display(context, fontSize: 19),
       ),
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: context.tr('hifz_quiz'),
-          icon: const Icon(Icons.quiz_outlined),
+          icon: Icons.quiz_outlined,
           onPressed:
               () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const HifzQuizPage()),
               ),
         ),
       ],
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: AppGlassButton(
+        label: context.tr('hifz_add'),
+        icon: Icons.add_rounded,
+        style: AppButtonStyle.primary,
         onPressed: () => _addPassage(context, ref),
-        icon: const Icon(Icons.add),
-        label: Text(context.tr('hifz_add')),
       ),
       body: items.when(
-        loading:
-            () => const Center(child: CircularProgressIndicator.adaptive()),
+        loading: () => const Center(child: AppProgress.circular(size: 30)),
         error: (error, _) => Center(child: Text(error.toString())),
         data: (all) {
           if (all.isEmpty) {
-            return _empty(context);
+            return _empty(context, ref);
           }
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-            children: [
-              _dueCard(context, ref, due),
-              const SizedBox(height: 20),
-              Text(
-                context.tr('hifz_all'),
-                style: AppTextStyles.display(context, fontSize: 17),
-              ),
-              const SizedBox(height: 10),
-              for (final item in all) _itemTile(context, ref, item),
-            ],
+          return Builder(
+            builder: (context) {
+              final padding = AppScaffold.scrollPaddingOf(
+                context,
+              ).copyWith(bottom: 130);
+              return ListView(
+                padding: padding,
+                children: [
+                  TilawaEntrance(child: _dueCard(context, due, all.length)),
+                  const SizedBox(height: AppSpacing.xl),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 4,
+                      end: 4,
+                      bottom: AppSpacing.md,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            context.tr('hifz_all'),
+                            style: AppTextStyles.display(context, fontSize: 17),
+                          ),
+                        ),
+                        Text(
+                          context
+                              .tr('hifz_x_count')
+                              .replaceAll(
+                                '{n}',
+                                localizeDigits(context, '${all.length}'),
+                              ),
+                          style: AppTextStyles.caption(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final (i, item) in all.indexed)
+                    TilawaEntrance(
+                      key: ValueKey(item.key),
+                      delay: 60 * (i > 6 ? 6 : i),
+                      child: _itemTile(context, ref, item),
+                    ),
+                ],
+              );
+            },
           );
         },
       ),
     );
   }
 
-  Widget _empty(BuildContext context) {
+  Widget _empty(BuildContext context, WidgetRef ref) {
+    final tokens = context.tokens;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.psychology_alt_outlined,
-              size: 52,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 14),
-            Text(
-              context.tr('hifz_empty'),
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body(context),
-            ),
-          ],
+        padding: const EdgeInsets.all(AppSpacing.xxl),
+        child: TilawaEntrance(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              HifzProgressRing(
+                size: 112,
+                strokeWidth: 6,
+                value: 0.0,
+                trackColor: tokens.brand.withValues(alpha: 0.16),
+                child: Icon(
+                  Icons.psychology_alt_outlined,
+                  size: 44,
+                  color: tokens.brand,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Text(
+                context.tr('hifz_empty'),
+                textAlign: TextAlign.center,
+                style: AppTextStyles.body(context, color: tokens.inkMuted),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _dueCard(BuildContext context, WidgetRef ref, List<HifzItem> due) {
+  Widget _dueCard(BuildContext context, List<HifzItem> due, int total) {
     final tokens = context.tokens;
+    final upToDate = total - due.length;
 
     return AppCard(
-      // A tint, not primaryContainer: the card is the app's own surface with
-      // the brand washed over it when there is something due, which is how
-      // every other "this one is live" card in the app is marked.
+      // The app's own surface with the brand washed over it when there is
+      // something due, which is how every "this one is live" card is marked.
       accent: due.isEmpty ? null : tokens.brand.withValues(alpha: 0.09),
+      padding: const EdgeInsets.all(AppSpacing.lg + 2),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              AppIconTile(
-                due.isEmpty ? Icons.check_circle_outline : Icons.event_repeat,
-                role: AppIconRole.card,
-                selected: due.isNotEmpty,
+              HifzProgressRing(
+                size: 72,
+                strokeWidth: 7,
+                value: total == 0 ? 0 : upToDate / total,
+                color: due.isEmpty ? tokens.brand : tokens.goldInk,
+                child:
+                    due.isEmpty
+                        ? Icon(
+                          Icons.check_rounded,
+                          size: 30,
+                          color: tokens.brand,
+                        )
+                        : Text(
+                          localizeDigits(context, '${due.length}'),
+                          style: AppTextStyles.display(context, fontSize: 24),
+                        ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: AppSpacing.lg),
               Expanded(
-                child: Text(
-                  context.tr('hifz_due_today'),
-                  style: AppTextStyles.display(context, fontSize: 17),
-                ),
-              ),
-              AppIconCount(count: '${due.length}'),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            due.isEmpty
-                ? context.tr('hifz_nothing_due')
-                : context.tr('hifz_due_desc'),
-            style: AppTextStyles.caption(context),
-          ),
-          if (due.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed:
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => HifzReviewPage(items: due),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr('hifz_due_today'),
+                      style: AppTextStyles.display(context, fontSize: 18),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      due.isEmpty
+                          ? context.tr('hifz_nothing_due')
+                          : context.tr('hifz_due_desc'),
+                      style: AppTextStyles.caption(context),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      context
+                          .tr('hifz_x_up_to_date')
+                          .replaceAll(
+                            '{n}',
+                            localizeDigits(context, '$upToDate'),
+                          )
+                          .replaceAll(
+                            '{total}',
+                            localizeDigits(context, '$total'),
+                          ),
+                      style: AppTextStyles.caption(
+                        context,
+                        fontSize: 12,
+                        color: tokens.brand,
                       ),
                     ),
-                icon: const Icon(Icons.play_arrow, size: 18),
-                label: Text(context.tr('hifz_start_review')),
+                  ],
+                ),
               ),
+            ],
+          ),
+          if (due.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            AppGlassButton(
+              label: context.tr('hifz_start_review'),
+              icon: Icons.play_arrow_rounded,
+              style: AppButtonStyle.primary,
+              expand: true,
+              onPressed:
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => HifzReviewPage(items: due),
+                    ),
+                  ),
             ),
           ],
         ],
@@ -153,7 +238,7 @@ class HifzPage extends ConsumerWidget {
   }
 
   Widget _itemTile(BuildContext context, WidgetRef ref, HifzItem item) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final surah = QuranLocalService.surahInfo(item.surahNumber);
     final isDue = item.isDue(DateTime.now());
 
@@ -161,34 +246,56 @@ class HifzPage extends ConsumerWidget {
       key: ValueKey(item.key),
       direction: DismissDirection.endToStart,
       background: Container(
-        margin: const EdgeInsets.only(bottom: 10),
+        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
         alignment: AlignmentDirectional.centerEnd,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         decoration: BoxDecoration(
-          color: colorScheme.errorContainer,
-          borderRadius: BorderRadius.circular(16),
+          color: tokens.danger.withValues(alpha: 0.18),
+          borderRadius: AppRadii.lgAll,
         ),
-        child: Icon(Icons.delete_outline, color: colorScheme.onErrorContainer),
+        child: Icon(Icons.delete_outline_rounded, color: tokens.danger),
       ),
-      onDismissed: (_) => ref.read(hifzProvider.notifier).remove(item),
+      onDismissed: (_) {
+        HapticFeedback.mediumImpact();
+        ref.read(hifzProvider.notifier).remove(item);
+      },
       child: Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         child: AppCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
           ),
-          // The brand wash for "due now", the plain surface otherwise. It was
-          // a border that changed colour, which is a hairline the eye has to
-          // hunt for; every other list in the app marks state with a fill.
-          accent: isDue ? context.tokens.brand.withValues(alpha: 0.09) : null,
+          // A tap opens the reader exactly at the passage.
+          onTap:
+              () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder:
+                      (_) => SurahReaderPage(
+                        surahNumber: item.surahNumber,
+                        initialVerse: item.fromAyah,
+                      ),
+                ),
+              ),
+          accent: isDue ? tokens.brand.withValues(alpha: 0.09) : null,
           child: Row(
             children: [
-              AppIconTile(
-                Icons.psychology_alt_outlined,
-                role: AppIconRole.row,
-                selected: isDue,
-                tone: isDue ? AppIconTone.brand : AppIconTone.neutral,
+              Semantics(
+                label: context
+                    .tr('hifz_x_reviews')
+                    .replaceAll('{n}', '${item.reviews}'),
+                child: HifzProgressRing(
+                  size: 46,
+                  strokeWidth: 4.5,
+                  value: item.strength,
+                  color: isDue ? tokens.goldInk : tokens.brand,
+                  child: Text(
+                    localizeDigits(context, '${item.reviews}'),
+                    style: AppTextStyles.display(context, fontSize: 14),
+                  ),
+                ),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -196,32 +303,38 @@ class HifzPage extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${context.tr('surah_word')} ${surah.nameAr} · '
-                      '${item.fromAyah}-${item.toAyah}',
+                      '${context.tr('surah_word')} ${surah.nameAr}',
                       style: AppTextStyles.display(context, fontSize: 16),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
-                      isDue
-                          ? context.tr('hifz_due_now')
-                          : '${context.tr('hifz_next_review')}: '
-                              '${item.dueDate.day}/${item.dueDate.month}',
-                      style: AppTextStyles.caption(context),
+                      '${context.tr('range_from')} '
+                      '${localizeDigits(context, '${item.fromAyah}')}'
+                      ' – ${localizeDigits(context, '${item.toAyah}')}'
+                      ' · '
+                      '${isDue ? context.tr('hifz_due_now') : '${context.tr('hifz_next_review')} ${localizeDigits(context, '${item.dueDate.day}/${item.dueDate.month}')}'}',
+                      style: AppTextStyles.caption(
+                        context,
+                        fontSize: 12.5,
+                        color: isDue ? tokens.brand : null,
+                      ),
                     ),
                   ],
                 ),
               ),
-              _strengthBar(context, item),
-              IconButton(
-                tooltip: context.tr('open_in_reader'),
-                icon: const Icon(Icons.menu_book, size: 20),
+              AppIconButton(
+                flat: true,
+                tooltip: context.tr('hifz_x_recite'),
+                icon: Icons.mic_none_rounded,
+                color: tokens.brand,
                 onPressed:
                     () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder:
-                            (_) => SurahReaderPage(
+                            (_) => RecitationPage(
                               surahNumber: item.surahNumber,
-                              initialVerse: item.fromAyah,
+                              fromAyah: item.fromAyah,
+                              toAyah: item.toAyah,
                             ),
                       ),
                     ),
@@ -233,127 +346,100 @@ class HifzPage extends ConsumerWidget {
     );
   }
 
-  Widget _strengthBar(BuildContext context, HifzItem item) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      width: 54,
-      child: Column(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: item.strength,
-              minHeight: 6,
-              backgroundColor: colorScheme.surfaceContainerHighest,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${item.reviews}',
-            style: AppTextStyles.caption(context, fontSize: 11),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Pick a surah and a verse range to memorise.
   Future<void> _addPassage(BuildContext context, WidgetRef ref) async {
     var surahNumber = 78;
     var fromAyah = 1;
     var toAyah = 5;
 
-    final added = await showModalBottomSheet<bool>(
+    final added = await AppSheet.show<bool>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      title: context.tr('hifz_add'),
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
+            final tokens = context.tokens;
             final surah = QuranLocalService.surahInfo(surahNumber);
             final maxAyah = surah.versesCount;
+            final preview = QuranLocalService.verse(surahNumber, fromAyah).text;
 
-            return Directionality(
-              textDirection: context.appTextDirection,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppSettingsSection(
                   children: [
-                    Text(
-                      context.tr('hifz_add'),
-                      style: AppTextStyles.display(context, fontSize: 18),
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<int>(
-                      initialValue: surahNumber,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: context.tr('surah_word'),
-                      ),
-                      items: [
-                        for (final item in QuranLocalService.surahs())
-                          DropdownMenuItem(
-                            value: item.id,
-                            child: Text('${item.id}. ${item.nameAr}'),
-                          ),
-                      ],
-                      onChanged:
-                          (value) => setSheetState(() {
-                            surahNumber = value ?? surahNumber;
+                    AppListTile(
+                      icon: Icons.menu_book_rounded,
+                      title: context.tr('surah_word'),
+                      subtitle:
+                          '${localizeDigits(context, '${surah.id}')}. ${surah.nameAr}',
+                      chevron: true,
+                      onTap: () async {
+                        final picked = await _pickSurah(context, surahNumber);
+                        if (picked != null && picked != surahNumber) {
+                          setSheetState(() {
+                            surahNumber = picked;
                             fromAyah = 1;
                             toAyah = QuranLocalService.surahInfo(
-                              surahNumber,
+                              picked,
                             ).versesCount.clamp(1, 5);
-                          }),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '${context.tr('range_from')}: $fromAyah',
-                      style: AppTextStyles.caption(context),
-                    ),
-                    Slider(
-                      value: fromAyah.toDouble().clamp(1, maxAyah.toDouble()),
-                      min: 1,
-                      max: maxAyah.toDouble(),
-                      divisions: maxAyah > 1 ? maxAyah - 1 : 1,
-                      onChanged:
-                          (value) => setSheetState(() {
-                            fromAyah = value.round();
-                            if (toAyah < fromAyah) {
-                              toAyah = fromAyah;
-                            }
-                          }),
-                    ),
-                    Text(
-                      '${context.tr('range_to')}: $toAyah',
-                      style: AppTextStyles.caption(context),
-                    ),
-                    Slider(
-                      value: toAyah.toDouble().clamp(1, maxAyah.toDouble()),
-                      min: 1,
-                      max: maxAyah.toDouble(),
-                      divisions: maxAyah > 1 ? maxAyah - 1 : 1,
-                      onChanged:
-                          (value) => setSheetState(() {
-                            toAyah = value.round();
-                            if (fromAyah > toAyah) {
-                              fromAyah = toAyah;
-                            }
-                          }),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () => Navigator.of(sheetContext).pop(true),
-                        child: Text(context.tr('save')),
-                      ),
+                          });
+                        }
+                      },
                     ),
                   ],
                 ),
-              ),
+                _rangeRow(
+                  context,
+                  label: context.tr('range_from'),
+                  value: fromAyah,
+                  max: maxAyah,
+                  onChanged:
+                      (v) => setSheetState(() {
+                        fromAyah = v;
+                        if (toAyah < fromAyah) {
+                          toAyah = fromAyah;
+                        }
+                      }),
+                ),
+                _rangeRow(
+                  context,
+                  label: context.tr('range_to'),
+                  value: toAyah,
+                  max: maxAyah,
+                  onChanged:
+                      (v) => setSheetState(() {
+                        toAyah = v;
+                        if (fromAyah > toAyah) {
+                          fromAyah = toAyah;
+                        }
+                      }),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                AppCard(
+                  child: Text(
+                    preview,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.rtl,
+                    style: AppTextStyles.quran(
+                      context,
+                      fontSize: 19,
+                      height: 1.8,
+                      color: tokens.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppGlassButton(
+                  label: context.tr('save'),
+                  style: AppButtonStyle.primary,
+                  expand: true,
+                  onPressed: () => Navigator.of(sheetContext).pop(true),
+                ),
+              ],
             );
           },
         );
@@ -365,5 +451,112 @@ class HifzPage extends ConsumerWidget {
           .read(hifzProvider.notifier)
           .add(surahNumber: surahNumber, fromAyah: fromAyah, toAyah: toAyah);
     }
+  }
+
+  Widget _rangeRow(
+    BuildContext context, {
+    required String label,
+    required int value,
+    required int max,
+    required ValueChanged<int> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 86,
+            child: Text(
+              '$label ${localizeDigits(context, '$value')}',
+              style: AppTextStyles.caption(context, color: context.tokens.ink),
+            ),
+          ),
+          Expanded(
+            child: AppSlider(
+              value: value.toDouble().clamp(1, max.toDouble()),
+              min: 1,
+              max: max.toDouble(),
+              divisions: max > 1 ? max - 1 : null,
+              onChanged: (v) => onChanged(v.round()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<int?> _pickSurah(BuildContext context, int current) {
+    return AppSheet.show<int>(
+      context: context,
+      title: context.tr('surah_word'),
+      size: AppSheetSize.expandable,
+      padding: EdgeInsets.zero,
+      builder: (sheetContext) => _SurahPicker(current: current),
+    );
+  }
+}
+
+/// Every surah in a flat list, filtered by what is typed.
+class _SurahPicker extends StatefulWidget {
+  const _SurahPicker({required this.current});
+
+  final int current;
+
+  @override
+  State<_SurahPicker> createState() => _SurahPickerState();
+}
+
+class _SurahPickerState extends State<_SurahPicker> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final all = QuranLocalService.surahs();
+    final needle = QuranLocalService.normalizeArabic(_query.trim());
+    final shown = [
+      for (final s in all)
+        if (needle.isEmpty ||
+            QuranLocalService.normalizeArabic(s.nameAr).contains(needle) ||
+            '${s.id}' == needle)
+          s,
+    ];
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            0,
+            AppSpacing.page,
+            AppSpacing.sm,
+          ),
+          child: AppTextField(
+            hintText: context.tr('surah_word'),
+            prefixIcon: Icons.search_rounded,
+            onChanged: (v) => setState(() => _query = v),
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+            itemCount: shown.length,
+            itemBuilder: (context, i) {
+              final s = shown[i];
+              final selected = s.id == widget.current;
+              return AppListTile(
+                dense: true,
+                leading: AppIconTile(
+                  selected ? Icons.check_rounded : Icons.menu_book_outlined,
+                  role: AppIconRole.row,
+                  selected: selected,
+                ),
+                title: '${localizeDigits(context, '${s.id}')}. ${s.nameAr}',
+                onTap: () => Navigator.of(context).pop(s.id),
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 }

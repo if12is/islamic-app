@@ -2,12 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../data/reading_progress_store.dart';
 import '../../domain/entities/khatmah_plan.dart';
 import '../../domain/weekly_report.dart';
 import '../providers/reading_progress_provider.dart';
+import '../widgets/quran_reveal.dart';
 import '../widgets/weekly_report_card.dart';
 
 /// Reading habits at a glance: the streak, the year, and the totals.
@@ -18,32 +24,49 @@ class ReadingStatsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(readingProgressProvider);
     final plan = ref.watch(khatmahPlanProvider);
+    final tokens = context.tokens;
 
     return AppScaffold(
       showBack: true,
-      titleWidget: Text(context.tr('reading_stats')),
+      title: 'reading_stats',
       body: summary.when(
-        loading:
-            () => const Center(child: CircularProgressIndicator.adaptive()),
-        error: (error, _) => Center(child: Text(error.toString())),
+        loading: () => const Center(child: AppProgress.circular(size: 28)),
+        error:
+            (error, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Text(
+                  error.toString(),
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body(context, color: tokens.danger),
+                ),
+              ),
+            ),
         data:
-            (data) => ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-              children: [
-                _weeklyReport(context, data),
-                const SizedBox(height: 16),
-                _streakCard(context, data),
-                const SizedBox(height: 16),
-                _totalsCard(context, data),
-                const SizedBox(height: 16),
-                _weekCard(context, data),
-                const SizedBox(height: 16),
-                _yearCard(context, data),
-                if (plan != null) ...[
-                  const SizedBox(height: 16),
-                  _planCard(context, plan, data),
-                ],
-              ],
+            (data) => Builder(
+              builder: (context) {
+                final blocks = <Widget>[
+                  _weeklyReport(context, data),
+                  _streakCard(context, data),
+                  _totalsCard(context, data),
+                  _weekCard(context, data),
+                  _yearCard(context, data),
+                  if (plan != null) _planCard(context, plan, data),
+                ];
+                return ListView(
+                  padding: AppScaffold.scrollPaddingOf(context),
+                  children: [
+                    for (var i = 0; i < blocks.length; i++)
+                      QuranReveal(
+                        index: i,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                          child: blocks[i],
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
       ),
     );
@@ -65,9 +88,7 @@ class ReadingStatsPage extends ConsumerWidget {
           previous: previous,
         );
         if (!ok && context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(failed)));
+          AppToast.show(context, failed, type: AppToastType.error);
         }
       },
     );
@@ -80,39 +101,39 @@ class ReadingStatsPage extends ConsumerWidget {
     String? subtitle,
     required List<Widget> children,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
+    final tokens = context.tokens;
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, color: colorScheme.secondary, size: 22),
-              const SizedBox(width: 8),
+              AppIconTile(
+                icon,
+                role: AppIconRole.row,
+                tone: AppIconTone.accent,
+              ),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   title,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: AppTextStyles.display(
+                    context,
+                    fontSize: 17,
+                    color: tokens.ink,
+                  ),
                 ),
               ),
             ],
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               subtitle,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+              style: AppTextStyles.caption(context, color: tokens.inkMuted),
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           ...children,
         ],
       ),
@@ -120,13 +141,13 @@ class ReadingStatsPage extends ConsumerWidget {
   }
 
   Widget _streakCard(BuildContext context, ReadingSummary data) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final languageCode = Localizations.localeOf(context).languageCode;
 
     return _card(
       context,
       title: context.tr('reading_streak'),
-      icon: Icons.local_fire_department,
+      icon: Icons.local_fire_department_rounded,
       subtitle: context.tr('reading_streak_desc'),
       children: [
         Row(
@@ -136,42 +157,56 @@ class ReadingStatsPage extends ConsumerWidget {
                 children: [
                   Text(
                     '${data.totals.currentStreak}',
-                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                      color: colorScheme.primary,
-                    ),
+                    style: AppTextStyles.display(
+                      context,
+                      fontSize: 52,
+                      color: tokens.brand,
+                    ).copyWith(height: 1.1),
                   ),
                   Text(
                     context.tr('current_streak'),
-                    style: Theme.of(context).textTheme.labelSmall,
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.inkMuted,
+                    ),
                   ),
                 ],
               ),
             ),
-            Container(width: 1, height: 48, color: colorScheme.outlineVariant),
+            Container(width: 1, height: 56, color: tokens.line),
             Expanded(
               child: Column(
                 children: [
                   Text(
                     '${data.totals.longestStreak}',
-                    style: Theme.of(context).textTheme.displaySmall,
+                    style: AppTextStyles.display(
+                      context,
+                      fontSize: 34,
+                      color: tokens.ink,
+                    ).copyWith(height: 1.3),
                   ),
                   Text(
                     context.tr('longest_streak'),
-                    style: Theme.of(context).textTheme.labelSmall,
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.inkMuted,
+                    ),
                   ),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          AppLocalizations.translate(
-            languageCode,
-            'today_read_pages',
-            replacements: {'count': data.today.pageCount.toString()},
+        const SizedBox(height: AppSpacing.md),
+        Center(
+          child: Text(
+            AppLocalizations.translate(
+              languageCode,
+              'today_read_pages',
+              replacements: {'count': data.today.pageCount.toString()},
+            ),
+            style: AppTextStyles.body(context, fontSize: 14, color: tokens.ink),
           ),
-          style: Theme.of(context).textTheme.bodyMedium,
         ),
       ],
     );
@@ -183,7 +218,7 @@ class ReadingStatsPage extends ConsumerWidget {
     return _card(
       context,
       title: context.tr('reading_totals'),
-      icon: Icons.stacked_bar_chart,
+      icon: Icons.stacked_bar_chart_rounded,
       children: [
         Row(
           children: [
@@ -223,14 +258,29 @@ class ReadingStatsPage extends ConsumerWidget {
     required String value,
     required String label,
   }) {
+    final tokens = context.tokens;
     return Column(
       children: [
-        Text(value, style: Theme.of(context).textTheme.titleLarge),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: AppTextStyles.display(
+              context,
+              fontSize: 22,
+              color: tokens.ink,
+            ),
+          ),
+        ),
         const SizedBox(height: 2),
         Text(
           label,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelSmall,
+          style: AppTextStyles.caption(
+            context,
+            fontSize: 11.5,
+            color: tokens.inkFaint,
+          ),
         ),
       ],
     );
@@ -238,7 +288,7 @@ class ReadingStatsPage extends ConsumerWidget {
 
   /// The last seven days as bars — the shape of the current week.
   Widget _weekCard(BuildContext context, ReadingSummary data) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final today = DateTime.now();
     final byDay = {
       for (final day in data.days) ReadingProgressStore.keyFor(day.date): day,
@@ -256,10 +306,10 @@ class ReadingStatsPage extends ConsumerWidget {
     return _card(
       context,
       title: context.tr('this_week'),
-      icon: Icons.calendar_view_week,
+      icon: Icons.calendar_view_week_rounded,
       children: [
         SizedBox(
-          height: 128,
+          height: 132,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -269,31 +319,44 @@ class ReadingStatsPage extends ConsumerWidget {
                     children: [
                       Text(
                         '${day.pageCount}',
-                        style: Theme.of(context).textTheme.labelSmall,
+                        style: AppTextStyles.caption(
+                          context,
+                          fontSize: 11,
+                          color:
+                              day.pageCount == 0
+                                  ? tokens.inkFaint
+                                  : tokens.inkMuted,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       // The bar takes whatever height is left rather than a
                       // fixed 70: a hard-coded column adds up to more than the
                       // box the moment a font metric changes.
                       Expanded(
-                        child: FractionallySizedBox(
-                          alignment: Alignment.bottomCenter,
-                          heightFactor: (day.pageCount / maxPages).clamp(
-                            0.05,
-                            1.0,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(
+                            begin: 0.05,
+                            end: (day.pageCount / maxPages).clamp(0.05, 1.0),
                           ),
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.xs,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  day.pageCount == 0
-                                      ? colorScheme.surfaceContainerHighest
-                                      : colorScheme.primary,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ),
+                          duration: AppMotion.slow,
+                          curve: AppMotion.enter,
+                          builder:
+                              (context, factor, _) => FractionallySizedBox(
+                                alignment: Alignment.bottomCenter,
+                                heightFactor: factor,
+                                child: Container(
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.xs,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        day.pageCount == 0
+                                            ? tokens.groundAlt
+                                            : tokens.brand,
+                                    borderRadius: AppRadii.pillAll,
+                                  ),
+                                ),
+                              ),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs + 2),
@@ -301,7 +364,11 @@ class ReadingStatsPage extends ConsumerWidget {
                         _weekdayLabel(context, day.date.weekday),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall,
+                        style: AppTextStyles.caption(
+                          context,
+                          fontSize: 11,
+                          color: tokens.inkFaint,
+                        ),
                       ),
                     ],
                   ),
@@ -315,7 +382,7 @@ class ReadingStatsPage extends ConsumerWidget {
 
   /// A year of reading, one square per day.
   Widget _yearCard(BuildContext context, ReadingSummary data) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final today = DateTime.now();
     final byDay = {
       for (final day in data.days)
@@ -332,7 +399,7 @@ class ReadingStatsPage extends ConsumerWidget {
     return _card(
       context,
       title: context.tr('reading_year'),
-      icon: Icons.grid_on,
+      icon: Icons.grid_on_rounded,
       subtitle: context.tr('reading_year_desc'),
       children: [
         SingleChildScrollView(
@@ -370,15 +437,15 @@ class ReadingStatsPage extends ConsumerWidget {
                               color:
                                   isFuture
                                       ? Colors.transparent
-                                      : _heatColor(pages, colorScheme),
-                              borderRadius: BorderRadius.circular(2),
+                                      : _heatColor(pages, tokens),
+                              borderRadius: BorderRadius.circular(3),
                               // A ring on today, so the eye has somewhere to
                               // land in a field of identical squares.
                               border:
                                   isToday
                                       ? Border.all(
-                                        color: colorScheme.secondary,
-                                        width: 1.4,
+                                        color: tokens.gold,
+                                        width: 1.6,
                                       )
                                       : null,
                             ),
@@ -394,20 +461,20 @@ class ReadingStatsPage extends ConsumerWidget {
     );
   }
 
-  Color _heatColor(int pages, ColorScheme scheme) {
+  Color _heatColor(int pages, AppTokens tokens) {
     if (pages <= 0) {
-      return scheme.surfaceContainerHighest;
+      return tokens.groundAlt;
     }
     if (pages < 3) {
-      return scheme.primary.withValues(alpha: 0.35);
+      return tokens.brand.withValues(alpha: 0.35);
     }
     if (pages < 7) {
-      return scheme.primary.withValues(alpha: 0.6);
+      return tokens.brand.withValues(alpha: 0.6);
     }
     if (pages < 15) {
-      return scheme.primary.withValues(alpha: 0.8);
+      return tokens.brand.withValues(alpha: 0.8);
     }
-    return scheme.primary;
+    return tokens.brand;
   }
 
   Widget _planCard(
@@ -415,14 +482,31 @@ class ReadingStatsPage extends ConsumerWidget {
     KhatmahPlan plan,
     ReadingSummary data,
   ) {
+    final tokens = context.tokens;
     final languageCode = Localizations.localeOf(context).languageCode;
     final today = DateTime.now();
 
     return _card(
       context,
       title: context.tr('khatmah_plan'),
-      icon: Icons.flag,
+      icon: Icons.flag_rounded,
       children: [
+        ClipRRect(
+          borderRadius: AppRadii.pillAll,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: plan.progress(data.planPagesRead)),
+            duration: AppMotion.slow,
+            curve: AppMotion.enter,
+            builder:
+                (context, value, _) => LinearProgressIndicator(
+                  value: value,
+                  minHeight: 8,
+                  backgroundColor: tokens.groundAlt,
+                  valueColor: AlwaysStoppedAnimation(tokens.brand),
+                ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
         Text(
           AppLocalizations.translate(
             languageCode,
@@ -432,8 +516,9 @@ class ReadingStatsPage extends ConsumerWidget {
               'total': KhatmahPlan.totalPages.toString(),
             },
           ),
+          style: AppTextStyles.body(context, fontSize: 14, color: tokens.ink),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           AppLocalizations.translate(
             languageCode,
@@ -443,7 +528,7 @@ class ReadingStatsPage extends ConsumerWidget {
               'days': plan.days.toString(),
             },
           ),
-          style: Theme.of(context).textTheme.bodySmall,
+          style: AppTextStyles.caption(context, color: tokens.inkMuted),
         ),
       ],
     );

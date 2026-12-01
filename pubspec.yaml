@@ -6,7 +6,7 @@ publish_to: 'none'
 # APK as an upgrade. This value decides only what a locally built APK reports,
 # and it is kept near the published build so a local build does not announce
 # every release as an update to itself. The name is what people read.
-version: 1.7.2+46
+version: 1.8.0+47
 
 environment:
   sdk: '>=3.7.0 <4.0.0'
@@ -59,6 +59,7 @@ dependencies:
   ffmpeg_kit_flutter_new_min_gpl: ^2.6.2
   webview_flutter: ^4.14.1
   webview_flutter_android: ^4.14.0
+  liquid_glass_widgets: ^1.23.0
 
 dev_dependencies:
   flutter_test:

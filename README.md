@@ -5,14 +5,15 @@
 # الفجر · Fajr
 
 **يومك يبدأ من هنا** — prayer times computed on your device, an adhan that arrives on time,
-the whole Mushaf, azkar, and a daily wird. No ads, no account, and it works offline.
+the whole Mushaf, a recitation check that listens on the phone, azkar, and a daily wird, all in a
+Liquid Glass interface. No ads, no account, and it works offline.
 
 [**Website & downloads**](https://if12is.github.io/islamic-app/) ·
 [Android APK](https://github.com/if12is/islamic-app/releases/download/apk-latest/Fajr-latest-arm64-v8a.apk) ·
 [iPhone IPA](https://github.com/if12is/islamic-app/releases/download/apk-latest/Fajr.ipa) ·
 [All releases](https://github.com/if12is/islamic-app/releases)
 
-![Version](https://img.shields.io/badge/version-1.6.5-0F6B4F)
+![Version](https://img.shields.io/badge/version-1.7.2-0F6B4F)
 ![Flutter](https://img.shields.io/badge/Flutter-stable-0A4A37)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-AF7B21)
 ![Languages](https://img.shields.io/badge/languages-العربية%20%7C%20English-12261F)
@@ -21,9 +22,9 @@ the whole Mushaf, azkar, and a daily wird. No ads, no account, and it works offl
 
 <p align="center">
   <img src="docs/assets/cards/home.webp" width="200" alt="Home">
-  <img src="docs/assets/cards/prayer_times.webp" width="200" alt="Prayer times">
-  <img src="docs/assets/cards/notification_center.webp" width="200" alt="Notification centre">
-  <img src="docs/assets/cards/quran.webp" width="200" alt="The Mushaf">
+  <img src="docs/assets/cards/glass.webp" width="200" alt="The floating glass tab bar and mini-player">
+  <img src="docs/assets/cards/which_ayah.webp" width="200" alt="Recitation check">
+  <img src="docs/assets/cards/reader_green.webp" width="200" alt="Green Mushaf page">
 </p>
 
 ---
@@ -41,11 +42,18 @@ Installation steps for both platforms are on the [website](https://if12is.github
 
 ## Features
 
+### Liquid Glass
+- A floating glass tab bar with a lifted lens on the selected tab and a round search button; the glass mini-player sits above it while audio is loaded.
+- Scrolling a tab down condenses the bar into the selected tab's circle with the mini-player beside it; scrolling up, reaching the top or switching tab restores both.
+- Light (cream) and dark (smoked emerald) glass over a slow living background that stops under reduce-motion.
+- **Settings → Liquid Glass**: quality (auto, premium, standard, solid), style, intensity and reduce-transparency, with a live preview.
+
 ### Prayer times
 - Computed on the device by astronomical calculation (`adhan`), for any day ahead, with no connection.
 - Eight calculation methods, Hanafi Asr, high-latitude rules, and per-prayer adjustment to the minute.
 - Log each prayer as you prayed it: in the mosque, in congregation, alone, or made up.
-- A printable monthly timetable, a Ramadan imsakiya for your own city, the qibla compass, nearby mosques, and travel mode.
+- A glass hero with the day's arc, a countdown to the next prayer and a five-prayer timeline.
+- A printable monthly timetable, a Ramadan imsakiya for your own city, a glass qibla compass with a spring needle, a nearby-mosques radar, and travel mode.
 - A home-screen widget with the next prayer, a countdown, and the Hijri date.
 
 ### An adhan that arrives on time
@@ -63,15 +71,18 @@ Installation steps for both platforms are on the [website](https://if12is.github
 ### The Mushaf
 - All 114 surahs in the Uthmani script, bundled with the app.
 - Index by surah, juz, hizb or page; tajweed colouring across twelve rules.
+- Page colours (light, sepia, dark, deep green, and the illuminated Green and Blue Mushaf pages) and Mushaf-style surah titles (arch, plaque, star banner, simple bar, plain) that follow the page colour or stay as you pin them.
 - Tafsir on every verse, bookmarks with notes, sharing as an image, and export as video.
 - Verse-by-verse recitation with synchronised highlighting, background playback, range repetition and a sleep timer.
 - A khatmah plan that works out the daily portion, and spaced-repetition hifz with a finish-the-verse quiz.
-- **"Which ayah is this?"**: recite a verse and the app finds it, with the Tilawa engine listening on the device.
+- **Recitation check**: recite from memory and the hidden words of the passage appear as you say them, with slips marked live, an optional first-letter hint and a no-grades summary.
+- **"Which ayah is this?"**: recite a verse and the app finds it.
+- Both are done by the Tilawa engine **on the device**: your voice never leaves the phone. The first use downloads the listening model once (a Full and a Lighter one); after that it works offline.
 
 ### Azkar and the daily wird
 - The complete Hisn al-Muslim: 136 chapters with their virtues and references.
 - Morning and evening azkar anchored to the sun, not to a fixed hour.
-- A tasbih counter that keeps its count, ruqyah, the 99 names, and salawat.
+- A misbaha dial that keeps its count (rounds of 33 or an open count), ruqyah, the 99 names, and salawat.
 - A daily wird with pages, azkar and tasbih; add any surah, juz or chapter in one tap, with a streak and a year heat map.
 
 ### Haramain and broadcasts
@@ -110,7 +121,8 @@ Installation steps for both platforms are on the [website](https://if12is.github
 </p>
 
 The full gallery, with every screen, is on the [website](https://if12is.github.io/islamic-app/#gallery).
-All images are real captures of the app (see [`ads/README.md`](ads/README.md) for how they are made).
+All images are real captures of the app's web build, regenerated by one command (see
+[Website](#website) below; the older store-card pipeline is in [`ads/README.md`](ads/README.md)).
 
 ## Architecture
 
@@ -183,6 +195,17 @@ The site lives in [`docs/`](docs/) and is served by GitHub Pages at
 **https://if12is.github.io/islamic-app/**. It reads the latest version and file sizes from the
 GitHub Releases API, so it never needs editing for a new build.
 
+Its screenshots (`docs/assets/{screens,long,cards}`) are generated from a fresh web build of the app
+with fake but plausible data, by [`tool/web_check/site_shots.cjs`](tool/web_check/site_shots.cjs):
+
+```bash
+export NODE_PATH=$(npm root -g)          # Playwright with Chromium; Python 3 + Pillow for WebP
+node tool/web_check/site_shots.cjs --build   # ~1 min build + ~10 min of shots; --only=home,quran for a few
+```
+
+The harness it drives (`tool/web_check/site_preview.dart`) is the real app plus seeded data and fakes for
+what a headless browser cannot give it (audio, the recitation engine, the network). It is not part of the app.
+
 ## Contact
 
 - 📧 Email: [ahmed.elsayed.dev1@gmail.com](mailto:ahmed.elsayed.dev1@gmail.com)
@@ -193,4 +216,4 @@ If the adhan does not arrive on your phone, open **Settings → Notification cen
 
 ---
 
-<div align="center"><b>Made with care for the Muslim community</b> · Version 1.6.5</div>
+<div align="center"><b>Made with care for the Muslim community</b> · Version 1.7.2</div>

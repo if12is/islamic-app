@@ -3,15 +3,22 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    as lg
+    show GlassSurfaceStyle, InheritedGlassSurfaceStyle;
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
+import '../../../../core/widgets/app_section.dart';
+import '../../../../core/widgets/glass_container.dart';
 import '../../data/services/ayah_video_exporter.dart';
 import '../../data/services/mushaf_reader.dart';
 import '../../data/services/quran_local_service.dart';
@@ -21,6 +28,7 @@ import '../../domain/ayah_video_spec.dart';
 import '../providers/reader_settings_provider.dart';
 import '../../data/services/verse_reciters.dart';
 import '../widgets/ayah_video_frame.dart';
+import '../widgets/quran_section.dart';
 import '../widgets/recitation_picker_sheet.dart';
 
 /// Compose a passage into a video or a card, then share it.
@@ -321,50 +329,47 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
 
   void _showFailure(VideoExportResult result) {
     final message = context.tr(result.failureKey ?? 'video_export_failed');
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 6),
-          action:
-              result.detail == null
-                  ? null
-                  : SnackBarAction(
-                    label: context.tr('details'),
-                    onPressed: () => _showDetail(message, result.detail!),
-                  ),
-        ),
-      );
+    AppToast.show(
+      context,
+      message,
+      type: AppToastType.error,
+      duration: const Duration(seconds: 6),
+      actionLabel: result.detail == null ? null : context.tr('details'),
+      onAction:
+          result.detail == null
+              ? null
+              : () => _showDetail(message, result.detail!),
+    );
   }
 
   void _showDetail(String title, String detail) {
-    showDialog<void>(
+    AppDialog.show<void>(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(title),
-            content: SingleChildScrollView(
-              child: SelectableText(
-                detail,
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-              ),
+      title: title,
+      content: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+        ),
+        child: SingleChildScrollView(
+          child: SelectableText(
+            detail,
+            textDirection: TextDirection.ltr,
+            style: TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 12,
+              color: context.tokens.inkMuted,
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(dialogContext.tr('close')),
-              ),
-            ],
           ),
+        ),
+      ),
+      actions: [
+        AppDialogAction<void>(label: context.tr('close'), isPrimary: true),
+      ],
     );
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToast.show(context, message);
   }
 
   static String _slug(String value) => value
@@ -387,10 +392,10 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
       title: 'video_studio',
       showBack: true,
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: context.tr('video_aspect'),
           onPressed: _busy ? null : _pickAspect,
-          icon: Icon(_aspectIcon(_spec.aspect), color: tokens.ink, size: 20),
+          icon: _aspectIcon(_spec.aspect),
         ),
       ],
       body: Column(
@@ -424,25 +429,25 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.page,
-        vertical: AppSpacing.sm,
+        vertical: AppSpacing.xs,
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconButton(
+          AppIconButton(
+            flat: true,
             tooltip: context.tr(_previewRunning ? 'pause' : 'video_preview'),
             onPressed: _busy ? null : _togglePreview,
-            icon: Icon(
-              _previewRunning
-                  ? Icons.pause_circle_outline
-                  : Icons.play_circle_outline,
-              color: tokens.brand,
-            ),
+            icon:
+                _previewRunning
+                    ? Icons.pause_rounded
+                    : Icons.play_arrow_rounded,
+            color: tokens.brand,
           ),
           Flexible(
             child: Text(
               context.tr('video_preview_note'),
-              style: AppTextStyles.caption(context, color: tokens.inkFaint),
+              style: AppTextStyles.caption(context, color: tokens.inkMuted),
             ),
           ),
         ],
@@ -450,140 +455,125 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
     );
   }
 
-  static const double _actionHeight = 42;
-  static const _actionPadding = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
-  static const _actionText = TextStyle(
-    fontFamily: AppTheme.fontFamily,
-    fontWeight: FontWeight.w700,
-    fontSize: 14,
-  );
-
+  /// The composition controls: one floating glass panel at the foot of the
+  /// page. Everything inside it is flat — glass in glass would double-refract —
+  /// so the panel is declared solid for its children.
   Widget _controlBar(AppTokens tokens) {
     final progress = _progress;
 
-    return Container(
+    return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
+        AppSpacing.xs,
         AppSpacing.md,
-        AppSpacing.md,
-        MediaQuery.of(context).padding.bottom + AppSpacing.md,
+        MediaQuery.paddingOf(context).bottom + AppSpacing.md,
       ),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadii.lg),
-        ),
-        boxShadow: AppShadows.lift(tokens.ink),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _chip(
-                  tokens,
-                  icon: Icons.grid_on_rounded,
-                  label: context.tr('video_pattern_${_spec.pattern.name}'),
-                  onTap: _pickPattern,
-                ),
-                _chip(
-                  tokens,
-                  icon: Icons.format_list_numbered,
-                  label: _rangeLabel(),
-                  onTap: _pickRange,
-                ),
-                _chip(
-                  tokens,
-                  icon: Icons.format_size,
-                  label: _spec.fontSize.round().toString(),
-                  onTap: _pickTypography,
-                ),
-                _chip(
-                  tokens,
-                  icon: Icons.palette_outlined,
-                  label: context.tr('video_palette_${_spec.palette.name}'),
-                  swatch: VideoFrameTheme.of(_spec.palette).accent,
-                  onTap: _pickPalette,
-                ),
-                _chip(
-                  tokens,
-                  icon: Icons.record_voice_over_outlined,
-                  // The saved choice's own name, or the prompt to make one.
-                  // `byId` answers an unknown id with al-Afasy, so the chip
-                  // used to name a sheikh the export would not have used.
-                  label:
-                      VerseReciters.find(_spec.reciterCode)?.nameAr ??
-                      context.tr('reciter'),
-                  onTap: _pickReciter,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (progress != null) ...[
-            _progressRow(tokens, progress),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          // A video is its recitation; without one there is nothing to cut to.
-          // Saying so beats a disabled button with no reason, and beats an
-          // export in a reading the reader did not choose.
-          if (_spec.reciterCode.isEmpty) ...[
-            Text(
-              context.tr('no_reciters_for_surah'),
-              style: AppTextStyles.caption(context, color: tokens.inkMuted),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          // The theme pads a filled button taller than an outlined one, and
-          // side by side that read as two sizes. One compact size for both.
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+      child: GlassContainer(
+        borderRadius: AppRadii.xl,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: lg.InheritedGlassSurfaceStyle(
+          surfaceStyle: lg.GlassSurfaceStyle.solid,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, _actionHeight),
-                    padding: _actionPadding,
-                    textStyle: _actionText,
-                  ),
-                  onPressed:
-                      _busy || _spec.reciterCode.isEmpty ? null : _exportVideo,
-                  icon: const Icon(Icons.videocam_rounded, size: 18),
-                  label: Text(
-                    context.tr('video_create'),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _chip(
+                      tokens,
+                      icon: Icons.grid_on_rounded,
+                      label: context.tr('video_pattern_${_spec.pattern.name}'),
+                      onTap: _pickPattern,
+                    ),
+                    _chip(
+                      tokens,
+                      icon: Icons.format_list_numbered_rounded,
+                      label: _rangeLabel(),
+                      onTap: _pickRange,
+                    ),
+                    _chip(
+                      tokens,
+                      icon: Icons.format_size_rounded,
+                      label: _spec.fontSize.round().toString(),
+                      onTap: _pickTypography,
+                    ),
+                    _chip(
+                      tokens,
+                      icon: Icons.palette_outlined,
+                      label: context.tr('video_palette_${_spec.palette.name}'),
+                      swatch: VideoFrameTheme.of(_spec.palette).accent,
+                      onTap: _pickPalette,
+                    ),
+                    _chip(
+                      tokens,
+                      icon: Icons.record_voice_over_outlined,
+                      // The saved choice's own name, or the prompt to make one.
+                      // `byId` answers an unknown id with al-Afasy, so the chip
+                      // used to name a sheikh the export would not have used.
+                      label:
+                          VerseReciters.find(_spec.reciterCode)?.nameAr ??
+                          context.tr('reciter'),
+                      onTap: _pickReciter,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, _actionHeight),
-                    padding: _actionPadding,
-                    textStyle: _actionText,
-                  ),
-                  onPressed: _busy ? null : _exportImage,
-                  icon: const Icon(Icons.image_outlined, size: 18),
-                  label: Text(
-                    context.tr('video_as_image'),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-              if (_busy) ...[
-                const SizedBox(width: AppSpacing.sm),
-                IconButton(
-                  tooltip: context.tr('cancel'),
-                  onPressed: AyahVideoExporter.cancel,
-                  icon: Icon(Icons.stop_circle_outlined, color: tokens.danger),
-                ),
+              const SizedBox(height: AppSpacing.md),
+              if (progress != null) ...[
+                _progressRow(tokens, progress),
+                const SizedBox(height: AppSpacing.md),
               ],
+              // A video is its recitation; without one there is nothing to cut
+              // to. Saying so beats a disabled button with no reason, and beats
+              // an export in a reading the reader did not choose.
+              if (_spec.reciterCode.isEmpty) ...[
+                Text(
+                  context.tr('no_reciters_for_surah'),
+                  style: AppTextStyles.caption(context, color: tokens.inkMuted),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: AppGlassButton(
+                      expand: true,
+                      style: AppButtonStyle.primary,
+                      onPressed:
+                          _busy || _spec.reciterCode.isEmpty
+                              ? null
+                              : _exportVideo,
+                      icon: Icons.videocam_rounded,
+                      label: context.tr('video_create'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    flex: 2,
+                    child: AppGlassButton(
+                      expand: true,
+                      onPressed: _busy ? null : _exportImage,
+                      icon: Icons.image_outlined,
+                      label: context.tr('video_as_image'),
+                    ),
+                  ),
+                  if (_busy) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    AppIconButton(
+                      flat: true,
+                      tooltip: context.tr('cancel'),
+                      onPressed: AyahVideoExporter.cancel,
+                      icon: Icons.stop_circle_outlined,
+                      color: tokens.danger,
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -619,39 +609,41 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
     Color? swatch,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
       child: Material(
-        color: tokens.groundAlt,
+        color: tokens.groundAlt.withValues(alpha: 0.9),
         borderRadius: AppRadii.pillAll,
         child: InkWell(
           onTap: _busy ? null : onTap,
           borderRadius: AppRadii.pillAll,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (swatch != null)
-                  Container(
-                    width: 14,
-                    height: 14,
-                    margin: const EdgeInsets.only(left: 6),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: swatch,
-                    ),
-                  )
-                else
-                  Icon(icon, size: 16, color: tokens.inkMuted),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: AppTextStyles.caption(context, color: tokens.ink),
-                ),
-              ],
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (swatch != null)
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: swatch,
+                      ),
+                    )
+                  else
+                    Icon(icon, size: 17, color: tokens.inkMuted),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.ink,
+                    ).copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -673,9 +665,9 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
   };
 
   static IconData _aspectIcon(VideoAspect aspect) => switch (aspect) {
-    VideoAspect.square => Icons.crop_square,
-    VideoAspect.portrait => Icons.crop_portrait,
-    VideoAspect.landscape => Icons.crop_landscape,
+    VideoAspect.square => Icons.crop_square_rounded,
+    VideoAspect.portrait => Icons.crop_portrait_rounded,
+    VideoAspect.landscape => Icons.crop_landscape_rounded,
   };
 
   // ------------------------------------------------------------- the sheets
@@ -752,79 +744,67 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
   }
 
   Future<void> _pickTypography() async {
-    await showModalBottomSheet<void>(
+    await AppSheet.show<void>(
       context: context,
-      showDragHandle: true,
+      title: context.tr('video_typography'),
       builder:
           (sheetContext) => StatefulBuilder(
             builder: (sheetContext, setSheetState) {
-              return Directionality(
-                textDirection: sheetContext.appTextDirection,
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          sheetContext.tr('video_typography'),
-                          style: Theme.of(sheetContext).textTheme.headlineSmall,
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PillSelector<String>(
+                    value: _spec.fontFamily,
+                    onChanged: (family) {
+                      _update(_spec.copyWith(fontFamily: family));
+                      setSheetState(() {});
+                    },
+                    options: [
+                      for (final font in ReaderFont.values)
+                        PillOption(
+                          value: font.family,
+                          label: sheetContext.tr(_fontLabelKey(font)),
                         ),
-                        const SizedBox(height: AppSpacing.md),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          children: [
-                            for (final font in ReaderFont.values)
-                              ChoiceChip(
-                                selected: _spec.fontFamily == font.family,
-                                onSelected: (_) {
-                                  _update(
-                                    _spec.copyWith(fontFamily: font.family),
-                                  );
-                                  setSheetState(() {});
-                                },
-                                label: Text(
-                                  sheetContext.tr(_fontLabelKey(font)),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        Row(
-                          children: [
-                            Expanded(child: Text(sheetContext.tr('font_size'))),
-                            Text('${_spec.fontSize.round()}'),
-                          ],
-                        ),
-                        Slider(
-                          value: _spec.fontSize,
-                          min: AyahVideoSpec.minFontSize,
-                          max: AyahVideoSpec.maxFontSize,
-                          onChanged: (value) {
-                            _update(_spec.copyWith(fontSize: value));
-                            setSheetState(() {});
-                          },
-                        ),
-                        TextButton.icon(
-                          onPressed: () {
-                            _update(
-                              _spec.copyWith(
-                                fontSize: AyahVideoSpec.suggestedFontSize(
-                                  _verses.map((verse) => verse.text),
-                                  aspect: _spec.aspect,
-                                ),
-                              ),
-                            );
-                            setSheetState(() {});
-                          },
-                          icon: const Icon(Icons.auto_fix_high, size: 18),
-                          label: Text(sheetContext.tr('video_font_auto')),
-                        ),
-                      ],
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  QuranSliderCard(
+                    children: [
+                      QuranSliderRow(
+                        label: sheetContext.tr('font_size'),
+                        display: '${_spec.fontSize.round()}',
+                        value: _spec.fontSize,
+                        min: AyahVideoSpec.minFontSize,
+                        max: AyahVideoSpec.maxFontSize,
+                        onChanged: (value) {
+                          _update(_spec.copyWith(fontSize: value));
+                          setSheetState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppGlassButton(
+                      style: AppButtonStyle.quiet,
+                      onPressed: () {
+                        _update(
+                          _spec.copyWith(
+                            fontSize: AyahVideoSpec.suggestedFontSize(
+                              _verses.map((verse) => verse.text),
+                              aspect: _spec.aspect,
+                            ),
+                          ),
+                        );
+                        setSheetState(() {});
+                      },
+                      icon: Icons.auto_fix_high_rounded,
+                      label: sheetContext.tr('video_font_auto'),
                     ),
                   ),
-                ),
+                ],
               );
             },
           ),
@@ -832,77 +812,71 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
   }
 
   Future<void> _pickRange() async {
-    await showModalBottomSheet<void>(
+    await AppSheet.show<void>(
       context: context,
-      showDragHandle: true,
+      title: context.tr('video_range'),
       builder:
           (sheetContext) => StatefulBuilder(
             builder: (sheetContext, setSheetState) {
               final last = _surahVerseCount.toDouble();
-              return Directionality(
-                textDirection: sheetContext.appTextDirection,
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          sheetContext.tr('video_range'),
-                          style: Theme.of(sheetContext).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          AppLocalizations.translate(
-                            Localizations.localeOf(sheetContext).languageCode,
-                            'video_range_limit',
-                            replacements: {'max': '${AyahVideoSpec.maxVerses}'},
-                          ),
-                          style: Theme.of(sheetContext).textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        RangeSlider(
-                          values: RangeValues(
-                            _spec.fromVerse.toDouble(),
-                            _spec.toVerse.toDouble().clamp(
-                              _spec.fromVerse.toDouble(),
-                              last,
-                            ),
-                          ),
-                          min: 1,
-                          max: last,
-                          divisions:
-                              _surahVerseCount > 1 ? _surahVerseCount - 1 : 1,
-                          labels: RangeLabels(
-                            '${_spec.fromVerse}',
-                            '${_spec.toVerse}',
-                          ),
-                          onChanged: (values) {
-                            final from = values.start.round();
-                            // Clamping here rather than refusing later means
-                            // the slider simply will not go past the limit.
-                            final to = values.end.round().clamp(
-                              from,
-                              from + AyahVideoSpec.maxVerses - 1,
-                            );
-                            _update(
-                              _spec.copyWith(fromVerse: from, toVerse: to),
-                            );
-                            setSheetState(() {});
-                          },
-                        ),
-                        Center(
-                          child: Text(
-                            '${sheetContext.tr('ayah_word')} '
-                            '${_spec.fromVerse} – ${_spec.toVerse}',
-                            style: Theme.of(sheetContext).textTheme.titleMedium,
-                          ),
-                        ),
-                      ],
+              final tokens = sheetContext.tokens;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    AppLocalizations.translate(
+                      Localizations.localeOf(sheetContext).languageCode,
+                      'video_range_limit',
+                      replacements: {'max': '${AyahVideoSpec.maxVerses}'},
+                    ),
+                    style: AppTextStyles.caption(
+                      sheetContext,
+                      color: tokens.inkMuted,
                     ),
                   ),
-                ),
+                  const SizedBox(height: AppSpacing.md),
+                  RangeSlider(
+                    activeColor: tokens.brand,
+                    inactiveColor: tokens.groundAlt,
+                    values: RangeValues(
+                      _spec.fromVerse.toDouble(),
+                      _spec.toVerse.toDouble().clamp(
+                        _spec.fromVerse.toDouble(),
+                        last,
+                      ),
+                    ),
+                    min: 1,
+                    max: last,
+                    divisions: _surahVerseCount > 1 ? _surahVerseCount - 1 : 1,
+                    labels: RangeLabels(
+                      '${_spec.fromVerse}',
+                      '${_spec.toVerse}',
+                    ),
+                    onChanged: (values) {
+                      final from = values.start.round();
+                      // Clamping here rather than refusing later means the
+                      // slider simply will not go past the limit.
+                      final to = values.end.round().clamp(
+                        from,
+                        from + AyahVideoSpec.maxVerses - 1,
+                      );
+                      _update(_spec.copyWith(fromVerse: from, toVerse: to));
+                      setSheetState(() {});
+                    },
+                  ),
+                  Center(
+                    child: Text(
+                      '${sheetContext.tr('ayah_word')} '
+                      '${_spec.fromVerse} – ${_spec.toVerse}',
+                      style: AppTextStyles.display(
+                        sheetContext,
+                        fontSize: 17,
+                        color: tokens.ink,
+                      ),
+                    ),
+                  ),
+                ],
               );
             },
           ),
@@ -916,47 +890,36 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
     required T selected,
     Color Function(T value)? swatch,
   }) {
-    return showModalBottomSheet<T>(
+    return AppSheet.show<T>(
       context: context,
-      showDragHandle: true,
+      title: context.tr(titleKey),
       builder:
-          (sheetContext) => Directionality(
-            textDirection: sheetContext.appTextDirection,
-            child: SafeArea(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                    child: Text(
-                      sheetContext.tr(titleKey),
-                      style: Theme.of(sheetContext).textTheme.headlineSmall,
-                    ),
-                  ),
-                  for (final (value, label) in options)
-                    ListTile(
-                      leading:
-                          swatch == null
-                              ? null
-                              : Container(
-                                width: 26,
-                                height: 26,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: swatch(value),
-                                ),
-                              ),
-                      title: Text(label),
-                      trailing:
-                          value == selected
-                              ? const Icon(Icons.check_rounded)
-                              : null,
-                      onTap: () => Navigator.of(sheetContext).pop(value),
-                    ),
-                ],
-              ),
-            ),
+          (sheetContext) => AppSettingsSection(
+            children: [
+              for (final (value, label) in options)
+                AppListTile(
+                  leading:
+                      swatch == null
+                          ? null
+                          : Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: swatch(value),
+                            ),
+                          ),
+                  title: label,
+                  trailing:
+                      value == selected
+                          ? Icon(
+                            Icons.check_rounded,
+                            color: sheetContext.tokens.brand,
+                          )
+                          : null,
+                  onTap: () => Navigator.of(sheetContext).pop(value),
+                ),
+            ],
           ),
     );
   }

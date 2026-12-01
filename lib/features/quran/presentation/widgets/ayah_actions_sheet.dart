@@ -3,6 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../data/bookmark_store.dart';
 import '../../data/services/quran_local_service.dart';
 import '../providers/bookmarks_provider.dart';
@@ -32,10 +40,18 @@ class AyahActionsSheet extends ConsumerStatefulWidget {
     required QuranVerse verse,
     required VoidCallback onPlayFromHere,
   }) {
-    return showModalBottomSheet<void>(
+    return AppSheet.show<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      title:
+          '${context.tr('surah_word')} ${verse.surahNameAr} · '
+          '${context.tr('ayah_word')} '
+          '${localizeDigits(context, '${verse.numberInSurah}')}',
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        AppSpacing.lg,
+      ),
       builder:
           (_) => AyahActionsSheet(verse: verse, onPlayFromHere: onPlayFromHere),
     );
@@ -101,30 +117,24 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
 
   Future<void> _editNote() async {
     final controller = TextEditingController(text: _bookmark?.note ?? '');
-    final saved = await showDialog<bool>(
+    final saved = await AppDialog.show<bool>(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(dialogContext.tr('add_note')),
-            content: TextField(
-              controller: controller,
-              maxLines: 4,
-              maxLength: 500,
-              decoration: InputDecoration(
-                hintText: dialogContext.tr('note_hint'),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(dialogContext.tr('cancel')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(dialogContext.tr('save')),
-              ),
-            ],
-          ),
+      title: context.tr('add_note'),
+      content: AppTextField(
+        controller: controller,
+        maxLines: 4,
+        minLines: 3,
+        autofocus: true,
+        hintText: context.tr('note_hint'),
+      ),
+      actions: [
+        AppDialogAction<bool>(label: context.tr('cancel'), value: false),
+        AppDialogAction<bool>(
+          label: context.tr('save'),
+          value: true,
+          isPrimary: true,
+        ),
+      ],
     );
 
     if (saved == true) {
@@ -133,7 +143,10 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
           .save(
             verse: widget.verse,
             tag: _bookmark?.tag ?? BookmarkTag.reflect,
-            note: controller.text.trim(),
+            note:
+                controller.text.trim().length > 500
+                    ? controller.text.trim().substring(0, 500)
+                    : controller.text.trim(),
           );
       await _loadBookmark();
       if (mounted) {
@@ -144,36 +157,33 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
   }
 
   Future<void> _shareImage() async {
-    final style = await showModalBottomSheet<AyahCardStyle>(
+    final style = await AppSheet.show<AyahCardStyle>(
       context: context,
-      showDragHandle: true,
+      title: context.tr('choose_card_style'),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        AppSpacing.lg,
+      ),
       builder:
-          (sheetContext) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    sheetContext.tr('choose_card_style'),
-                    style: Theme.of(sheetContext).textTheme.titleLarge,
-                  ),
-                ),
-                for (final style in AyahCardStyle.values)
-                  ListTile(
-                    leading: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        gradient: _previewGradient(style),
-                      ),
+          (sheetContext) => AppSettingsSection(
+            children: [
+              for (final style in AyahCardStyle.values)
+                AppListTile(
+                  leading: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(40 / 3),
+                      gradient: _previewGradient(style),
                     ),
-                    title: Text(sheetContext.tr('card_style_${style.name}')),
-                    onTap: () => Navigator.of(sheetContext).pop(style),
                   ),
-              ],
-            ),
+                  title: sheetContext.tr('card_style_${style.name}'),
+                  chevron: true,
+                  onTap: () => Navigator.of(sheetContext).pop(style),
+                ),
+            ],
           ),
     );
 
@@ -215,33 +225,136 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppToast.show(context, message);
   }
 
   @override
   Widget build(BuildContext context) {
     final verse = widget.verse;
     final settings = ref.watch(readerSettingsProvider);
+    final tokens = context.tokens;
     final isBookmarked = _bookmark != null;
+
+    final actions = <_Action>[
+      _Action(
+        icon: Icons.menu_book_rounded,
+        labelKey: 'tafsir',
+        onTap: () {
+          Navigator.of(context).pop();
+          TafsirSheet.show(context, verse);
+        },
+      ),
+      _Action(
+        icon:
+            isBookmarked
+                ? Icons.bookmark_rounded
+                : Icons.bookmark_border_rounded,
+        labelKey: isBookmarked ? 'remove_bookmark' : 'add_bookmark',
+        tone: isBookmarked ? AppIconTone.accent : AppIconTone.brand,
+        selected: isBookmarked,
+        onTap: _loading ? null : _toggleBookmark,
+      ),
+      _Action(
+        icon: Icons.edit_note_rounded,
+        labelKey: 'add_note',
+        onTap: _editNote,
+      ),
+      _Action(
+        icon: Icons.mic_none_rounded,
+        labelKey: 'recite_title',
+        onTap: () {
+          Navigator.of(context).pop();
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder:
+                  // Hafs, like everything handed to another screen: the number
+                  // on this page is the reading's own, and every screen that
+                  // takes a verse reference reads it as Hafs.
+                  (_) => RecitationPage(
+                    surahNumber: verse.surahNumber,
+                    fromAyah: verse.hafsVerseNumber,
+                    toAyah: verse.hafsVerseNumber,
+                  ),
+            ),
+          );
+        },
+      ),
+      _Action(
+        icon: Icons.psychology_alt_outlined,
+        labelKey: 'hifz_add_verse',
+        onTap: () async {
+          final message = context.tr('hifz_added');
+          await ref
+              .read(hifzProvider.notifier)
+              .add(
+                surahNumber: verse.surahNumber,
+                // Stored in Hafs, and read back in Hafs by the review screen.
+                // Saving the Warsh number here would come back a verse or two
+                // out.
+                fromAyah: verse.hafsVerseNumber,
+                toAyah: verse.hafsVerseNumber,
+              );
+          if (!mounted) {
+            return;
+          }
+          _toast(message);
+        },
+      ),
+      _Action(
+        icon: Icons.copy_rounded,
+        labelKey: 'copy',
+        onTap: () async {
+          final message = context.tr('copied');
+          await Clipboard.setData(
+            ClipboardData(
+              text:
+                  '${verse.text}\n﴿ ${verse.surahNameAr} — '
+                  '${verse.numberInSurah} ﴾',
+            ),
+          );
+          if (!mounted) {
+            return;
+          }
+          _toast(message);
+        },
+      ),
+      _Action(
+        icon: Icons.ios_share_rounded,
+        labelKey: 'share_text',
+        onTap: () => AyahSharing.shareText(verse),
+      ),
+      _Action(
+        icon: Icons.image_outlined,
+        labelKey: 'share_image',
+        onTap: _shareImage,
+      ),
+      _Action(
+        icon: Icons.videocam_outlined,
+        labelKey: 'video_studio',
+        onTap: () {
+          Navigator.of(context).pop();
+          AyahVideoStudioPage.open(
+            context,
+            surahNumber: verse.surahNumber,
+            fromVerse: verse.hafsVerseNumber,
+          );
+        },
+      ),
+    ];
 
     return Directionality(
       textDirection: context.appTextDirection,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${context.tr('surah_word')} ${verse.surahNameAr} · '
-                '${context.tr('ayah_word')} ${verse.numberInSurah}',
-                style: Theme.of(context).textTheme.headlineSmall,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
               ),
-              const SizedBox(height: 12),
-              Text(
+              child: Text(
                 verse.text,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
@@ -251,182 +364,171 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
                   fontFamily: settings.font.family,
                   fontSize: settings.fontSize * 0.7,
                   height: 1.9,
+                  color: tokens.ink,
                 ),
               ),
-              const SizedBox(height: 20),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  _action(
-                    icon: Icons.play_circle_outline,
-                    labelKey: 'play_from_here',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      widget.onPlayFromHere();
-                    },
-                  ),
-                  _action(
-                    icon: Icons.menu_book,
-                    labelKey: 'tafsir',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      TafsirSheet.show(context, verse);
-                    },
-                  ),
-                  _action(
-                    icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                    labelKey: isBookmarked ? 'remove_bookmark' : 'add_bookmark',
-                    onTap: _loading ? null : _toggleBookmark,
-                  ),
-                  _action(
-                    icon: Icons.edit_note,
-                    labelKey: 'add_note',
-                    onTap: _editNote,
-                  ),
-                  _action(
-                    icon: Icons.mic_none,
-                    labelKey: 'recite_title',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder:
-                              // Hafs, like everything handed to another
-                              // screen: the number on this page is the
-                              // reading's own, and every screen that takes a
-                              // verse reference reads it as Hafs.
-                              (_) => RecitationPage(
-                                surahNumber: verse.surahNumber,
-                                fromAyah: verse.hafsVerseNumber,
-                                toAyah: verse.hafsVerseNumber,
-                              ),
-                        ),
-                      );
-                    },
-                  ),
-                  _action(
-                    icon: Icons.psychology_alt_outlined,
-                    labelKey: 'hifz_add_verse',
-                    onTap: () async {
-                      final message = context.tr('hifz_added');
-                      await ref
-                          .read(hifzProvider.notifier)
-                          .add(
-                            surahNumber: verse.surahNumber,
-                            // Stored in Hafs, and read back in Hafs by the
-                            // review screen. Saving the Warsh number here
-                            // would come back a verse or two out.
-                            fromAyah: verse.hafsVerseNumber,
-                            toAyah: verse.hafsVerseNumber,
-                          );
-                      if (!mounted) {
-                        return;
-                      }
-                      _toast(message);
-                    },
-                  ),
-                  _action(
-                    icon: Icons.copy,
-                    labelKey: 'copy',
-                    onTap: () async {
-                      final message = context.tr('copied');
-                      await Clipboard.setData(
-                        ClipboardData(
-                          text:
-                              '${verse.text}\n﴿ ${verse.surahNameAr} — '
-                              '${verse.numberInSurah} ﴾',
-                        ),
-                      );
-                      if (!mounted) {
-                        return;
-                      }
-                      _toast(message);
-                    },
-                  ),
-                  _action(
-                    icon: Icons.share,
-                    labelKey: 'share_text',
-                    onTap: () => AyahSharing.shareText(verse),
-                  ),
-                  _action(
-                    icon: Icons.image,
-                    labelKey: 'share_image',
-                    onTap: _shareImage,
-                  ),
-                  _action(
-                    icon: Icons.videocam_outlined,
-                    labelKey: 'video_studio',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      AyahVideoStudioPage.open(
-                        context,
-                        surahNumber: verse.surahNumber,
-                        fromVerse: verse.hafsVerseNumber,
-                      );
-                    },
-                  ),
-                ],
-              ),
-              if (isBookmarked) ...[
-                const Divider(height: 32),
-                Text(
-                  context.tr('bookmark_tag'),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            // The one action most people came for sits above the grid, full
+            // width, so the nine below are a clean 3 x 3 with no orphan row.
+            AppGlassButton(
+              expand: true,
+              style: AppButtonStyle.primary,
+              icon: Icons.play_arrow_rounded,
+              label: context.tr('play_from_here'),
+              onPressed: () {
+                Navigator.of(context).pop();
+                widget.onPlayFromHere();
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = AppSpacing.sm + 2;
+                final width = (constraints.maxWidth - gap * 2) / 3;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  alignment: WrapAlignment.center,
                   children: [
-                    for (final tag in BookmarkTag.values)
-                      ChoiceChip(
-                        selected: _bookmark?.tag == tag,
-                        onSelected: (_) => _setTag(tag),
-                        label: Text(context.tr('bookmark_tag_${tag.name}')),
+                    for (final action in actions)
+                      SizedBox(
+                        width: width,
+                        child: _ActionTile(action: action),
                       ),
                   ],
+                );
+              },
+            ),
+            if (isBookmarked) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppSpacing.xs,
+                  bottom: AppSpacing.sm,
                 ),
-                if ((_bookmark?.note ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _bookmark!.note,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
+                child: Text(
+                  context.tr('bookmark_tag'),
+                  style: AppTextStyles.caption(
+                    context,
+                    fontSize: 12.5,
+                    color: tokens.inkMuted,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final tag in BookmarkTag.values)
+                    AppChip(
+                      selected: _bookmark?.tag == tag,
+                      onChanged: (_) => _setTag(tag),
+                      label: context.tr('bookmark_tag_${tag.name}'),
+                    ),
                 ],
+              ),
+              if ((_bookmark?.note ?? '').isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                AppCard(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.edit_note_rounded,
+                        size: 20,
+                        color: tokens.inkFaint,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          _bookmark!.note,
+                          style: AppTextStyles.body(
+                            context,
+                            fontSize: 14,
+                            color: tokens.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ],
-          ),
+          ],
         ),
       ),
     );
   }
+}
 
-  Widget _action({
-    required IconData icon,
-    required String labelKey,
-    required VoidCallback? onTap,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      width: 104,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(16),
+class _Action {
+  const _Action({
+    required this.icon,
+    required this.labelKey,
+    required this.onTap,
+    this.tone = AppIconTone.brand,
+    this.selected = false,
+  });
+
+  final IconData icon;
+  final String labelKey;
+  final VoidCallback? onTap;
+  final AppIconTone tone;
+  final bool selected;
+}
+
+/// One thing to do with a verse: a tinted glyph over its name, on a flat card.
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({required this.action});
+
+  final _Action action;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Opacity(
+      opacity: action.onTap == null ? 0.5 : 1,
+      child: AppCard(
+        radius: AppRadii.md,
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.md,
+          horizontal: AppSpacing.xs,
+        ),
+        onTap:
+            action.onTap == null
+                ? null
+                : () {
+                  HapticFeedback.selectionClick();
+                  action.onTap!();
+                },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: 88,
+            minWidth: double.infinity,
           ),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Icon(icon, color: colorScheme.primary, size: 24),
-              const SizedBox(height: 8),
+              AppIconTile(
+                action.icon,
+                role: AppIconRole.row,
+                tone: action.tone,
+                selected: action.selected,
+              ),
+              const SizedBox(height: AppSpacing.sm),
               Text(
-                context.tr(labelKey),
+                context.tr(action.labelKey),
                 textAlign: TextAlign.center,
                 maxLines: 2,
-                style: Theme.of(context).textTheme.labelSmall,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption(
+                  context,
+                  fontSize: 12,
+                  color: tokens.ink,
+                ).copyWith(fontWeight: FontWeight.w600, height: 1.3),
               ),
             ],
           ),

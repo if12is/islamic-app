@@ -102,12 +102,16 @@ lib/features/<name>/
 ### Runtime flow
 
 1. `main.dart` → `AppServices.initialize()` (Hive + notifications + time zones) → `JustAudioBackground.init()` → theme/locale prefs → background `runStartupSync()` → `NotificationScheduler.refresh()`.
-2. `IslamicApp` shows splash/onboarding on first launch, then `HomePage`. During Ramadan the splash
+2. `IslamicApp` shows `SplashScreen`, which for a returning user builds `HomePage` *underneath* the logo and
+   reveals it (the logo pops, a soft window opens onto the app, the glass bar materializes last —
+   `SplashTimeline`); a first launch goes to onboarding. During Ramadan the splash
    plays a seasonal intro once a day (`SeasonalIntroService` decides, `SeasonalIntroScreen` plays it);
-   any failure or timeout falls straight through to the app.
-3. `HomePage` bottom nav has five slots, icons only, with Dashboard raised in a circle at the centre:
-   Settings, Azkar, **Dashboard**, Quran, Prayer times. Tab indices stay logical (0 dashboard, 1 Quran,
-   2 azkar, 3 settings, 4 prayer times) — `GlassNavBar` owns the visual order. Qibla opens from the dashboard.
+   any failure or timeout falls straight through to the app. `HomePage(startupGate:)` holds notification
+   taps and the update prompt until the reveal is over.
+3. `HomePage` is a `GlassScaffold` over an `IndexedStack`, with a floating glass `ShellTabBar` (five
+   icon + label tabs, a lifted lens for the selected one, a round **search** button at the trailing end that opens
+   `ShellSearchSheet`) and, while audio is loaded, the glass `MiniPlayer` above it. Scrolling a tab down condenses the bar into the selected tab's circle with the mini-player beside it (`GlassTabBar.minimizable`, fed by one `NotificationListener` in `HomePage`); scrolling up, the top, a tab change or a new track restores it. Tab indices stay logical
+   (0 dashboard, 1 Quran, 2 azkar, 3 wird, 4 prayer times). Qibla opens from the dashboard. Settings is pushed.
 4. Data sources: prayer times calculated locally by `PrayerCalculationService` (Aladhan is a fallback only); Quran text, pages, and juz from the bundled `quran` package; tafsir from AlQuran Cloud (cached in Hive for good); verse audio from `cdn.islamic.network`; Azkar from bundled JSON + GitHub JSON.
 
 ### Design system (read this before touching any screen)
@@ -200,9 +204,23 @@ face inside a tinted frame. Use `ArabicTextBlock` for any text that may mix the 
 
 ### Glass surfaces
 
-`GlassContainer` and `GlassSearchField` (core/widgets) back the floating nav bar and the search
-fields. They rely on a `BackdropFilter`, so whatever hosts them must let content scroll
-underneath (`Scaffold(extendBody: true)` plus ~110px of bottom padding in scrollables).
+The app is dressed in **Liquid Glass** through `liquid_glass_widgets`: refractive glass for the
+floating chrome (bars, buttons, sheets, dialogs, menus, the mini-player), flat translucent cards for
+everything that scrolls, over a living `MeshBackground`. **Read `docs/GLASS_DESIGN.md` before touching a
+screen** — it has the visual language, the catalogue of shared widgets (`AppGlassButton`, `AppIconButton`,
+`AppSheet`, `AppDialog`, `AppToast`, `AppMenuButton`, `AppSwitch`/`AppSwitchTile`, `AppSlider`, `AppChip`,
+`AppSettingsSection`, `PillSelector`, …), the do/don't list and the Playwright testing recipe. Pages use the
+shared widgets, not the package; never nest refractive glass in glass; pad scrollables with
+`AppScaffold.scrollPaddingOf(context)`. The user's choices (quality auto/premium/standard/solid, style,
+intensity, reduce transparency) live in `glassSettingsProvider` and are edited by
+`GlassStyleSettingsSection`. `GlassContainer` is now a thin wrapper over the package's container.
+
+### Localization extras
+
+Do not add strings to the 2,900-line `app_localizations.dart`. Add them, in both languages with
+unique keys, to `lib/core/localization/extra/strings_{home,prayer,quran,hifz,azkar,misc}.dart`
+(`kEn…`/`kAr…`); they are merged once at start-up and a duplicate key asserts in debug.
+`test/localization_keys_test.dart` checks the parity.
 
 ### Location naming
 

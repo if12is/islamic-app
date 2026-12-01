@@ -80,6 +80,8 @@ class BackupService {
     // The hours someone reads in, so an adaptive reminder does not have to
     // relearn them from scratch on a new phone.
     'wird_',
+    // The glass look: quality mode, style, intensity, reduce transparency.
+    'glass_',
   ];
 
   /// Preference keys carried in the backup.

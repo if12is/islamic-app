@@ -1,18 +1,24 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
+import '../../../../core/widgets/glass_container.dart';
 import '../../data/services/quran_local_service.dart';
 import '../../data/services/reciter_catalogue.dart';
 import '../providers/quran_audio_provider.dart';
 import '../providers/reader_settings_provider.dart';
 import '../providers/surah_audio_provider.dart';
+import '../widgets/quran_reveal.dart';
 import '../widgets/recitation_picker_sheet.dart';
 import '../widgets/surah_cover_art.dart';
 import 'downloads_page.dart';
@@ -73,22 +79,19 @@ class NowPlayingPage extends ConsumerWidget {
 
     return AppScaffold(
       title: 'now_playing',
-      leading: IconButton(
+      leading: AppIconButton(
         tooltip: context.tr('offline_downloads'),
-        icon: Icon(Icons.cloud_download_outlined, color: tokens.ink, size: 22),
+        icon: Icons.cloud_download_outlined,
         onPressed:
             () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const DownloadsPage()),
             ),
       ),
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: context.tr('close'),
-          icon: Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: tokens.ink,
-            size: 26,
-          ),
+          icon: Icons.keyboard_arrow_down_rounded,
+          iconSize: 26,
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ],
@@ -98,30 +101,55 @@ class NowPlayingPage extends ConsumerWidget {
           // controls never slide under the edge.
           final art = math.min(
             constraints.maxWidth - AppSpacing.page * 2,
-            constraints.maxHeight * 0.4,
+            constraints.maxHeight * 0.38,
           );
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               AppSpacing.page,
               AppSpacing.sm,
               AppSpacing.page,
-              AppSpacing.xl,
+              AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
             ),
             child: Column(
               children: [
-                SurahCoverArt(size: math.max(art, 150), info: info),
+                QuranReveal(
+                  child: _Artwork(
+                    playing: state.playing,
+                    size: math.max(art, 150),
+                    child: SurahCoverArt(size: math.max(art, 150), info: info),
+                  ),
+                ),
                 // The name, the kind of surah and its length are all on the
                 // tile now. The line that used to sit here said "7 آية" —
                 // the singular, with a Latin digit, in an Arabic interface.
                 const SizedBox(height: AppSpacing.lg),
-                _reciterRow(context, ref, state, tokens),
-                const SizedBox(height: AppSpacing.xl),
-                _Seekbar(player: player, onSeek: controller.seek),
-                const SizedBox(height: AppSpacing.md),
-                _transport(context, state, controller, tokens),
+                QuranReveal(
+                  index: 1,
+                  child: _reciterRow(context, ref, state, tokens),
+                ),
                 const SizedBox(height: AppSpacing.lg),
-                _extras(context, ref, state, controller, tokens),
+                QuranReveal(
+                  index: 2,
+                  child: GlassContainer(
+                    borderRadius: AppRadii.xl,
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                    ),
+                    child: Column(
+                      children: [
+                        _Seekbar(player: player, onSeek: controller.seek),
+                        const SizedBox(height: AppSpacing.sm),
+                        _transport(context, state, controller, tokens),
+                        const SizedBox(height: AppSpacing.md),
+                        _extras(context, ref, state, controller, tokens),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           );
@@ -145,7 +173,7 @@ class NowPlayingPage extends ConsumerWidget {
         final style = voice?.styleAr ?? '';
 
         return Material(
-          color: tokens.groundAlt,
+          color: tokens.surface.withValues(alpha: tokens.isDark ? 0.7 : 0.78),
           borderRadius: AppRadii.pillAll,
           child: InkWell(
             borderRadius: AppRadii.pillAll,
@@ -166,55 +194,58 @@ class NowPlayingPage extends ConsumerWidget {
               ref.read(readerSettingsProvider.notifier).setReciter(chosen.id);
               await ref.read(surahAudioProvider.notifier).setReciter(chosen.id);
             },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.sm,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.record_voice_over_outlined,
-                    size: 17,
-                    color: tokens.brand,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.caption(
-                            context,
-                            color: tokens.ink,
-                            fontSize: 13,
-                          ).copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        if (style.isNotEmpty)
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.record_voice_over_outlined,
+                      size: 18,
+                      color: tokens.brand,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            style,
+                            name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.caption(
                               context,
-                              color: tokens.inkFaint,
-                              fontSize: 11,
-                            ),
+                              color: tokens.ink,
+                              fontSize: 13.5,
+                            ).copyWith(fontWeight: FontWeight.w700),
                           ),
-                      ],
+                          if (style.isNotEmpty)
+                            Text(
+                              style,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.caption(
+                                context,
+                                color: tokens.inkFaint,
+                                fontSize: 11,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: tokens.inkFaint,
-                  ),
-                ],
+                    const SizedBox(width: AppSpacing.xs),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: tokens.inkFaint,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -229,22 +260,23 @@ class NowPlayingPage extends ConsumerWidget {
     SurahAudioController controller,
     AppTokens tokens,
   ) {
+    final rtl = context.isAppRtl;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
+        // The skip glyphs point along the direction of reading, so they turn
+        // round in Arabic; the ten-second arrows describe time, not place.
         _round(
           context,
-          icon: Icons.skip_previous_rounded,
+          icon: rtl ? Icons.skip_next_rounded : Icons.skip_previous_rounded,
           tooltipKey: 'previous_surah',
           onTap: controller.previousSurah,
-          tokens: tokens,
         ),
         _round(
           context,
           icon: Icons.replay_10_rounded,
           tooltipKey: 'back_ten',
           onTap: () => controller.skip(const Duration(seconds: -10)),
-          tokens: tokens,
         ),
         _PlayButton(
           playing: state.playing,
@@ -257,14 +289,12 @@ class NowPlayingPage extends ConsumerWidget {
           icon: Icons.forward_10_rounded,
           tooltipKey: 'forward_ten',
           onTap: () => controller.skip(const Duration(seconds: 10)),
-          tokens: tokens,
         ),
         _round(
           context,
-          icon: Icons.skip_next_rounded,
+          icon: rtl ? Icons.skip_previous_rounded : Icons.skip_next_rounded,
           tooltipKey: 'next_surah',
           onTap: controller.nextSurah,
-          tokens: tokens,
         ),
       ],
     );
@@ -275,17 +305,14 @@ class NowPlayingPage extends ConsumerWidget {
     required IconData icon,
     required String tooltipKey,
     required VoidCallback onTap,
-    required AppTokens tokens,
   }) {
-    return Semantics(
-      button: true,
-      label: context.tr(tooltipKey),
-      child: IconButton(
-        tooltip: context.tr(tooltipKey),
-        onPressed: onTap,
-        iconSize: 30,
-        icon: Icon(icon, color: tokens.inkMuted),
-      ),
+    return AppIconButton(
+      flat: true,
+      size: 48,
+      iconSize: 28,
+      icon: icon,
+      tooltip: context.tr(tooltipKey),
+      onPressed: onTap,
     );
   }
 
@@ -300,6 +327,8 @@ class NowPlayingPage extends ConsumerWidget {
 
     return Column(
       children: [
+        Divider(height: 1, color: tokens.line.withValues(alpha: 0.6)),
+        const SizedBox(height: AppSpacing.sm),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
@@ -339,14 +368,17 @@ class NowPlayingPage extends ConsumerWidget {
           ],
         ),
         if (remaining != null || state.stopAtEnd) ...[
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             state.stopAtEnd
                 ? context.tr('end_of_passage')
                 : '${context.tr('sleep_timer')}: '
                     '${remaining!.inMinutes + 1} '
                     '${context.tr('minutes_short')}',
-            style: AppTextStyles.caption(context, color: tokens.goldInk),
+            style: AppTextStyles.caption(
+              context,
+              color: tokens.goldInk,
+            ).copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ],
@@ -362,36 +394,55 @@ class NowPlayingPage extends ConsumerWidget {
     required VoidCallback onTap,
     String? label,
   }) {
-    final colour = active ? tokens.brand : tokens.inkFaint;
+    final colour = active ? tokens.brand : tokens.inkMuted;
 
     return Semantics(
       button: true,
       toggled: active,
       label: context.tr(labelKey),
-      child: InkResponse(
-        onTap: onTap,
-        radius: 32,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 22, color: colour),
-              const SizedBox(height: 4),
-              Text(
-                label ?? context.tr(labelKey),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.caption(
-                  context,
-                  color: colour,
-                  fontSize: 11,
+      child: ExcludeSemantics(
+        child: InkResponse(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          radius: 36,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 64, minHeight: 64),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: AppMotion.fast,
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color:
+                        active
+                            ? tokens.brand.withValues(
+                              alpha: tokens.isDark ? 0.30 : 0.16,
+                            )
+                            : Colors.transparent,
+                  ),
+                  child: Icon(icon, size: 22, color: colour),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  label ?? context.tr(labelKey),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption(
+                    context,
+                    color: colour,
+                    fontSize: 11,
+                  ).copyWith(
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -403,55 +454,56 @@ class NowPlayingPage extends ConsumerWidget {
     SurahPlaybackState state,
     SurahAudioController controller,
   ) {
-    return showModalBottomSheet<void>(
+    return AppSheet.show<void>(
       context: context,
-      showDragHandle: true,
+      title: context.tr('sleep_timer'),
       builder:
-          (sheetContext) => Directionality(
-            textDirection: sheetContext.appTextDirection,
-            child: SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    title: Text(sheetContext.tr('minutes_off')),
-                    trailing:
-                        state.hasSleepTimer
-                            ? null
-                            : const Icon(Icons.check_rounded),
-                    onTap: () {
-                      controller.setSleepTimer(null);
-                      Navigator.of(sheetContext).pop();
-                    },
-                  ),
-                  for (final minutes in _sleepMinutes)
-                    ListTile(
-                      title: Text(
-                        AppLocalizations.translate(
-                          Localizations.localeOf(sheetContext).languageCode,
-                          'minutes_value',
-                          replacements: {'minutes': '$minutes'},
+          (sheetContext) => AppSettingsSection(
+            children: [
+              AppListTile(
+                icon: Icons.timer_off_outlined,
+                title: sheetContext.tr('minutes_off'),
+                trailing:
+                    state.hasSleepTimer
+                        ? null
+                        : Icon(
+                          Icons.check_rounded,
+                          color: sheetContext.tokens.brand,
                         ),
-                      ),
-                      onTap: () {
-                        controller.setSleepTimer(Duration(minutes: minutes));
-                        Navigator.of(sheetContext).pop();
-                      },
-                    ),
-                  ListTile(
-                    title: Text(sheetContext.tr('end_of_passage')),
-                    trailing:
-                        state.stopAtEnd
-                            ? const Icon(Icons.check_rounded)
-                            : null,
-                    onTap: () {
-                      controller.stopAtEndOfSurah();
-                      Navigator.of(sheetContext).pop();
-                    },
-                  ),
-                ],
+                onTap: () {
+                  controller.setSleepTimer(null);
+                  Navigator.of(sheetContext).pop();
+                },
               ),
-            ),
+              for (final minutes in _sleepMinutes)
+                AppListTile(
+                  icon: Icons.bedtime_outlined,
+                  title: AppLocalizations.translate(
+                    Localizations.localeOf(sheetContext).languageCode,
+                    'minutes_value',
+                    replacements: {'minutes': '$minutes'},
+                  ),
+                  onTap: () {
+                    controller.setSleepTimer(Duration(minutes: minutes));
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+              AppListTile(
+                icon: Icons.flag_outlined,
+                title: sheetContext.tr('end_of_passage'),
+                trailing:
+                    state.stopAtEnd
+                        ? Icon(
+                          Icons.check_rounded,
+                          color: sheetContext.tokens.brand,
+                        )
+                        : null,
+                onTap: () {
+                  controller.stopAtEndOfSurah();
+                  Navigator.of(sheetContext).pop();
+                },
+              ),
+            ],
           ),
     );
   }
@@ -461,39 +513,100 @@ class NowPlayingPage extends ConsumerWidget {
     SurahPlaybackState state,
     SurahAudioController controller,
   ) {
-    return showModalBottomSheet<void>(
+    return AppSheet.show<void>(
       context: context,
-      showDragHandle: true,
+      title: context.tr('playback_speed'),
       builder:
-          (sheetContext) => Directionality(
-            textDirection: sheetContext.appTextDirection,
-            child: SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final speed in _speeds)
-                    ListTile(
-                      title: Text('${speed.toStringAsFixed(2)}×'),
-                      trailing:
-                          (state.speed - speed).abs() < 0.01
-                              ? const Icon(Icons.check_rounded)
-                              : null,
-                      onTap: () {
-                        controller.setSpeed(speed);
-                        Navigator.of(sheetContext).pop();
-                      },
+          (sheetContext) => AppSettingsSection(
+            children: [
+              for (final speed in _speeds)
+                AppListTile(
+                  icon: Icons.speed_rounded,
+                  title: '${speed.toStringAsFixed(2)}×',
+                  trailing:
+                      (state.speed - speed).abs() < 0.01
+                          ? Icon(
+                            Icons.check_rounded,
+                            color: sheetContext.tokens.brand,
+                          )
+                          : null,
+                  onTap: () {
+                    controller.setSpeed(speed);
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+            ],
+          ),
+    );
+  }
+}
+
+/// The cover, which breathes with the recitation: full size while it plays,
+/// settled a little smaller while it is paused — the way a record sleeve sits
+/// back when the needle lifts — over a soft pool of the brand's own colours.
+class _Artwork extends StatelessWidget {
+  const _Artwork({
+    required this.playing,
+    required this.size,
+    required this.child,
+  });
+
+  final bool playing;
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          // A pool of light that fades out well beyond the tile, so it has no
+          // edge of its own to show.
+          Positioned(
+            left: -size * 0.35,
+            right: -size * 0.35,
+            top: -size * 0.35,
+            bottom: -size * 0.35,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                duration: AppMotion.slow,
+                opacity: playing ? 1 : 0.45,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      radius: 0.5,
+                      colors: [
+                        tokens.gold.withValues(
+                          alpha: tokens.isDark ? 0.22 : 0.34,
+                        ),
+                        tokens.gold.withValues(alpha: 0),
+                      ],
                     ),
-                ],
+                  ),
+                ),
               ),
             ),
           ),
+          AnimatedScale(
+            scale: playing ? 1 : 0.9,
+            duration: AppMotion.slow,
+            curve: Curves.easeOutBack,
+            child: child,
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// The big play control, with the buffering state inside it rather than beside
 /// it — a spinner next to a play button leaves you unsure which one is live.
-class _PlayButton extends StatelessWidget {
+class _PlayButton extends StatefulWidget {
   const _PlayButton({
     required this.playing,
     required this.loading,
@@ -507,34 +620,77 @@ class _PlayButton extends StatelessWidget {
   final AppTokens tokens;
 
   @override
+  State<_PlayButton> createState() => _PlayButtonState();
+}
+
+class _PlayButtonState extends State<_PlayButton> {
+  bool _down = false;
+
+  @override
   Widget build(BuildContext context) {
+    final tokens = widget.tokens;
+    final foreground = tokens.isDark ? tokens.ground : tokens.surfaceRaised;
+
     return Semantics(
       button: true,
-      label: context.tr(playing ? 'pause' : 'play'),
+      label: context.tr(widget.playing ? 'pause' : 'play'),
       child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 76,
-          height: 76,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: tokens.brand,
-            boxShadow: AppShadows.glow(tokens.brand),
-          ),
-          child:
-              loading
-                  ? Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      valueColor: AlwaysStoppedAnimation(tokens.ground),
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          widget.onTap();
+        },
+        child: AnimatedScale(
+          scale: _down ? 0.92 : 1,
+          duration: AppMotion.fast,
+          curve: Curves.easeOut,
+          child: Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.lerp(tokens.brand, Colors.white, 0.14)!,
+                  tokens.brand,
+                ],
+              ),
+              boxShadow: AppShadows.glow(tokens.brand),
+            ),
+            child:
+                widget.loading
+                    ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        valueColor: AlwaysStoppedAnimation(foreground),
+                      ),
+                    )
+                    : AnimatedSwitcher(
+                      duration: AppMotion.fast,
+                      transitionBuilder:
+                          (child, animation) => ScaleTransition(
+                            scale: animation,
+                            child: FadeTransition(
+                              opacity: animation,
+                              child: child,
+                            ),
+                          ),
+                      child: Icon(
+                        widget.playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        key: ValueKey(widget.playing),
+                        size: 42,
+                        color: foreground,
+                      ),
                     ),
-                  )
-                  : Icon(
-                    playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: 40,
-                    color: tokens.ground,
-                  ),
+          ),
         ),
       ),
     );
@@ -576,13 +732,19 @@ class _SeekbarState extends State<_Seekbar> {
 
         return Column(
           children: [
+            // Time runs one way whatever the language: the bar always fills
+            // from the start edge of the reading direction, and the slider
+            // follows the ambient direction by itself.
+            // A plain, high-contrast track: the shared glass slider's idle
+            // track vanishes against the glass panel it sits on, and a seek
+            // bar that cannot be seen cannot be used.
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                trackHeight: 4,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                trackHeight: 5,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
                 activeTrackColor: tokens.brand,
-                inactiveTrackColor: tokens.groundAlt,
+                inactiveTrackColor: tokens.ink.withValues(alpha: 0.16),
                 thumbColor: tokens.brand,
               ),
               child: Slider(
@@ -609,7 +771,7 @@ class _SeekbarState extends State<_Seekbar> {
                     formatDuration(Duration(milliseconds: value.round())),
                     style: AppTextStyles.caption(
                       context,
-                      color: tokens.inkFaint,
+                      color: tokens.inkMuted,
                     ),
                   ),
                   Text(
@@ -618,7 +780,7 @@ class _SeekbarState extends State<_Seekbar> {
                         : '--:--',
                     style: AppTextStyles.caption(
                       context,
-                      color: tokens.inkFaint,
+                      color: tokens.inkMuted,
                     ),
                   ),
                 ],

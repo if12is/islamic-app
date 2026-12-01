@@ -5,12 +5,17 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/utils/test_environment.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/glass_container.dart';
 import '../../../../core/widgets/now_playing_strip.dart';
 import '../../../haramain/presentation/widgets/haramain_teaser_card.dart';
+import '../../../settings/presentation/widgets/staggered_entrance.dart';
 import '../../data/broadcast_catalogue.dart';
 import '../../data/recordings_catalogue.dart';
 import '../../domain/broadcast.dart';
@@ -63,9 +68,9 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
       title: 'broadcasts',
       showBack: true,
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: context.tr('reciter_refresh'),
-          icon: Icon(Icons.refresh_rounded, color: tokens.ink, size: 20),
+          icon: Icons.refresh_rounded,
           onPressed: () {
             BroadcastCatalogue.load(refresh: true);
             ref.invalidate(broadcastsProvider);
@@ -124,7 +129,7 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
                     : catalogue.when(
                       loading:
                           () => const Center(
-                            child: CircularProgressIndicator.adaptive(),
+                            child: AppProgress.circular(size: 30),
                           ),
                       error:
                           (error, _) => _message(
@@ -179,7 +184,7 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
     ];
 
     return ListView.builder(
-      padding: AppScaffold.scrollPadding,
+      padding: AppScaffold.scrollPaddingOf(context),
       itemCount: ordered.length + (kind == BroadcastKind.tv ? 1 : 0),
       itemBuilder: (context, index) {
         if (kind == BroadcastKind.tv && index == ordered.length) {
@@ -191,10 +196,11 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
             ),
           );
         }
-        return Padding(
+        final row = Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: _row(tokens, ordered[index]),
         );
+        return index < 8 ? StaggeredEntrance(index: index, child: row) : row;
       },
     );
   }
@@ -210,7 +216,7 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
     ];
 
     return SingleChildScrollView(
-      padding: AppScaffold.scrollPadding,
+      padding: AppScaffold.scrollPaddingOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -251,40 +257,58 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
       child: AppCard(
         padding: const EdgeInsets.all(AppSpacing.md),
         onTap: () => RecordingCollectionPage.open(context, collection),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Text(
-              localizeDigits(context, collection.reciterAr),
-              style: AppTextStyles.display(context, fontSize: 18),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              localizeDigits(context, collection.titleAr),
-              style: AppTextStyles.body(context, fontSize: 14),
-            ),
-            if (collection.subtitleAr.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(
-                localizeDigits(context, collection.subtitleAr),
-                style: AppTextStyles.caption(
-                  context,
-                  color: tokens.inkMuted,
-                  fontSize: 12,
-                ),
+            const AppIconTile(Icons.album_rounded, role: AppIconRole.card),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    localizeDigits(context, collection.reciterAr),
+                    style: AppTextStyles.display(
+                      context,
+                      fontSize: 17,
+                      color: tokens.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    localizeDigits(context, collection.titleAr),
+                    style: AppTextStyles.body(
+                      context,
+                      fontSize: 14,
+                      color: tokens.ink,
+                    ),
+                  ),
+                  if (collection.subtitleAr.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      localizeDigits(context, collection.subtitleAr),
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.inkMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                  if (collection.noteAr.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      localizeDigits(context, collection.noteAr),
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.inkFaint,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
-            if (collection.noteAr.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                localizeDigits(context, collection.noteAr),
-                style: AppTextStyles.caption(
-                  context,
-                  color: tokens.inkFaint,
-                  fontSize: 12,
-                ),
-              ),
-            ],
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Icon(Icons.chevron_right_rounded, color: tokens.inkFaint),
           ],
         ),
       ),
@@ -295,9 +319,10 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
     final radio = ref.watch(radioProvider);
     final isCurrent = radio.station?.id == station.id;
     final isTv = station.kind == BroadcastKind.tv;
+    final tone = station.pinned ? AppIconTone.accent : AppIconTone.brand;
 
     return AppCard(
-      accent: station.pinned ? tokens.brand.withValues(alpha: 0.07) : null,
+      accent: isCurrent ? tokens.brand.withValues(alpha: 0.12) : null,
       padding: const EdgeInsets.all(AppSpacing.md),
       onTap:
           isTv
@@ -305,31 +330,25 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
               : () => ref.read(radioProvider.notifier).play(station),
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: (station.pinned ? tokens.gold : tokens.brand).withValues(
-                alpha: 0.14,
-              ),
-              borderRadius: AppRadii.smAll,
-            ),
+          SizedBox(
+            width: 48,
+            height: 48,
             child:
                 isCurrent && radio.connecting
-                    ? Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        valueColor: AlwaysStoppedAnimation(tokens.brand),
+                    ? const Center(child: AppProgress.circular(size: 24))
+                    : AnimatedSwitcher(
+                      duration: AppMotion.fast,
+                      child: AppIconTile(
+                        isTv
+                            ? Icons.live_tv_rounded
+                            : isCurrent && radio.playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        key: ValueKey('${station.id}-${radio.playing}'),
+                        role: AppIconRole.card,
+                        tone: tone,
+                        selected: isCurrent,
                       ),
-                    )
-                    : Icon(
-                      isTv
-                          ? Icons.live_tv_rounded
-                          : isCurrent && radio.playing
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      color: station.pinned ? tokens.gold : tokens.brand,
                     ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -341,7 +360,12 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
                   station.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body(context, fontSize: 14),
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 14.5,
+                    fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w600,
+                    color: tokens.ink,
+                  ),
                 ),
                 if (station.noteAr.isNotEmpty) ...[
                   const SizedBox(height: 2),
@@ -350,7 +374,7 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
                     style: AppTextStyles.caption(
                       context,
                       color: tokens.inkFaint,
-                      fontSize: 11,
+                      fontSize: 11.5,
                     ),
                   ),
                 ],
@@ -358,6 +382,7 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
             ),
           ),
           if (isCurrent && radio.playing) _LiveDot(colour: tokens.brand),
+          if (isTv) Icon(Icons.chevron_right_rounded, color: tokens.inkFaint),
         ],
       ),
     );
@@ -365,65 +390,95 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
 
   Widget _nowPlaying(AppTokens tokens, RadioState radio) {
     final station = radio.station!;
+    final reduce = MediaQuery.disableAnimationsOf(context);
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        MediaQuery.of(context).padding.bottom + AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadii.lg),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.sm,
+          AppSpacing.page,
+          AppSpacing.md,
         ),
-        boxShadow: AppShadows.lift(tokens.ink),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: context.tr(radio.playing ? 'pause' : 'play'),
-            iconSize: 38,
-            icon: Icon(
-              radio.playing
-                  ? Icons.pause_circle_filled_rounded
-                  : Icons.play_circle_fill_rounded,
-              color: tokens.brand,
-            ),
-            onPressed: ref.read(radioProvider.notifier).toggle,
+        // One floating glass capsule over the list, like the shell's
+        // mini-player (which a pushed page hides). The controls inside are
+        // flat ghost buttons: glass does not nest in glass.
+        child: GlassContainer(
+          borderRadius: AppRadii.pill,
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.sm,
+            AppSpacing.sm,
           ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  station.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body(context, fontSize: 14),
+          child: Row(
+            children: [
+              const AppIconTile(Icons.radio_rounded, role: AppIconRole.row),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      station.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.body(
+                        context,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.ink,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        if (!radio.connecting && !reduce) ...[
+                          _LiveDot(colour: tokens.brand),
+                          const SizedBox(width: 6),
+                        ],
+                        Flexible(
+                          child: Text(
+                            context.tr(
+                              radio.connecting
+                                  ? 'broadcast_connecting'
+                                  : 'broadcast_live',
+                            ),
+                            maxLines: 1,
+                            style: AppTextStyles.caption(
+                              context,
+                              color:
+                                  radio.connecting
+                                      ? tokens.inkMuted
+                                      : tokens.brand,
+                              fontSize: 11.5,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                Text(
-                  context.tr(
-                    radio.connecting
-                        ? 'broadcast_connecting'
-                        : 'broadcast_live',
-                  ),
-                  style: AppTextStyles.caption(
-                    context,
-                    color: radio.connecting ? tokens.inkFaint : tokens.brand,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
+              ),
+              GhostIconButton(
+                tooltip: context.tr(radio.playing ? 'pause' : 'play'),
+                size: 28,
+                icon:
+                    radio.playing
+                        ? Icons.pause_circle_filled_rounded
+                        : Icons.play_circle_fill_rounded,
+                active: true,
+                onTap: ref.read(radioProvider.notifier).toggle,
+              ),
+              GhostIconButton(
+                tooltip: context.tr('stop'),
+                size: 24,
+                icon: Icons.stop_rounded,
+                onTap: ref.read(radioProvider.notifier).stop,
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: context.tr('stop'),
-            icon: Icon(Icons.stop_circle_outlined, color: tokens.inkMuted),
-            onPressed: ref.read(radioProvider.notifier).stop,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -444,7 +499,26 @@ class _LiveDotState extends State<_LiveDot>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A perpetual pulse stands down under reduce-motion and in tests, where it
+    // would keep `pumpAndSettle` from ever settling.
+    final still =
+        MediaQuery.disableAnimationsOf(context) || isRunningFlutterTest;
+    if (still) {
+      _controller
+        ..stop()
+        ..value = 1;
+      _started = false;
+    } else if (!_started) {
+      _started = true;
+      _controller.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {

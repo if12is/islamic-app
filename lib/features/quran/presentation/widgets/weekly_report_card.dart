@@ -193,6 +193,16 @@ class _WeekBars extends StatelessWidget {
     'weekday_friday',
   ];
 
+  static const List<String> _shortKeys = [
+    'day_sat',
+    'day_sun',
+    'day_mon',
+    'day_tue',
+    'day_wed',
+    'day_thu',
+    'day_fri',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -240,14 +250,19 @@ class _WeekBars extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Text(
-                      // The first letter is enough here; the full name would
-                      // wrap or be clipped on a narrow phone.
-                      context.tr(_dayKeys[i]).characters.first,
-                      style: AppTextStyles.caption(
-                        context,
-                        color: tokens.inkFaint,
-                        fontSize: 10,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      // The short name: the first letter of every Arabic day
+                      // is the same "ال", so a letter told the days apart by
+                      // nothing at all.
+                      child: Text(
+                        context.tr(_shortKeys[i]),
+                        maxLines: 1,
+                        style: AppTextStyles.caption(
+                          context,
+                          color: tokens.inkFaint,
+                          fontSize: 10.5,
+                        ),
                       ),
                     ),
                   ],

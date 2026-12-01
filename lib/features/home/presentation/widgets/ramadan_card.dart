@@ -8,6 +8,9 @@ import '../../../../core/services/hijri_service.dart';
 import '../../../../core/services/notification_scheduler.dart';
 import '../../../../core/services/prayer_calculation_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../../prayer_times/presentation/pages/hijri_calendar_page.dart';
 import '../../../prayer_times/presentation/widgets/imsakiya_table.dart';
@@ -67,35 +70,42 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
       return const SizedBox.shrink();
     }
 
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     final location = ref.watch(currentLocationCoordinatesProvider);
     final method = ref.watch(prayerMethodProvider);
     final languageCode = Localizations.localeOf(context).languageCode;
     final isLastTen = HijriService.isLastTenOfRamadan(hijri.hMonth, hijri.hDay);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.lg + 4),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
           colors: [
-            colorScheme.primary.withValues(alpha: 0.18),
-            colorScheme.secondary.withValues(alpha: 0.10),
+            tokens.brand.withValues(alpha: tokens.isDark ? 0.30 : 0.18),
+            tokens.gold.withValues(alpha: tokens.isDark ? 0.16 : 0.18),
           ],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: AppRadii.lgAll,
         border: Border.all(
-          color: isLastTen ? colorScheme.secondary : colorScheme.outlineVariant,
+          color:
+              isLastTen
+                  ? tokens.gold
+                  : tokens.glassEdge.withValues(
+                    alpha: tokens.isDark ? 0.14 : 0.6,
+                  ),
           width: isLastTen ? 1.5 : 1,
         ),
+        boxShadow: AppShadows.soft(tokens.ink),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.nightlight_round, color: colorScheme.secondary),
+              Icon(Icons.nightlight_round, color: tokens.goldInk),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -104,7 +114,11 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
                     'ramadan_day',
                     replacements: {'day': hijri.hDay.toString()},
                   ),
-                  style: AppTextStyles.display(context, fontSize: 18),
+                  style: AppTextStyles.display(
+                    context,
+                    fontSize: 18,
+                    color: tokens.ink,
+                  ),
                 ),
               ),
               if (isLastTen)
@@ -114,14 +128,14 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(999),
+                    color: tokens.gold.withValues(alpha: 0.22),
+                    borderRadius: AppRadii.pillAll,
                   ),
                   child: Text(
                     context.tr('event_last_ten'),
                     style: AppTextStyles.caption(
                       context,
-                      color: colorScheme.onSecondaryContainer,
+                      color: tokens.goldInk,
                     ),
                   ),
                 ),
@@ -132,7 +146,7 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
             loading:
                 () => const SizedBox(
                   height: 40,
-                  child: Center(child: CircularProgressIndicator.adaptive()),
+                  child: Center(child: AppProgress.circular()),
                 ),
             error: (_, _) => const SizedBox.shrink(),
             data: (coordinates) {
@@ -175,12 +189,19 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
                     fasting
                         ? context.tr('ramadan_until_iftar')
                         : context.tr('ramadan_until_imsak'),
-                    style: AppTextStyles.caption(context),
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.inkMuted,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     _formatRemaining(remaining, languageCode),
-                    style: AppTextStyles.display(context, fontSize: 26),
+                    style: AppTextStyles.display(
+                      context,
+                      fontSize: 28,
+                      color: tokens.ink,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -212,42 +233,46 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
               );
             },
           ),
-          const Divider(height: 26),
+          Divider(height: 26, color: tokens.ink.withValues(alpha: 0.08)),
           Row(
             children: [
               Expanded(
                 child: Text(
                   context.tr('tarawih_tonight'),
-                  style: AppTextStyles.body(context, fontSize: 14),
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 14,
+                    color: tokens.ink,
+                  ),
                 ),
               ),
-              FilterChip(
+              AppChip(
                 selected: _tarawihDone,
-                onSelected: (_) => _toggleTarawih(),
-                avatar: Icon(
-                  _tarawihDone ? Icons.check_circle : Icons.circle_outlined,
-                  size: 18,
-                ),
-                label: Text(
-                  _tarawihDone
-                      ? context.tr('tarawih_done')
-                      : context.tr('tarawih_mark'),
-                ),
+                onChanged: (_) => _toggleTarawih(),
+                icon:
+                    _tarawihDone
+                        ? Icons.check_circle_rounded
+                        : Icons.circle_outlined,
+                label:
+                    _tarawihDone
+                        ? context.tr('tarawih_done')
+                        : context.tr('tarawih_mark'),
               ),
             ],
           ),
           const SizedBox(height: 6),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
+            child: AppGlassButton(
+              style: AppButtonStyle.quiet,
+              icon: Icons.calendar_month_rounded,
+              label: context.tr('imsakiya'),
               onPressed:
                   () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const HijriCalendarPage(),
                     ),
                   ),
-              icon: const Icon(Icons.calendar_month, size: 18),
-              label: Text(context.tr('imsakiya')),
             ),
           ),
         ],
@@ -260,17 +285,20 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
     required String label,
     required String value,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.tokens;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        color: tokens.surface.withValues(alpha: tokens.isDark ? 0.45 : 0.7),
+        borderRadius: AppRadii.smAll,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: AppTextStyles.caption(context)),
+          Text(
+            label,
+            style: AppTextStyles.caption(context, color: tokens.inkMuted),
+          ),
           const SizedBox(width: 8),
           Text(
             value,
@@ -278,6 +306,7 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
               context,
               fontSize: 14,
               fontWeight: FontWeight.bold,
+              color: tokens.ink,
             ),
           ),
         ],

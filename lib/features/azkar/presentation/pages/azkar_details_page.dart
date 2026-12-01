@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/widgets/custom_loader.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
-import '../../../../core/widgets/arabic_text_block.dart';
+import '../../../../core/widgets/custom_loader.dart';
 import '../../data/azkar_progress_store.dart';
 import '../../data/models/azkar_models.dart';
 import '../../data/tasbeeh_link.dart';
 import '../../domain/azkar_share_copy.dart';
+import '../widgets/azkar_motion.dart';
+import '../widgets/zekr_card.dart';
 import 'azkar_share_page.dart';
 
 class AzkarDetailsPage extends StatefulWidget {
@@ -26,6 +33,12 @@ class _AzkarDetailsPageState extends State<AzkarDetailsPage> {
   Map<int, int> _counts = {};
   bool _isLoading = true;
   SharedPreferences? _prefs;
+
+  /// One key per card, so finishing a dhikr can bring the next one into view.
+  late final List<GlobalKey> _cardKeys = List.generate(
+    widget.category.azkar.length,
+    (_) => GlobalKey(),
+  );
 
   @override
   void initState() {
@@ -61,12 +74,28 @@ class _AzkarDetailsPageState extends State<AzkarDetailsPage> {
     );
   }
 
-  Future<void> _increment(ZekrItem zekr) async {
+  bool get _allDone => widget.category.azkar.every(
+    (zekr) => (_counts[zekr.id] ?? 0) >= zekr.targetCount,
+  );
+
+  Future<void> _increment(int index) async {
+    final zekr = widget.category.azkar[index];
     if ((_counts[zekr.id] ?? 0) < zekr.targetCount) {
       HapticFeedback.lightImpact();
+      final wasAllDone = _allDone;
       setState(() {
         _counts[zekr.id] = (_counts[zekr.id] ?? 0) + 1;
       });
+      final finished = (_counts[zekr.id] ?? 0) >= zekr.targetCount;
+      if (finished) {
+        // A heavier tap for the last one of a dhikr: the ring has closed.
+        HapticFeedback.mediumImpact();
+        if (!wasAllDone && _allDone) {
+          _celebrate();
+        } else {
+          _revealNext(index);
+        }
+      }
       await _saveProgressData();
       // The wird's سبحان الله is the misbaha's سبحان الله: one count, two
       // places to see it.
@@ -77,6 +106,49 @@ class _AzkarDetailsPageState extends State<AzkarDetailsPage> {
     }
   }
 
+  /// Every dhikr of the chapter is done.
+  void _celebrate() {
+    HapticFeedback.heavyImpact();
+    if (!mounted) {
+      return;
+    }
+    AppToast.show(
+      context,
+      context.tr('azkar_all_done'),
+      type: AppToastType.success,
+      icon: Icons.check_circle_rounded,
+    );
+  }
+
+  /// After a short beat — long enough to see the ring close — bring the next
+  /// unfinished dhikr up under the thumb.
+  void _revealNext(int doneIndex) {
+    if (!azkarMotionOf(context)) {
+      return;
+    }
+    Future<void>.delayed(const Duration(milliseconds: 620), () {
+      if (!mounted) {
+        return;
+      }
+      final azkar = widget.category.azkar;
+      for (var i = doneIndex + 1; i < azkar.length; i++) {
+        if ((_counts[azkar[i].id] ?? 0) >= azkar[i].targetCount) {
+          continue;
+        }
+        final target = _cardKeys[i].currentContext;
+        if (target != null && target.mounted) {
+          Scrollable.ensureVisible(
+            target,
+            duration: AppMotion.slow,
+            curve: Curves.easeInOutCubic,
+            alignment: 0.04,
+          );
+        }
+        return;
+      }
+    });
+  }
+
   void _reset(ZekrItem zekr) {
     HapticFeedback.mediumImpact();
     setState(() {
@@ -85,7 +157,17 @@ class _AzkarDetailsPageState extends State<AzkarDetailsPage> {
     _saveProgressData();
   }
 
-  void _resetAll() {
+  Future<void> _resetAll() async {
+    final confirmed = await AppDialog.confirm(
+      context: context,
+      title: context.tr('azkar_reset_all_title'),
+      message: context.tr('azkar_reset_all_body'),
+      confirmLabel: context.tr('reset'),
+      destructive: true,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
     HapticFeedback.heavyImpact();
     setState(() {
       _counts.clear();
@@ -96,256 +178,209 @@ class _AzkarDetailsPageState extends State<AzkarDetailsPage> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const AppScaffold(body: Center(child: CustomLoader()));
+      return const AppScaffold(
+        showBack: true,
+        body: Center(child: CustomLoader()),
+      );
     }
 
+    final tokens = context.tokens;
+    final category = widget.category;
     final period = AzkarShareCopy.fromCategory(
-      id: widget.category.id,
-      nameAr: widget.category.nameAr,
+      id: category.id,
+      nameAr: category.nameAr,
     );
 
     return AppScaffold(
       showBack: true,
       titleWidget: Text(
         context.isAppRtl
-            ? widget.category.nameAr
-            : (widget.category.nameEn.isNotEmpty
-                ? widget.category.nameEn
-                : widget.category.nameAr),
-        style: AppTextStyles.display(context, fontSize: 18),
+            ? category.nameAr
+            : (category.nameEn.isNotEmpty ? category.nameEn : category.nameAr),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.display(context, fontSize: 18, color: tokens.ink),
       ),
       actions: [
         if (period != null)
-          IconButton(
+          AppIconButton(
             tooltip: context.tr('azkar_share_open'),
+            icon: Icons.ios_share_rounded,
             onPressed:
                 () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => AzkarSharePage(period: period),
                   ),
                 ),
-            icon: const Icon(Icons.ios_share, size: 20),
           ),
-        IconButton(
-          icon: const Icon(Icons.refresh, size: 20),
+        AppIconButton(
+          icon: Icons.refresh_rounded,
           onPressed: _resetAll,
           tooltip: context.tr('reset_all'),
         ),
       ],
-      body: ListView.builder(
-        padding: AppScaffold.scrollPadding,
-        itemCount: widget.category.azkar.length,
-        itemBuilder: (context, index) {
-          final zekr = widget.category.azkar[index];
-          final currentCount = _counts[zekr.id] ?? 0;
-
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: _ZekrCard(
-              index: index + 1,
-              zekr: zekr,
-              count: currentCount,
-              isDone: currentCount >= zekr.targetCount,
-              onTap: () => _increment(zekr),
-              onReset: () => _reset(zekr),
+      body: ListView(
+        padding: AppScaffold.scrollPaddingOf(context),
+        children: [
+          StaggerIn(
+            index: 0,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: _SessionSummary(
+                category: category,
+                counts: _counts,
+                allDone: _allDone,
+              ),
             ),
-          );
-        },
+          ),
+          for (var index = 0; index < category.azkar.length; index++)
+            StaggerIn(
+              key: _cardKeys[index],
+              index: index + 1,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: ZekrCard(
+                  index: index + 1,
+                  zekr: category.azkar[index],
+                  count: _counts[category.azkar[index].id] ?? 0,
+                  onTap: () => _increment(index),
+                  onReset: () => _reset(category.azkar[index]),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-/// One dhikr: its text (revelation framed and in the Mushaf face), what it
-/// brings, where it is narrated, and how many repetitions are left.
-class _ZekrCard extends StatelessWidget {
-  const _ZekrCard({
-    required this.index,
-    required this.zekr,
-    required this.count,
-    required this.isDone,
-    required this.onTap,
-    required this.onReset,
+/// Where today's session stands: how many are finished, and a bar that fills
+/// by the count (so a thirty-three that is halfway shows as halfway).
+class _SessionSummary extends StatelessWidget {
+  const _SessionSummary({
+    required this.category,
+    required this.counts,
+    required this.allDone,
   });
 
-  final int index;
-  final ZekrItem zekr;
-  final int count;
-  final bool isDone;
-  final VoidCallback onTap;
-  final VoidCallback onReset;
+  final AzkarCategory category;
+  final Map<int, int> counts;
+  final bool allDone;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final tokens = context.tokens;
-    final remaining = (zekr.targetCount - count).clamp(0, zekr.targetCount);
+    final azkar = category.azkar;
 
-    return AnimatedContainer(
-      duration: AppMotion.base,
-      decoration: BoxDecoration(
-        // Finished ones step back rather than lighting up: what is left to say
-        // should be what stands out.
-        color: isDone ? tokens.groundAlt : tokens.surface,
-        borderRadius: AppRadii.lgAll,
-        boxShadow: isDone ? null : AppShadows.soft(tokens.ink),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: AppRadii.lgAll,
-          onTap: isDone ? null : onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+    var done = 0;
+    var counted = 0;
+    var total = 0;
+    for (final zekr in azkar) {
+      final count = counts[zekr.id] ?? 0;
+      if (count >= zekr.targetCount) {
+        done++;
+      }
+      counted += count.clamp(0, zekr.targetCount);
+      total += zekr.targetCount;
+    }
+    final fraction = total == 0 ? 0.0 : counted / total;
+    final language = Localizations.localeOf(context).languageCode;
+
+    final headline =
+        allDone
+            ? context.tr('azkar_all_done')
+            : AppLocalizations.translate(
+              language,
+              'azkar_done_of',
+              replacements: {
+                'done': localizeDigits(context, '$done'),
+                'total': localizeDigits(context, '${azkar.length}'),
+              },
+            );
+
+    return AppCard(
+      accent: allDone ? tokens.gold.withValues(alpha: 0.18) : null,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Row(
+        children: [
+          AnimatedSwitcher(
+            duration: AppMotion.base,
+            child: AppIconTile(
+              allDone ? Icons.check_rounded : Icons.auto_stories_outlined,
+              key: ValueKey(allDone),
+              role: AppIconRole.card,
+              tone: allDone ? AppIconTone.accent : AppIconTone.brand,
+              selected: allDone,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _header(context, colorScheme),
-                const SizedBox(height: 14),
-                ArabicTextBlock(text: zekr.textAr),
-                if (zekr.virtue.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _virtue(context, colorScheme),
-                ],
-                if (zekr.reference.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.menu_book_outlined,
-                        size: 14,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          '${context.tr('narrated_by')}: ${zekr.reference}',
-                          style: AppTextStyles.caption(context),
-                        ),
-                      ),
-                    ],
+                Text(
+                  headline,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.display(
+                    context,
+                    fontSize: 15.5,
+                    color: tokens.ink,
                   ),
-                ],
-                const SizedBox(height: 14),
-                _footer(context, colorScheme, remaining),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _Bar(fraction: fraction, complete: allDone),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _header(BuildContext context, ColorScheme colorScheme) {
-    return Row(
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest,
-            shape: BoxShape.circle,
-          ),
-          child: Text(
-            '$index',
-            style: AppTextStyles.caption(
-              context,
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const Spacer(),
-        if (zekr.targetCount > 1)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              '${context.tr('repeat_label')} ${zekr.targetCount}',
-              style: AppTextStyles.caption(
-                context,
-                color: colorScheme.onSecondaryContainer,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _virtue(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.auto_awesome, size: 16, color: colorScheme.secondary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(zekr.virtue, style: AppTextStyles.caption(context)),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _footer(BuildContext context, ColorScheme colorScheme, int remaining) {
-    return Row(
-      children: [
-        if (count > 0)
-          IconButton(
-            tooltip: context.tr('reset_all'),
-            visualDensity: VisualDensity.compact,
-            icon: Icon(
-              Icons.refresh,
-              size: 18,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            onPressed: onReset,
-          ),
-        Expanded(
-          child: Text(
-            isDone
-                ? context.tr('zekr_done')
-                : '${context.tr('zekr_tap_to_count')} · $remaining',
-            style: AppTextStyles.caption(
-              context,
-              color: isDone ? colorScheme.primary : null,
-            ),
-          ),
-        ),
-        Stack(
-          alignment: Alignment.center,
+class _Bar extends StatelessWidget {
+  const _Bar({required this.fraction, required this.complete});
+
+  final double fraction;
+  final bool complete;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+
+    return ClipRRect(
+      borderRadius: AppRadii.pillAll,
+      child: SizedBox(
+        height: 8,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            SizedBox(
-              width: 46,
-              height: 46,
-              child: CircularProgressIndicator(
-                value: zekr.targetCount == 0 ? 1 : count / zekr.targetCount,
-                backgroundColor: colorScheme.surfaceContainerHighest,
-                valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
-                strokeWidth: 4,
-              ),
-            ),
-            isDone
-                ? Icon(Icons.check, color: colorScheme.primary)
-                : Text(
-                  '$count',
-                  style: AppTextStyles.body(
-                    context,
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
+            ColoredBox(color: tokens.ink.withValues(alpha: 0.09)),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: fraction.clamp(0.0, 1.0)),
+              duration: AppMotion.slow,
+              curve: Curves.easeOutCubic,
+              builder:
+                  (context, value, _) => FractionallySizedBox(
+                    alignment: AlignmentDirectional.centerStart,
+                    widthFactor: value,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: AppRadii.pillAll,
+                        gradient: LinearGradient(
+                          colors:
+                              complete
+                                  ? [tokens.gold, tokens.goldBright]
+                                  : [tokens.brandDeep, tokens.brand],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+            ),
           ],
         ),
-      ],
+      ),
     );
   }
 }

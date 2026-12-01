@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'extra/strings_extra.dart';
+
 /// Lightweight in-app localization for Arabic and English.
 class AppLocalizations {
   AppLocalizations._();
@@ -11,7 +13,7 @@ class AppLocalizations {
   static Set<String> keysFor(String languageCode) =>
       (_localizedValues[languageCode] ?? const {}).keys.toSet();
 
-  static const Map<String, Map<String, String>> _localizedValues = {
+  static const Map<String, Map<String, String>> _baseValues = {
     'en': {
       // Imsakiya poster: weekday names and captions.
       'weekday': 'Day',
@@ -1470,6 +1472,45 @@ class AppLocalizations {
       'compass_sw': 'south-west',
       'compass_w': 'west',
       'compass_nw': 'north-west',
+      // Liquid Glass shell, shared widgets and the glass settings.
+      'ok': 'OK',
+      'search': 'Search',
+      'more': 'More',
+      'skip_forward_30': 'Forward 30 seconds',
+      'nav_prayer': 'Prayer',
+      'nav_wird': 'Wird',
+      'shell_search_title': 'Search',
+      'shell_search_hint': 'Search the Quran, or a surah by name',
+      'shell_search_prompt': 'Type a word from a verse, or a surah name or number.',
+      'shell_search_surahs': 'Surahs',
+      'shell_search_verses': 'Verses',
+      'shell_search_identify': 'Which verse is this?',
+      'shell_search_identify_desc': 'Recite aloud and the app finds the verse.',
+      'glass_section_title': 'Liquid glass',
+      'glass_section_desc':
+          'How the floating bars, buttons and sheets look and how hard they work.',
+      'glass_quality': 'Glass quality',
+      'glass_quality_auto': 'Automatic',
+      'glass_quality_premium': 'Premium',
+      'glass_quality_standard': 'Standard',
+      'glass_quality_solid': 'Solid',
+      'glass_quality_auto_desc':
+          'The best the phone can do — full lens refraction on a modern phone, a lighter look elsewhere.',
+      'glass_quality_premium_desc':
+          'Real refraction and lens highlights everywhere it is supported.',
+      'glass_quality_standard_desc':
+          'A lighter single-pass glass. Easier on the battery.',
+      'glass_quality_solid_desc':
+          'Opaque, flat surfaces with no effects — for older phones.',
+      'glass_style': 'Glass style',
+      'glass_style_ios27': 'iOS 27',
+      'glass_style_ios26': 'iOS 26',
+      'glass_intensity': 'Intensity',
+      'glass_intensity_desc': 'How strongly the glass frosts and tints.',
+      'glass_reduce_transparency': 'Reduce transparency',
+      'glass_reduce_transparency_desc':
+          'Replace glass with frosted, opaque panels.',
+      'glass_reset': 'Restore defaults',
     },
     'ar': {
       'recite_title': 'التسميع',
@@ -2873,8 +2914,86 @@ class AppLocalizations {
       'compass_sw': 'جنوباً غرباً',
       'compass_w': 'غرباً',
       'compass_nw': 'شمالاً غرباً',
+      // الزجاج السائل: الهيكل والمكوّنات المشتركة وإعداداته.
+      'ok': 'حسناً',
+      'search': 'بحث',
+      'more': 'المزيد',
+      'skip_forward_30': 'تقديم ٣٠ ثانية',
+      'nav_prayer': 'الصلاة',
+      'nav_wird': 'الورد',
+      'shell_search_title': 'بحث',
+      'shell_search_hint': 'ابحث في القرآن، أو عن سورة بالاسم',
+      'shell_search_prompt': 'اكتب كلمة من آية، أو اسم سورة أو رقمها.',
+      'shell_search_surahs': 'السور',
+      'shell_search_verses': 'الآيات',
+      'shell_search_identify': 'أي آية هذه؟',
+      'shell_search_identify_desc': 'اقرأ بصوتك وسيجد التطبيق الآية.',
+      'glass_section_title': 'الزجاج السائل',
+      'glass_section_desc': 'شكل الأشرطة والأزرار والنوافذ العائمة ومقدار ما تستهلكه.',
+      'glass_quality': 'جودة الزجاج',
+      'glass_quality_auto': 'تلقائي',
+      'glass_quality_premium': 'فاخر',
+      'glass_quality_standard': 'عادي',
+      'glass_quality_solid': 'مصمت',
+      'glass_quality_auto_desc':
+          'أفضل ما يتحمّله الهاتف — انكسار كامل على الهواتف الحديثة ومظهر أخف في غيرها.',
+      'glass_quality_premium_desc': 'انكسار حقيقي وإضاءة العدسة حيث يدعمها الجهاز.',
+      'glass_quality_standard_desc': 'زجاج أخف بمرحلة رسم واحدة. أرفق بالبطارية.',
+      'glass_quality_solid_desc': 'أسطح مصمتة مسطّحة بلا مؤثرات — للهواتف القديمة.',
+      'glass_style': 'نمط الزجاج',
+      'glass_style_ios27': 'iOS 27',
+      'glass_style_ios26': 'iOS 26',
+      'glass_intensity': 'الكثافة',
+      'glass_intensity_desc': 'مدى تعتيم الزجاج وتلوينه.',
+      'glass_reduce_transparency': 'تقليل الشفافية',
+      'glass_reduce_transparency_desc': 'استبدال الزجاج بألواح معتمة ضبابية.',
+      'glass_reset': 'استعادة الافتراضي',
     },
   };
+
+  /// The base dictionary plus every file in `extra/`, merged once on first
+  /// use (startup calls [ensureMerged] so a duplicate surfaces immediately in
+  /// debug). Pages add strings in `extra/strings_*.dart`, never here, so many
+  /// people can add keys at once without a merge conflict.
+  static final Map<String, Map<String, String>> _localizedValues = mergeExtras(
+    _baseValues,
+    kExtraStrings,
+  );
+
+  /// Forces the one-time merge now. Called from `main()` so that a duplicate
+  /// key between an extra file and the base dictionary trips the debug assert
+  /// on launch rather than on the first screen that happens to need it.
+  static void ensureMerged() => _localizedValues.length;
+
+  /// Merges extra dictionaries into [base] without ever overriding it.
+  ///
+  /// A key that already exists — in the base dictionary or in an earlier extra
+  /// file — is an authoring mistake: debug builds assert, release builds keep
+  /// the first definition so the app shows *something* sensible.
+  @visibleForTesting
+  static Map<String, Map<String, String>> mergeExtras(
+    Map<String, Map<String, String>> base,
+    List<(String, Map<String, String>, Map<String, String>)> extras,
+  ) {
+    final merged = <String, Map<String, String>>{
+      for (final entry in base.entries) entry.key: {...entry.value},
+    };
+    for (final (label, english, arabic) in extras) {
+      for (final (language, strings) in [('en', english), ('ar', arabic)]) {
+        final target = merged.putIfAbsent(language, () => {});
+        for (final entry in strings.entries) {
+          assert(
+            !target.containsKey(entry.key),
+            'Duplicate localization key "${entry.key}" ($language) in $label: '
+            'it is already defined in the base dictionary or another extra '
+            'file. Extras never override existing keys.',
+          );
+          target.putIfAbsent(entry.key, () => entry.value);
+        }
+      }
+    }
+    return merged;
+  }
 
   static String tr(BuildContext context, String key) {
     final languageCode = Localizations.localeOf(context).languageCode;

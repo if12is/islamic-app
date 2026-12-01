@@ -7,13 +7,10 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
-import '../../../../core/utils/arabic_numerals.dart';
-import '../../../../core/utils/duration_words.dart';
-import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
-import '../../../../core/widgets/arc_gauge.dart';
 import '../../../../core/widgets/shortcut_grid.dart';
 import 'hijri_calendar_page.dart';
 import 'monthly_timetable_page.dart';
@@ -23,23 +20,12 @@ import 'qibla_page.dart';
 import 'travel_mode_page.dart';
 import '../../../../core/widgets/custom_loader.dart';
 import '../../../../shared/providers/app_providers.dart';
-import '../../domain/entities/prayer_times_entity.dart';
 import '../providers/prayer_times_providers.dart';
 import '../widgets/city_change_banner.dart';
 import '../widgets/location_picker_sheet.dart';
+import '../widgets/prayer_day_hero.dart';
 import '../widgets/prayer_log_card.dart';
-
-class _PrayerSlot {
-  final String id;
-  final PrayerEntity prayer;
-  final DateTime time;
-
-  const _PrayerSlot({
-    required this.id,
-    required this.prayer,
-    required this.time,
-  });
-}
+import '../widgets/prayer_times_card.dart';
 
 class PrayerTimesPage extends ConsumerStatefulWidget {
   const PrayerTimesPage({super.key});
@@ -69,72 +55,6 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
-  }
-
-  String _localizeDigits(BuildContext context, String input) =>
-      localizeDigits(context, input);
-
-  DateTime _parseTime(String timeStr) {
-    try {
-      final clean = toWesternDigits(timeStr.split(' ').first);
-      final parts = clean.split(':');
-      final hour = int.parse(parts[0]);
-      final minute = int.parse(parts[1]);
-      final now = DateTime.now();
-      return DateTime(now.year, now.month, now.day, hour, minute);
-    } catch (_) {
-      return DateTime.now();
-    }
-  }
-
-  String _canonicalPrayerId(String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('fajr')) return 'fajr';
-    if (lower.contains('dhuhr')) return 'dhuhr';
-    if (lower.contains('asr')) return 'asr';
-    if (lower.contains('maghrib')) return 'maghrib';
-    if (lower.contains('isha')) return 'isha';
-    return '';
-  }
-
-  String _getPrayerDisplayName(BuildContext context, String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('fajr')) return context.tr('fajr');
-    if (lower.contains('dhuhr')) return context.tr('dhuhr');
-    if (lower.contains('asr')) return context.tr('asr');
-    if (lower.contains('maghrib')) return context.tr('maghrib');
-    if (lower.contains('isha')) return context.tr('isha');
-    return name;
-  }
-
-  IconData _getIconForPrayer(String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('fajr') || lower.contains('sunrise')) {
-      return Icons.wb_twilight_rounded;
-    }
-    if (lower.contains('maghrib')) return Icons.nights_stay_outlined;
-    if (lower.contains('isha')) return Icons.bedtime_rounded;
-    if (lower.contains('asr')) return Icons.wb_cloudy_outlined;
-    return Icons.light_mode_rounded;
-  }
-
-  /// What is left before the next prayer, in words.
-  String _remainingLabel(BuildContext context, Duration duration) {
-    final words = remainingInWords(context, duration);
-    return words.isEmpty ? context.tr('prayer_time_now') : words;
-  }
-
-  String _formatTime12H(BuildContext context, DateTime time) {
-    var hour = time.hour;
-    final minute = time.minute;
-    final ampm = hour >= 12 ? context.tr('pm_short') : context.tr('am_short');
-    hour = hour % 12;
-    if (hour == 0) {
-      hour = 12;
-    }
-    final formatted =
-        '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')} $ampm';
-    return _localizeDigits(context, formatted);
   }
 
   @override
@@ -186,10 +106,10 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
+                    const AppIconTile(
                       Icons.wifi_off_rounded,
-                      color: context.tokens.inkFaint,
-                      size: 44,
+                      role: AppIconRole.feature,
+                      tone: AppIconTone.neutral,
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
@@ -198,12 +118,14 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
                       style: AppTextStyles.body(context, fontSize: 15),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    FilledButton(
+                    AppGlassButton(
+                      label: context.tr('retry'),
+                      icon: Icons.refresh_rounded,
+                      style: AppButtonStyle.primary,
                       onPressed: () {
                         ref.invalidate(currentLocationCoordinatesProvider);
                         ref.invalidate(prayerTimesProvider(params));
                       },
-                      child: Text(context.tr('retry')),
                     ),
                   ],
                 ),
@@ -211,60 +133,10 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
             ),
         data: (entity) {
           final tokens = context.tokens;
-          final order = {
-            'fajr': 0,
-            'dhuhr': 1,
-            'asr': 2,
-            'maghrib': 3,
-            'isha': 4,
-          };
-
-          final slots =
-              entity.prayers
-                  .map((prayer) {
-                    final id = _canonicalPrayerId(prayer.name);
-                    if (id.isEmpty) {
-                      return null;
-                    }
-                    return _PrayerSlot(
-                      id: id,
-                      prayer: prayer,
-                      time: _parseTime(prayer.time),
-                    );
-                  })
-                  .whereType<_PrayerSlot>()
-                  .toList()
-                ..sort(
-                  (a, b) => (order[a.id] ?? 99).compareTo(order[b.id] ?? 99),
-                );
-
-          _PrayerSlot? currentSlot;
-          _PrayerSlot? nextSlot;
-          for (final slot in slots) {
-            if (!_currentTime.isBefore(slot.time)) {
-              currentSlot = slot;
-            } else {
-              nextSlot ??= slot;
-            }
-          }
-          currentSlot ??= slots.isEmpty ? null : slots.last;
-          nextSlot ??= slots.isEmpty ? null : slots.first;
-
-          var progress = 0.0;
-          if (currentSlot != null && nextSlot != null) {
-            final start =
-                currentSlot.time.isAfter(_currentTime)
-                    ? currentSlot.time.subtract(const Duration(days: 1))
-                    : currentSlot.time;
-            final finish =
-                nextSlot.time.isBefore(start)
-                    ? nextSlot.time.add(const Duration(days: 1))
-                    : nextSlot.time;
-            final span = finish.difference(start).inSeconds;
-            if (span > 0) {
-              progress = _currentTime.difference(start).inSeconds / span;
-            }
-          }
+          final day = PrayerDayState.at(
+            PrayerSlot.fromEntities(entity.prayers),
+            _currentTime,
+          );
 
           // The place name, not two numbers nobody can read.
           final locationLabel = ref.watch(locationLabelProvider);
@@ -282,60 +154,30 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
             child: ListView(
               padding: AppScaffold.scrollPaddingOf(context),
               children: [
-                Center(
-                  child: ArcGauge(
-                    progress: progress,
-                    headline:
-                        nextSlot == null
-                            ? '—'
-                            : _remainingLabel(
-                              context,
-                              nextSlot.time.difference(_currentTime),
-                            ),
-                    headlineParts:
-                        nextSlot == null
-                            ? const []
-                            : remainingParts(
-                              context,
-                              nextSlot.time.difference(_currentTime),
-                            ),
-                    caption:
-                        nextSlot == null
-                            ? null
-                            : '${context.tr('until_word')} '
-                                '${_getPrayerDisplayName(context, nextSlot.prayer.name)}'
-                                ' · ${_formatTime12H(context, nextSlot.time)}',
-                    footnote: locationText,
-                    startLabel:
-                        currentSlot == null
-                            ? null
-                            : _getPrayerDisplayName(
-                              context,
-                              currentSlot.prayer.name,
-                            ),
-                    startTime:
-                        currentSlot == null
-                            ? null
-                            : _formatTime12H(context, currentSlot.time),
-                    startIcon:
-                        currentSlot == null
-                            ? Icons.wb_twilight_rounded
-                            : _getIconForPrayer(currentSlot.prayer.name),
-                    endLabel:
-                        nextSlot == null
-                            ? null
-                            : _getPrayerDisplayName(
-                              context,
-                              nextSlot.prayer.name,
-                            ),
-                    endTime:
-                        nextSlot == null
-                            ? null
-                            : _formatTime12H(context, nextSlot.time),
-                    endIcon:
-                        nextSlot == null
-                            ? Icons.bedtime_rounded
-                            : _getIconForPrayer(nextSlot.prayer.name),
+                // The same glass panel as the dashboard: the day's arc with the
+                // countdown in its bowl and the five prayers beneath it. Here
+                // its header names the place (a chip that opens the picker).
+                PrayerDayPanel(
+                  prayers: entity.prayers,
+                  now: _currentTime,
+                  header: PrayerHeroHeader(
+                    dateLabel: prayerHijriDateLabel(
+                      context,
+                      now: _currentTime,
+                      offsetDays:
+                          ref
+                              .watch(prayerCalculationSettingsProvider)
+                              .hijriOffsetDays,
+                    ),
+                    locationLabel: locationText,
+                    locationIcon:
+                        isManualLocation
+                            ? Icons.push_pin_rounded
+                            : Icons.my_location_rounded,
+                    onLocationTap: () async {
+                      await LocationPickerSheet.show(context);
+                      ref.invalidate(prayerTimesProvider(params));
+                    },
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -346,15 +188,25 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
                 // and the log card all came first, so a reader had to scroll
                 // before a single number appeared in words.
                 SectionHeader(title: context.tr('prayer_times_today')),
-                ...slots.map((slot) {
-                  return _buildPrayerTimeTile(
-                    context: context,
-                    name: _getPrayerDisplayName(context, slot.prayer.name),
-                    time: _formatTime12H(context, slot.time),
-                    icon: _getIconForPrayer(slot.prayer.name),
-                    isCurrent: currentSlot?.id == slot.id,
-                  );
-                }),
+                PrayerTimesCard(
+                  rows: [
+                    for (final slot in day.slots)
+                      PrayerRowData(
+                        id: slot.id,
+                        name: PrayerSlot.displayName(context, slot.prayer.name),
+                        time: PrayerSlot.clock(context, slot.time),
+                        icon: PrayerSlot.iconFor(slot.prayer.name),
+                        state:
+                            day.current?.id == slot.id
+                                ? PrayerRowState.current
+                                : day.next?.id == slot.id
+                                ? PrayerRowState.next
+                                : day.pastIds.contains(slot.id)
+                                ? PrayerRowState.past
+                                : PrayerRowState.upcoming,
+                      ),
+                  ],
+                ),
 
                 const SizedBox(height: AppSpacing.lg),
 
@@ -417,119 +269,12 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
 
                 const CityChangeBanner(),
 
-                _LocationCard(
-                  label: locationText,
-                  detail:
-                      isManualLocation
-                          ? context.tr('location_pinned')
-                          : context.tr('prayer_times_auto_update'),
-                  onChange: () async {
-                    await LocationPickerSheet.show(context);
-                    ref.invalidate(prayerTimesProvider(params));
-                  },
-                ),
-                const SizedBox(height: AppSpacing.lg),
-
                 const PrayerLogCard(),
                 const SizedBox(height: AppSpacing.lg),
               ],
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildPrayerTimeTile({
-    required BuildContext context,
-    required String name,
-    required String time,
-    required IconData icon,
-    required bool isCurrent,
-  }) {
-    final tokens = context.tokens;
-
-    // Nothing in this row is pressable, so the whole of it is one thing to
-    // announce: "Fajr, now, 5:17 am" rather than a name and, separately, a
-    // number with nothing to attach it to.
-    return MergeSemantics(
-      child: AppListRow(
-        dense: true,
-        selected: isCurrent,
-        // The shared tile, not a hand-rolled circle. This one was 38px on a
-        // gold-at-0.18 or a groundAlt fill depending on state — two different
-        // background families for one control — while the row beneath it in the
-        // same list used another set again.
-        leading: AppIconTile(
-          icon,
-          role: AppIconRole.row,
-          tone: isCurrent ? AppIconTone.accent : AppIconTone.neutral,
-          selected: isCurrent,
-        ),
-        title: name,
-        meta: isCurrent ? context.tr('current_prayer') : null,
-        // The time alone. There used to be a tick beside every row as well, and
-        // it asked the same question the card above already asks in more
-        // detail — that card records whether a prayer was in the mosque, in
-        // congregation, alone or made up, and this one could only say "done".
-        // Two answers to one question, and the coarser one on top.
-        trailing: Text(
-          time,
-          style: AppTextStyles.display(
-            context,
-            fontSize: 15,
-            color: isCurrent ? tokens.ink : tokens.inkMuted,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Where the times are being calculated for, and how to change it.
-class _LocationCard extends StatelessWidget {
-  const _LocationCard({
-    required this.label,
-    required this.detail,
-    required this.onChange,
-  });
-
-  final String label;
-  final String detail;
-  final VoidCallback onChange;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-
-    return AppCard(
-      onTap: onChange,
-      child: Row(
-        children: [
-          const AppIconTile(Icons.place_outlined, role: AppIconRole.row),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.display(context, fontSize: 15),
-                ),
-                Text(
-                  detail,
-                  style: AppTextStyles.caption(context, color: tokens.inkFaint),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            context.tr('change'),
-            style: AppTextStyles.caption(context, color: tokens.brand),
-          ),
-        ],
       ),
     );
   }

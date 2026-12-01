@@ -25,7 +25,20 @@ enum ReaderFont {
 }
 
 /// Reading surfaces tuned for different light conditions.
-enum ReaderTheme { auto, light, sepia, dark, green }
+///
+/// Values are stored by name, so these are only ever appended to: a stored
+/// `green` is still the deep emerald night it always was, and the two
+/// illuminated pages — [mushafGreen] and [mushafBlue], after the printed
+/// Madinah Mushaf — are new names an old install has simply never stored. A
+/// name this build does not know (a downgrade) falls back to [auto].
+enum ReaderTheme { auto, light, sepia, dark, green, mushafGreen, mushafBlue }
+
+/// The shape of the surah title at the head of each surah.
+///
+/// [auto] lets the page colour choose, so changing the page changes the title's
+/// shape as well as its colours; the others pin one shape whatever the page;
+/// [plain] is the unadorned arch the reader always had. Stored by name.
+enum ReaderTitleStyle { auto, arch, plaque, khatam, bar, plain }
 
 /// The words on the page. Arabic is the bundled Mushaf. English is Saheeh
 /// International, fetched once per surah and then kept on the device.
@@ -40,6 +53,58 @@ enum ReaderViewMode {
   pages,
 }
 
+/// The colours the surah title is drawn in, for one reading surface.
+///
+/// The title is the only place saturated colour is allowed on a page: the
+/// text ground stays quiet and the title carries the theme.
+class OrnamentPalette {
+  const OrnamentPalette({
+    required this.line,
+    required this.band,
+    required this.plaque,
+    required this.gold,
+    required this.petalA,
+    required this.petalB,
+    required this.core,
+  });
+
+  /// The drawn lines: arabesque, interlace, frames.
+  final Color line;
+
+  /// A translucent wash behind the ornament's pattern.
+  final Color band;
+
+  /// The calm ground the surah's name sits on.
+  final Color plaque;
+
+  /// Gilding: the thin accents.
+  final Color gold;
+
+  /// Two flower colours (pink and purple on the illuminated pages).
+  final Color petalA;
+  final Color petalB;
+
+  /// The heart of every rosette.
+  final Color core;
+
+  // Value equality, so a painter drawing this repaints only when the colours
+  // really change and not on every rebuild of the page.
+  @override
+  bool operator ==(Object other) =>
+      other is OrnamentPalette &&
+      other.line == line &&
+      other.band == band &&
+      other.plaque == plaque &&
+      other.gold == gold &&
+      other.petalA == petalA &&
+      other.petalB == petalB &&
+      other.core == core;
+
+  @override
+  int get hashCode =>
+      Object.hash(line, band, plaque, gold, petalA, petalB, core);
+}
+
 /// A resolved palette for the reading surface.
 class ReaderPalette {
   const ReaderPalette({
@@ -49,7 +114,10 @@ class ReaderPalette {
     required this.accent,
     required this.highlight,
     required this.isDark,
+    required this.ornament,
   });
+
+  final OrnamentPalette ornament;
 
   final Color background;
   final Color surface;
@@ -77,6 +145,7 @@ class ReaderSettings {
     this.verseLanguage = VerseLanguage.arabic,
     this.showTajweed = false,
     this.edition = MushafEdition.hafs,
+    this.titleStyle = ReaderTitleStyle.auto,
   });
 
   final ReaderFont font;
@@ -121,6 +190,9 @@ class ReaderSettings {
   /// Arabic Mushaf, or the English translation when the app is in English.
   final VerseLanguage verseLanguage;
 
+  /// The shape of the surah title.
+  final ReaderTitleStyle titleStyle;
+
   /// Colour the tajweed rules on the page.
   final bool showTajweed;
 
@@ -148,6 +220,7 @@ class ReaderSettings {
     VerseLanguage? verseLanguage,
     bool? showTajweed,
     MushafEdition? edition,
+    ReaderTitleStyle? titleStyle,
   }) {
     return ReaderSettings(
       font: font ?? this.font,
@@ -170,6 +243,7 @@ class ReaderSettings {
       verseLanguage: verseLanguage ?? this.verseLanguage,
       showTajweed: showTajweed ?? this.showTajweed,
       edition: edition ?? this.edition,
+      titleStyle: titleStyle ?? this.titleStyle,
     );
   }
 
@@ -189,6 +263,7 @@ class ReaderSettings {
     'verseLanguage': verseLanguage.name,
     'showTajweed': showTajweed,
     'edition': edition.id,
+    'titleStyle': titleStyle.name,
   };
 
   factory ReaderSettings.fromJson(Map<dynamic, dynamic> json) {
@@ -236,12 +311,26 @@ class ReaderSettings {
       ),
       showTajweed: json['showTajweed'] == true,
       edition: MushafEdition.fromId(json['edition'] as String?),
+      // Automatic unless chosen. A build that briefly stored a boolean
+      // `showOrnaments` switch maps its "off" to the plain title.
+      titleStyle: ReaderTitleStyle.values.firstWhere(
+        (style) => style.name == json['titleStyle'],
+        orElse:
+            () =>
+                json['showOrnaments'] == false
+                    ? ReaderTitleStyle.plain
+                    : ReaderTitleStyle.auto,
+      ),
     );
   }
 
   /// Colours for the current reading theme, falling back to the app theme when
   /// the reader theme is [ReaderTheme.auto].
-  ReaderPalette paletteFor(BuildContext context) {
+  ReaderPalette paletteFor(BuildContext context) => paletteOf(theme, context);
+
+  /// The palette [theme] would give, for a swatch that previews a theme the
+  /// reader is not on.
+  static ReaderPalette paletteOf(ReaderTheme theme, BuildContext context) {
     switch (theme) {
       case ReaderTheme.auto:
         // Follows the app's own tokens, so the reader is dressed for the
@@ -256,6 +345,15 @@ class ReaderSettings {
             alpha: tokens.isDark ? 0.28 : 0.16,
           ),
           isDark: tokens.isDark,
+          ornament: OrnamentPalette(
+            line: tokens.isDark ? tokens.gold : tokens.goldInk,
+            band: tokens.gold.withValues(alpha: tokens.isDark ? 0.12 : 0.16),
+            plaque: tokens.surface,
+            gold: tokens.gold,
+            petalA: tokens.brand,
+            petalB: tokens.goldBright,
+            core: tokens.gold,
+          ),
         );
       case ReaderTheme.light:
         return ReaderPalette(
@@ -265,6 +363,15 @@ class ReaderSettings {
           accent: const Color(0xFFB07C21),
           highlight: const Color(0xFF0F6B4F).withValues(alpha: 0.14),
           isDark: false,
+          ornament: OrnamentPalette(
+            line: const Color(0xFF9A6B1F),
+            band: const Color(0xFFB07C21).withValues(alpha: 0.14),
+            plaque: const Color(0xFFFFFCF6),
+            gold: const Color(0xFFC9A24B),
+            petalA: const Color(0xFF0F6B4F),
+            petalB: const Color(0xFFB07C21),
+            core: const Color(0xFFE9C349),
+          ),
         );
       case ReaderTheme.sepia:
         return ReaderPalette(
@@ -274,6 +381,15 @@ class ReaderSettings {
           accent: const Color(0xFF9A6B1F),
           highlight: const Color(0xFF9A6B1F).withValues(alpha: 0.18),
           isDark: false,
+          ornament: OrnamentPalette(
+            line: const Color(0xFF7A5420),
+            band: const Color(0xFF9A6B1F).withValues(alpha: 0.16),
+            plaque: const Color(0xFFFBF3E4),
+            gold: const Color(0xFFB88A3A),
+            petalA: const Color(0xFF8A4B2A),
+            petalB: const Color(0xFF9A6B1F),
+            core: const Color(0xFFD9B35F),
+          ),
         );
       case ReaderTheme.dark:
         return ReaderPalette(
@@ -283,6 +399,15 @@ class ReaderSettings {
           accent: const Color(0xFFE9C349),
           highlight: const Color(0xFF34D399).withValues(alpha: 0.22),
           isDark: true,
+          ornament: OrnamentPalette(
+            line: const Color(0xFFB89A45),
+            band: const Color(0xFFE9C349).withValues(alpha: 0.10),
+            plaque: const Color(0xFF16191C),
+            gold: const Color(0xFFC8A94A),
+            petalA: const Color(0xFF4DB38F),
+            petalB: const Color(0xFFB89A45),
+            core: const Color(0xFFE9C349),
+          ),
         );
       case ReaderTheme.green:
         return ReaderPalette(
@@ -292,6 +417,54 @@ class ReaderSettings {
           accent: const Color(0xFFE9C349),
           highlight: const Color(0xFF34D399).withValues(alpha: 0.24),
           isDark: true,
+          ornament: OrnamentPalette(
+            line: const Color(0xFFB8A25A),
+            band: const Color(0xFF34D399).withValues(alpha: 0.10),
+            plaque: const Color(0xFF0E1F19),
+            gold: const Color(0xFFD4B24C),
+            petalA: const Color(0xFF3FB58A),
+            petalB: const Color(0xFFD4B24C),
+            core: const Color(0xFFE9C349),
+          ),
+        );
+      // The two illuminated pages. The ground is a pale tint like the printed
+      // paper and the text stays near-black on it (well past AAA); everything
+      // saturated lives in the ornament.
+      case ReaderTheme.mushafGreen:
+        return ReaderPalette(
+          background: const Color(0xFFE9F1DE),
+          surface: const Color(0xFFF6FAEC),
+          text: const Color(0xFF14261A),
+          accent: const Color(0xFF3E6B27),
+          highlight: const Color(0xFF4E9A3A).withValues(alpha: 0.2),
+          isDark: false,
+          ornament: OrnamentPalette(
+            line: const Color(0xFF2F5D2B),
+            band: const Color(0xFF7DB95A).withValues(alpha: 0.3),
+            plaque: const Color(0xFFF9FCF1),
+            gold: const Color(0xFFC9A227),
+            petalA: const Color(0xFFD9467F),
+            petalB: const Color(0xFF7B3FA0),
+            core: const Color(0xFFF2C94C),
+          ),
+        );
+      case ReaderTheme.mushafBlue:
+        return ReaderPalette(
+          background: const Color(0xFFE3F0F6),
+          surface: const Color(0xFFF3F9FC),
+          text: const Color(0xFF0D2033),
+          accent: const Color(0xFF1F5F8F),
+          highlight: const Color(0xFF2A8FB5).withValues(alpha: 0.2),
+          isDark: false,
+          ornament: OrnamentPalette(
+            line: const Color(0xFF1B3A6B),
+            band: const Color(0xFF3AB5C8).withValues(alpha: 0.28),
+            plaque: const Color(0xFFF7FBFD),
+            gold: const Color(0xFFC9A227),
+            petalA: const Color(0xFFD9467F),
+            petalB: const Color(0xFF7B3FA0),
+            core: const Color(0xFFF2C94C),
+          ),
         );
     }
   }
@@ -410,6 +583,9 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
 
   Future<void> setViewMode(ReaderViewMode mode) =>
       update(state.copyWith(viewMode: mode));
+
+  Future<void> setTitleStyle(ReaderTitleStyle style) =>
+      update(state.copyWith(titleStyle: style));
 
   Future<void> setShowTajweed(bool value) =>
       update(state.copyWith(showTajweed: value));

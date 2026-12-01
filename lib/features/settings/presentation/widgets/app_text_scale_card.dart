@@ -5,6 +5,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../shared/providers/app_text_scale_provider.dart';
 
 /// Three sizes for the app's own text, each drawn at the size it sets.
@@ -28,8 +29,11 @@ class AppTextScaleCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.format_size_rounded, color: tokens.brand, size: 24),
-              const SizedBox(width: AppSpacing.sm),
+              const AppIconTile(
+                Icons.format_size_rounded,
+                role: AppIconRole.row,
+              ),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   context.tr('app_text_size'),

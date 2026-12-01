@@ -135,9 +135,9 @@ void main() {
       // only for someone who has already learned what each glyph opens.
       final bar =
           File(
-            'lib/features/home/presentation/widgets/glass_nav_bar.dart',
+            'lib/features/home/presentation/widgets/shell_tab_bar.dart',
           ).readAsStringSync();
-      expect(bar, contains('item.label'));
+      expect(bar, contains('destination.label'));
     });
   });
 

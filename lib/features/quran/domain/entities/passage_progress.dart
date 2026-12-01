@@ -45,8 +45,10 @@ class PassageProgress {
   /// Confirmed mistakes below this are ignored.
   static const double minMistakeConfidence = 0.75;
 
-  /// A word must be this many words behind the span's end to count as recited.
-  static const int settleWords = 2;
+  /// A word must be this many words behind the span's end to count as
+  /// recited. One keeps the screen close behind the reciter; the faint
+  /// "tentative" state covers the last word.
+  static const int settleWords = 1;
 
   /// Split display text into words, dropping tokens that carry no letters
   /// (stop-mark glyphs and verse numbers sit between words in some texts and
@@ -96,6 +98,22 @@ class PassageProgress {
 
   int get wrongCount => _status.where((s) => s == WordStatus.wrong).length;
 
+  /// How many words stand at [status] right now (read-only: this applies the
+  /// same rules as [statusAt], it does not change them).
+  int countOf(WordStatus status) {
+    var n = 0;
+    for (var i = 0; i < length; i++) {
+      if (statusAt(i) == status) {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  /// Index of the furthest word the engine has heard (recited or tentative),
+  /// or -1 before anything is heard. The reader's "you are here".
+  int get furthestHeard => _furthest;
+
   /// The word's index, with its ayah and word clamped into the passage; null
   /// when it is in another surah altogether.
   int? _indexOf(WordPosition at) {
@@ -121,6 +139,18 @@ class PassageProgress {
       last = i;
     }
     return last < 0 ? null : last;
+  }
+
+  /// The session is over: the words the engine believed were recited but that
+  /// only waited on a later word to settle (the last one or two) will never
+  /// get that word, so they settle now. Nothing else changes — the live rules
+  /// and thresholds above are untouched.
+  void finish() {
+    for (var i = 0; i < length; i++) {
+      if (_status[i] == WordStatus.tentative) {
+        _status[i] = WordStatus.recited;
+      }
+    }
   }
 
   /// Apply one engine event; returns whether anything changed.

@@ -6,11 +6,16 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_overlays.dart';
+import '../../../../core/widgets/app_section.dart';
 import '../../data/services/mushaf_service.dart';
 import '../../domain/entities/riwaya.dart';
 import '../providers/quran_audio_provider.dart';
 import '../providers/reader_settings_provider.dart';
+import 'mushaf_ornament.dart';
 import 'recitation_picker_sheet.dart';
 import 'tajweed_text.dart';
 
@@ -22,10 +27,16 @@ class ReaderSettingsSheet extends ConsumerWidget {
   const ReaderSettingsSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return AppSheet.show<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      title: context.tr('reader_settings'),
+      size: AppSheetSize.expandable,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        0,
+      ),
       builder: (_) => const ReaderSettingsSheet(),
     );
   }
@@ -36,229 +47,250 @@ class ReaderSettingsSheet extends ConsumerWidget {
     final notifier = ref.read(readerSettingsProvider.notifier);
     final palette = settings.paletteFor(context);
 
-    return Directionality(
-      textDirection: context.appTextDirection,
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.75,
-        maxChildSize: 0.95,
-        minChildSize: 0.5,
-        builder: (context, controller) {
-          return ListView(
-            controller: controller,
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-            children: [
-              Text(
-                context.tr('reader_settings'),
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 16),
-              const _RiwayaSection(),
-              const SizedBox(height: 24),
-              _preview(context, settings, palette),
-              const SizedBox(height: 24),
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      children: [
+        const _RiwayaSection(),
+        const SizedBox(height: AppSpacing.lg),
+        _preview(context, settings, palette),
+        const SizedBox(height: AppSpacing.lg),
 
-              if (!context.isAppRtl) ...[
-                _label(context, 'quran_verse_language'),
-                SegmentedButton<VerseLanguage>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: VerseLanguage.arabic,
-                      label: Text(context.tr('quran_verse_arabic')),
-                    ),
-                    ButtonSegment(
-                      value: VerseLanguage.english,
-                      label: Text(context.tr('quran_verse_english')),
-                    ),
-                  ],
-                  selected: {settings.verseLanguage},
-                  onSelectionChanged:
-                      (value) => notifier.setVerseLanguage(value.first),
+        if (!context.isAppRtl) ...[
+          _Section(
+            titleKey: 'quran_verse_language',
+            footerKey: 'quran_verse_english_hint',
+            child: PillSelector<VerseLanguage>(
+              value: settings.verseLanguage,
+              onChanged: notifier.setVerseLanguage,
+              options: [
+                PillOption(
+                  value: VerseLanguage.arabic,
+                  label: context.tr('quran_verse_arabic'),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  context.tr('quran_verse_english_hint'),
-                  style: Theme.of(context).textTheme.bodySmall,
+                PillOption(
+                  value: VerseLanguage.english,
+                  label: context.tr('quran_verse_english'),
                 ),
-                const SizedBox(height: 20),
               ],
+            ),
+          ),
+        ],
 
-              _label(context, 'reader_view_mode'),
-              SegmentedButton<ReaderViewMode>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: ReaderViewMode.continuous,
-                    icon: const Icon(Icons.view_stream, size: 18),
-                    label: Text(context.tr('view_continuous')),
-                  ),
-                  ButtonSegment(
-                    value: ReaderViewMode.pages,
-                    icon: const Icon(Icons.auto_stories, size: 18),
-                    label: Text(context.tr('view_pages')),
-                  ),
-                ],
-                selected: {settings.viewMode},
-                onSelectionChanged:
-                    (value) => notifier.setViewMode(value.first),
+        _Section(
+          titleKey: 'reader_view_mode',
+          child: PillSelector<ReaderViewMode>(
+            value: settings.viewMode,
+            onChanged: notifier.setViewMode,
+            options: [
+              PillOption(
+                value: ReaderViewMode.continuous,
+                label: context.tr('view_continuous'),
+                icon: Icons.view_stream_rounded,
               ),
-              const SizedBox(height: 20),
-
-              _label(context, 'reader_font'),
-              SegmentedButton<ReaderFont>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: ReaderFont.amiriQuran,
-                    label: Text(context.tr('font_amiri')),
-                  ),
-                  ButtonSegment(
-                    value: ReaderFont.scheherazade,
-                    label: Text(context.tr('font_scheherazade')),
-                  ),
-                  ButtonSegment(
-                    value: ReaderFont.cairo,
-                    label: Text(context.tr('font_cairo')),
-                  ),
-                ],
-                selected: {settings.font},
-                onSelectionChanged: (value) => notifier.setFont(value.first),
-              ),
-              const SizedBox(height: 20),
-
-              _slider(
-                context,
-                labelKey: 'font_size',
-                value: settings.fontSize,
-                min: 18,
-                max: 56,
-                divisions: 19,
-                display: settings.fontSize.round().toString(),
-                onChanged: notifier.setFontSize,
-              ),
-              _slider(
-                context,
-                labelKey: 'line_spacing',
-                value: settings.lineHeight,
-                min: 1.6,
-                max: 3.4,
-                divisions: 18,
-                display: settings.lineHeight.toStringAsFixed(1),
-                onChanged: notifier.setLineHeight,
-              ),
-              _slider(
-                context,
-                labelKey: 'page_margins',
-                value: settings.horizontalPadding,
-                min: 8,
-                max: 48,
-                divisions: 10,
-                display: settings.horizontalPadding.round().toString(),
-                onChanged: notifier.setHorizontalPadding,
-              ),
-
-              const SizedBox(height: 8),
-              _label(context, 'reading_theme'),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final theme in ReaderTheme.values)
-                    _themeSwatch(context, ref, settings, theme),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                value: settings.showVerseNumbers,
-                onChanged: notifier.setShowVerseNumbers,
-                title: Text(context.tr('show_verse_numbers')),
-              ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                value: settings.showTajweed,
-                onChanged: notifier.setShowTajweed,
-                title: Text(context.tr('show_tajweed')),
-                subtitle: Text(context.tr('show_tajweed_desc')),
-              ),
-              if (settings.showTajweed)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed:
-                        () => TajweedKeySheet.show(
-                          context,
-                          isDark: settings.paletteFor(context).isDark,
-                        ),
-                    icon: const Icon(Icons.palette_outlined, size: 18),
-                    label: Text(context.tr('tajweed_key')),
-                  ),
-                ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                value: settings.keepScreenOn,
-                onChanged: notifier.setKeepScreenOn,
-                title: Text(context.tr('keep_screen_on')),
-                subtitle: Text(context.tr('keep_screen_on_desc')),
-              ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                value: settings.brightnessOverride != null,
-                onChanged:
-                    (value) =>
-                        notifier.setBrightnessOverride(value ? 0.6 : null),
-                title: Text(context.tr('lock_brightness')),
-              ),
-              if (settings.brightnessOverride != null)
-                _slider(
-                  context,
-                  labelKey: 'brightness',
-                  value: settings.brightnessOverride!,
-                  min: 0.05,
-                  max: 1.0,
-                  divisions: 19,
-                  display: '${(settings.brightnessOverride! * 100).round()}%',
-                  onChanged: notifier.setBrightnessOverride,
-                ),
-
-              const Divider(height: 32),
-              _slider(
-                context,
-                labelKey: 'auto_scroll_speed',
-                value: settings.autoScrollSpeed,
-                min: 0.2,
-                // The top of the old range was still a crawl on a long surah.
-                max: 8.0,
-                divisions: 39,
-                display: '${settings.autoScrollSpeed.toStringAsFixed(1)}×',
-                onChanged: notifier.setAutoScrollSpeed,
-              ),
-
-              const SizedBox(height: 8),
-              ReciterChooser(
-                selectedId: settings.reciterCode,
-                edition: settings.edition,
-                onSelected: (voice) {
-                  notifier.setReciter(voice.id);
-                  ref.read(quranAudioProvider.notifier).setReciter(voice.id);
-                },
-              ),
-
-              const SizedBox(height: 24),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: notifier.resetToDefaults,
-                  icon: const Icon(Icons.restart_alt, size: 18),
-                  label: Text(context.tr('reset_defaults')),
-                ),
+              PillOption(
+                value: ReaderViewMode.pages,
+                label: context.tr('view_pages'),
+                icon: Icons.auto_stories_rounded,
               ),
             ],
-          );
-        },
-      ),
+          ),
+        ),
+
+        _Section(
+          titleKey: 'reader_font',
+          child: PillSelector<ReaderFont>(
+            value: settings.font,
+            onChanged: notifier.setFont,
+            options: [
+              PillOption(
+                value: ReaderFont.amiriQuran,
+                label: context.tr('font_amiri'),
+              ),
+              PillOption(
+                value: ReaderFont.scheherazade,
+                label: context.tr('font_scheherazade'),
+              ),
+              PillOption(
+                value: ReaderFont.cairo,
+                label: context.tr('font_cairo'),
+              ),
+            ],
+          ),
+        ),
+
+        _Section(
+          titleKey: 'text_size',
+          child: AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
+            child: Column(
+              children: [
+                _slider(
+                  context,
+                  labelKey: 'font_size',
+                  value: settings.fontSize,
+                  min: 18,
+                  max: 56,
+                  divisions: 19,
+                  display: settings.fontSize.round().toString(),
+                  onChanged: notifier.setFontSize,
+                ),
+                _slider(
+                  context,
+                  labelKey: 'line_spacing',
+                  value: settings.lineHeight,
+                  min: 1.6,
+                  max: 3.4,
+                  divisions: 18,
+                  display: settings.lineHeight.toStringAsFixed(1),
+                  onChanged: notifier.setLineHeight,
+                ),
+                _slider(
+                  context,
+                  labelKey: 'page_margins',
+                  value: settings.horizontalPadding,
+                  min: 8,
+                  max: 48,
+                  divisions: 10,
+                  display: settings.horizontalPadding.round().toString(),
+                  onChanged: notifier.setHorizontalPadding,
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        _Section(
+          titleKey: 'reading_theme',
+          // Seven pages: a grid of four across, not a row too narrow to read.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = AppSpacing.sm;
+              final columns = constraints.maxWidth < 300 ? 3 : 4;
+              final width =
+                  (constraints.maxWidth - gap * (columns - 1)) / columns;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final theme in ReaderTheme.values)
+                    SizedBox(
+                      width: width,
+                      child: _themeSwatch(context, ref, settings, theme),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+
+        _Section(
+          titleKey: 'title_style',
+          child: _TitleStyles(settings: settings),
+        ),
+
+        AppSettingsSection(
+          children: [
+            AppSwitchTile(
+              title: context.tr('show_verse_numbers'),
+              value: settings.showVerseNumbers,
+              onChanged: notifier.setShowVerseNumbers,
+            ),
+            AppSwitchTile(
+              title: context.tr('show_tajweed'),
+              subtitle: context.tr('show_tajweed_desc'),
+              value: settings.showTajweed,
+              onChanged: notifier.setShowTajweed,
+            ),
+            if (settings.showTajweed)
+              AppListTile(
+                icon: Icons.palette_outlined,
+                title: context.tr('tajweed_key'),
+                chevron: true,
+                onTap:
+                    () => TajweedKeySheet.show(
+                      context,
+                      isDark: settings.paletteFor(context).isDark,
+                    ),
+              ),
+            AppSwitchTile(
+              title: context.tr('keep_screen_on'),
+              subtitle: context.tr('keep_screen_on_desc'),
+              value: settings.keepScreenOn,
+              onChanged: notifier.setKeepScreenOn,
+            ),
+            AppSwitchTile(
+              title: context.tr('lock_brightness'),
+              value: settings.brightnessOverride != null,
+              onChanged:
+                  (value) => notifier.setBrightnessOverride(value ? 0.6 : null),
+            ),
+          ],
+        ),
+        if (settings.brightnessOverride != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            child: AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.sm,
+              ),
+              child: _slider(
+                context,
+                labelKey: 'brightness',
+                value: settings.brightnessOverride!,
+                min: 0.05,
+                max: 1.0,
+                divisions: 19,
+                display: '${(settings.brightnessOverride! * 100).round()}%',
+                onChanged: notifier.setBrightnessOverride,
+              ),
+            ),
+          ),
+
+        _Section(
+          titleKey: 'auto_scroll_speed',
+          child: AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
+            child: _slider(
+              context,
+              labelKey: 'auto_scroll_speed',
+              value: settings.autoScrollSpeed,
+              min: 0.2,
+              // The top of the old range was still a crawl on a long surah.
+              max: 8.0,
+              divisions: 39,
+              display: '${settings.autoScrollSpeed.toStringAsFixed(1)}×',
+              onChanged: notifier.setAutoScrollSpeed,
+            ),
+          ),
+        ),
+
+        ReciterChooser(
+          selectedId: settings.reciterCode,
+          edition: settings.edition,
+          onSelected: (voice) {
+            notifier.setReciter(voice.id);
+            ref.read(quranAudioProvider.notifier).setReciter(voice.id);
+          },
+        ),
+
+        const SizedBox(height: AppSpacing.lg),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppGlassButton(
+            label: context.tr('reset_defaults'),
+            icon: Icons.restart_alt_rounded,
+            style: AppButtonStyle.quiet,
+            onPressed: notifier.resetToDefaults,
+          ),
+        ),
+      ],
     );
   }
 
@@ -271,12 +303,12 @@ class ReaderSettingsSheet extends ConsumerWidget {
       width: double.infinity,
       padding: EdgeInsets.symmetric(
         horizontal: settings.horizontalPadding,
-        vertical: 16,
+        vertical: AppSpacing.lg,
       ),
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        borderRadius: AppRadii.lgAll,
+        border: Border.all(color: palette.accent.withValues(alpha: 0.28)),
       ),
       child: Text(
         'وَنُنَزِّلُ مِنَ الْقُرْآنِ مَا هُوَ شِفَاءٌ وَرَحْمَةٌ لِلْمُؤْمِنِينَ',
@@ -292,16 +324,6 @@ class ReaderSettingsSheet extends ConsumerWidget {
     );
   }
 
-  Widget _label(BuildContext context, String key) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        context.tr(key),
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-    );
-  }
-
   Widget _slider(
     BuildContext context, {
     required String labelKey,
@@ -312,22 +334,39 @@ class ReaderSettingsSheet extends ConsumerWidget {
     required String display,
     required void Function(double value) onChanged,
   }) {
+    final tokens = context.tokens;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                context.tr(labelKey),
-                style: Theme.of(context).textTheme.titleLarge,
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr(labelKey),
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.ink,
+                  ),
+                ),
               ),
-            ),
-            Text(display, style: Theme.of(context).textTheme.bodyMedium),
-          ],
+              Text(
+                display,
+                style: AppTextStyles.body(
+                  context,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.brand,
+                ),
+              ),
+            ],
+          ),
         ),
-        Slider(
-          value: value.clamp(min, max),
+        AppSlider(
+          value: value,
           min: min,
           max: max,
           divisions: divisions,
@@ -343,45 +382,136 @@ class ReaderSettingsSheet extends ConsumerWidget {
     ReaderSettings settings,
     ReaderTheme theme,
   ) {
-    final palette = settings.copyWith(theme: theme).paletteFor(context);
+    final tokens = context.tokens;
+    final palette = ReaderSettings.paletteOf(theme, context);
     final selected = settings.theme == theme;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: () => ref.read(readerSettingsProvider.notifier).setTheme(theme),
-      child: Container(
-        width: 92,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color:
-                selected
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).colorScheme.outlineVariant,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Column(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: context.tr('reading_theme_${theme.name}'),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => ref.read(readerSettingsProvider.notifier).setTheme(theme),
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            Text(
-              'الٓمٓ',
-              style: TextStyle(
-                fontFamily: ReaderFont.amiriQuran.family,
-                fontSize: 20,
-                color: palette.text,
+            AnimatedContainer(
+              duration: AppMotion.base,
+              curve: AppMotion.enter,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.sm,
+                AppSpacing.sm,
+                AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: palette.background,
+                borderRadius: AppRadii.mdAll,
+                border: Border.all(
+                  color: selected ? tokens.brand : tokens.line,
+                  width: selected ? 2.5 : 1,
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // A miniature page: its ornament colours and a few lines of text.
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.xs + 2),
+                    decoration: BoxDecoration(
+                      color: palette.surface,
+                      borderRadius: AppRadii.smAll,
+                    ),
+                    child: ReaderThemeSwatch(palette: palette, theme: theme),
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        context.tr('reading_theme_${theme.name}'),
+                        maxLines: 1,
+                        style: AppTextStyles.caption(
+                          context,
+                          fontSize: 11.5,
+                          color: palette.text,
+                        ).copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              context.tr('reading_theme_${theme.name}'),
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: palette.text),
-            ),
+            // The tick sits on the page's corner, so every label keeps its size.
+            if (selected)
+              PositionedDirectional(
+                top: -5,
+                end: -5,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tokens.brand,
+                    border: Border.all(color: palette.background, width: 2),
+                  ),
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 12,
+                    color: tokens.isDark ? tokens.ground : tokens.surfaceRaised,
+                  ),
+                ),
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A titled group in the settings panel.
+class _Section extends StatelessWidget {
+  const _Section({required this.titleKey, required this.child, this.footerKey});
+
+  final String titleKey;
+  final String? footerKey;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: AppSpacing.xs,
+              bottom: AppSpacing.sm,
+            ),
+            child: Text(
+              context.tr(titleKey),
+              style: AppTextStyles.caption(
+                context,
+                fontSize: 12.5,
+                color: tokens.inkMuted,
+              ).copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          child,
+          if (footerKey != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Text(
+                context.tr(footerKey!),
+                style: AppTextStyles.caption(context, color: tokens.inkFaint),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -450,10 +580,17 @@ class _RiwayaSectionState extends ConsumerState<_RiwayaSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsetsDirectional.only(
+            start: AppSpacing.xs,
+            bottom: AppSpacing.sm,
+          ),
           child: Text(
             context.tr('riwaya'),
-            style: Theme.of(context).textTheme.titleLarge,
+            style: AppTextStyles.caption(
+              context,
+              fontSize: 12.5,
+              color: tokens.inkMuted,
+            ).copyWith(fontWeight: FontWeight.w700),
           ),
         ),
         for (final edition in MushafEdition.values) ...[
@@ -545,6 +682,96 @@ class _RiwayaCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The choice of surah title shape: automatic (by page colour), each shape on
+/// its own, or the plain arch — each as a miniature in the current page's
+/// colours.
+class _TitleStyles extends ConsumerWidget {
+  const _TitleStyles({required this.settings});
+
+  final ReaderSettings settings;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.tokens;
+    final palette = settings.paletteFor(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = AppSpacing.sm;
+        final columns = constraints.maxWidth < 300 ? 2 : 3;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final style in ReaderTitleStyle.values)
+              SizedBox(
+                width: width,
+                child: Semantics(
+                  button: true,
+                  selected: settings.titleStyle == style,
+                  label: context.tr('title_style_${style.name}'),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap:
+                        () => ref
+                            .read(readerSettingsProvider.notifier)
+                            .setTitleStyle(style),
+                    child: AnimatedContainer(
+                      duration: AppMotion.base,
+                      curve: AppMotion.enter,
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: palette.surface,
+                        borderRadius: AppRadii.mdAll,
+                        border: Border.all(
+                          color:
+                              settings.titleStyle == style
+                                  ? tokens.brand
+                                  : tokens.line,
+                          width: settings.titleStyle == style ? 2.5 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TitleStyleSwatch(
+                            palette: palette,
+                            shape: MushafTitleShape.resolve(
+                              style,
+                              settings.theme,
+                            ),
+                            height: 34,
+                          ),
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                context.tr('title_style_${style.name}'),
+                                maxLines: 1,
+                                style: AppTextStyles.caption(
+                                  context,
+                                  fontSize: 11.5,
+                                  color: palette.text,
+                                ).copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassSurfaceStyle, InheritedGlassSurfaceStyle;
 
 import '../theme/app_text_styles.dart';
 import '../theme/design_tokens.dart';
+import 'app_glass_scope.dart';
 import 'app_icon_tile.dart';
 import 'islamic_ornaments.dart';
 import 'seasonal_art.dart';
 
 /// The plain card everything else is built on: a surface, a big radius, and a
 /// soft shadow. No border — space and elevation separate, not rules.
+///
+/// In the Liquid Glass language a card in a scrolling list is **flat**, not
+/// refractive (glass is for the floating chrome). It is a translucent frosted
+/// tint — so the living backdrop glows faintly through it and it belongs to the
+/// glass world — with a hairline rim; it costs no shader and no backdrop read.
+/// In solid mode / reduce-transparency it is simply opaque.
+///
+/// Buttons, switches and fields placed inside inherit the flat style
+/// automatically (`InheritedGlassSurfaceStyle`), so you never get glass in glass.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -34,15 +46,32 @@ class AppCard extends StatelessWidget {
   /// Draws the four quarter-rosettes that mark a card as one to dwell on.
   final bool corners;
 
+  /// How much of the card's colour is kept; the rest lets the backdrop through.
+  static double surfaceOpacity(AppTokens tokens) => tokens.isDark ? 0.74 : 0.80;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final solid = AppGlass.of(context).isSolid;
     final borderRadius = BorderRadius.circular(radius);
+    final base = accent ?? (raised ? tokens.surfaceRaised : tokens.surface);
+    // An explicit accent already carries its own alpha; a stock surface gets
+    // the frosted treatment.
+    final fill =
+        (accent != null || solid)
+            ? base
+            : base.withValues(alpha: surfaceOpacity(tokens));
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: accent ?? (raised ? tokens.surfaceRaised : tokens.surface),
+        color: fill,
         borderRadius: borderRadius,
+        border: Border.all(
+          color: tokens.glassEdge.withValues(
+            alpha: tokens.isDark ? 0.10 : 0.55,
+          ),
+          width: 1,
+        ),
         boxShadow: AppShadows.soft(tokens.ink),
       ),
       child: Material(
@@ -57,7 +86,10 @@ class AppCard extends StatelessWidget {
                 Positioned.fill(
                   child: CardCorners(color: tokens.gold, size: 22),
                 ),
-              Padding(padding: padding, child: child),
+              InheritedGlassSurfaceStyle(
+                surfaceStyle: GlassSurfaceStyle.solid,
+                child: Padding(padding: padding, child: child),
+              ),
             ],
           ),
         ),
@@ -113,6 +145,11 @@ class HeroCard extends StatelessWidget {
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
           colors: tokens.heroGradient,
+        ),
+        // A lit rim, like the edge of a glass plate catching the light.
+        border: Border.all(
+          color: tokens.surfaceRaised.withValues(alpha: 0.45),
+          width: 1,
         ),
         boxShadow: AppShadows.lift(tokens.ink),
       ),

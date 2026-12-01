@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../data/services/reciter_catalogue.dart';
 import '../../data/services/verse_voices.dart';
 import '../../domain/entities/riwaya.dart';
+import 'quran_states.dart';
 
 /// Whole-surah recordings versus voices that can be cut at the ayah.
 enum RecitationPickerMode { surah, verse }
@@ -136,16 +141,24 @@ class RecitationPickerSheet extends StatefulWidget {
   /// Per-ayah files only, for a caller that cannot use a clip.
   final bool filesOnly;
 
+  static const EdgeInsets _sheetPadding = EdgeInsets.fromLTRB(
+    AppSpacing.page,
+    0,
+    AppSpacing.page,
+    AppSpacing.lg,
+  );
+
   static Future<ReciterVoice?> showSurah(
     BuildContext context, {
     required String selectedId,
     required MushafEdition edition,
     int? surahNumber,
   }) {
-    return showModalBottomSheet<ReciterVoice>(
+    return AppSheet.show<ReciterVoice>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      title: context.tr('reciter'),
+      size: AppSheetSize.expandable,
+      padding: _sheetPadding,
       builder:
           (_) => RecitationPickerSheet(
             mode: RecitationPickerMode.surah,
@@ -169,10 +182,11 @@ class RecitationPickerSheet extends StatefulWidget {
     int? surahNumber,
     bool filesOnly = false,
   }) {
-    return showModalBottomSheet<PlayableVerseVoice>(
+    return AppSheet.show<PlayableVerseVoice>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+      title: context.tr('reciter'),
+      size: AppSheetSize.expandable,
+      padding: _sheetPadding,
       builder:
           (_) => RecitationPickerSheet(
             mode: RecitationPickerMode.verse,
@@ -330,128 +344,101 @@ class _RecitationPickerSheetState extends State<RecitationPickerSheet> {
     final selectedId = _selectedId;
     final countKey = _isSurah ? 'reciter_count' : 'verse_reciter_count';
 
-    return Directionality(
-      textDirection: context.appTextDirection,
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.86,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              0,
-              AppSpacing.page,
-              AppSpacing.lg,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: Text(
+            AppLocalizations.translate(
+              Localizations.localeOf(context).languageCode,
+              countKey,
+              replacements: {'count': '${playable.length}'},
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SectionHeader(
-                  title: context.tr('reciter'),
-                  subtitle: AppLocalizations.translate(
-                    Localizations.localeOf(context).languageCode,
-                    countKey,
-                    replacements: {'count': '${playable.length}'},
-                  ),
-                ),
-                Semantics(
-                  label: context.tr('riwaya'),
-                  child: PillSelector<int>(
-                    compact: true,
-                    value: _tab,
-                    onChanged: (value) => setState(() => _tab = value),
-                    options: [
-                      PillOption(
-                        value: RecitationOptions.allRiwayatId,
-                        label: context.tr('all_riwayat'),
-                      ),
-                      for (final riwaya in tabs)
-                        PillOption(value: riwaya.id, label: riwaya.nameAr),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                TextField(
-                  controller: _search,
-                  autofocus: false,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: context.tr('reciter_search_hint'),
-                    border: const OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.all(AppSpacing.xl),
-                    child: Center(child: CircularProgressIndicator.adaptive()),
-                  )
-                else if (playable.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Text(
-                      context.tr('no_reciters_for_surah'),
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.caption(context),
-                    ),
-                  )
-                else if (visible.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Text(
-                      context.tr('no_results'),
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.caption(context),
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: ListView.builder(
-                      itemCount: visible.length,
-                      itemBuilder: (context, index) {
-                        final row = visible[index];
-                        final selected =
-                            selectedId != null && row.id == selectedId;
-                        return AppListRow(
-                          dense: true,
-                          selected: selected,
-                          leading: Icon(
-                            Icons.graphic_eq,
-                            size: 20,
-                            color: selected ? tokens.brand : tokens.inkFaint,
-                          ),
-                          title: row.nameAr,
-                          meta: row.meta,
-                          trailing:
-                              selected
-                                  ? Icon(
-                                    Icons.check,
-                                    color: tokens.brand,
-                                    size: 18,
-                                  )
-                                  : null,
-                          onTap: () => Navigator.of(context).pop(row.payload),
-                        );
-                      },
-                    ),
-                  ),
-                if (_isSurah) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  OutlinedButton.icon(
-                    onPressed: _loading ? null : () => _load(refresh: true),
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: Text(context.tr('reciter_refresh')),
-                  ),
-                ],
-              ],
-            ),
+            style: AppTextStyles.caption(context, color: tokens.inkMuted),
           ),
         ),
-      ),
+        Semantics(
+          label: context.tr('riwaya'),
+          child: PillSelector<int>(
+            compact: true,
+            value: _tab,
+            onChanged: (value) => setState(() => _tab = value),
+            options: [
+              PillOption(
+                value: RecitationOptions.allRiwayatId,
+                label: context.tr('all_riwayat'),
+              ),
+              for (final riwaya in tabs)
+                PillOption(value: riwaya.id, label: riwaya.nameAr),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppTextField(
+          controller: _search,
+          prefixIcon: Icons.search_rounded,
+          hintText: context.tr('reciter_search_hint'),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (_loading)
+          const Expanded(child: QuranLoading())
+        else if (playable.isEmpty)
+          Expanded(
+            child: QuranEmptyState(
+              icon: Icons.record_voice_over_outlined,
+              message: context.tr('no_reciters_for_surah'),
+            ),
+          )
+        else if (visible.isEmpty)
+          Expanded(
+            child: QuranEmptyState(
+              icon: Icons.search_off_rounded,
+              message: context.tr('no_results'),
+            ),
+          )
+        else
+          Expanded(
+            child: ListView.builder(
+              itemCount: visible.length,
+              itemBuilder: (context, index) {
+                final row = visible[index];
+                final selected = selectedId != null && row.id == selectedId;
+                return AppListRow(
+                  dense: true,
+                  selected: selected,
+                  leading: AppIconTile(
+                    Icons.graphic_eq_rounded,
+                    role: AppIconRole.row,
+                    tone: selected ? AppIconTone.brand : AppIconTone.neutral,
+                    selected: selected,
+                  ),
+                  title: row.nameAr,
+                  meta: row.meta,
+                  trailing:
+                      selected
+                          ? Icon(
+                            Icons.check_circle_rounded,
+                            color: tokens.brand,
+                            size: 22,
+                          )
+                          : null,
+                  onTap: () => Navigator.of(context).pop(row.payload),
+                );
+              },
+            ),
+          ),
+        if (_isSurah) ...[
+          const SizedBox(height: AppSpacing.sm),
+          AppGlassButton(
+            expand: true,
+            onPressed: _loading ? null : () => _load(refresh: true),
+            icon: Icons.refresh_rounded,
+            label: context.tr('reciter_refresh'),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -570,12 +557,16 @@ class ReciterChooser extends StatelessWidget {
           );
         }
 
-        return ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(context.tr('reciter')),
-          subtitle: Text(label),
-          trailing: const Icon(Icons.expand_more),
-          onTap: () => _pick(context),
+        return AppSettingsSection(
+          children: [
+            AppListTile(
+              icon: Icons.record_voice_over_outlined,
+              title: context.tr('reciter'),
+              subtitle: label,
+              chevron: true,
+              onTap: () => _pick(context),
+            ),
+          ],
         );
       },
     );

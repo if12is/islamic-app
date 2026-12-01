@@ -6,6 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show LiquidGlassWidgets;
 import 'core/localization/app_localizations.dart';
 import 'core/services/app_services.dart';
 import 'core/services/notification_router.dart';
@@ -14,6 +16,7 @@ import 'core/services/delivery_check.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/seasonal_theme.dart';
 import 'core/theme/design_tokens.dart';
+import 'core/widgets/app_glass_scope.dart';
 import 'core/widgets/seasonal_decor.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_logger.dart';
@@ -32,6 +35,18 @@ void main() async {
 /// Start the UI even if a plugin hangs. A native splash freeze is worse than
 /// a missing notification channel on first launch.
 Future<void> _bootstrap() async {
+  // Surface a duplicate key between an extra strings file and the base
+  // dictionary right at launch (debug), not on whichever screen needs it first.
+  AppLocalizations.ensureMerged();
+
+  // Liquid Glass: preload the shader programs so the first glass surface does
+  // not flash a placeholder frame. A failure just means plainer glass.
+  try {
+    await LiquidGlassWidgets.initialize();
+  } catch (e, stack) {
+    AppLogger.error('Glass shader preload failed', e, stack);
+  }
+
   try {
     await AppServices.initialize();
   } catch (e, stack) {
@@ -131,8 +146,8 @@ class IslamicApp extends ConsumerWidget {
 
     // Ramadan and the two Eids shift the accent and the wash behind the page;
     // the green identity stays put so the app never becomes unfamiliar.
-    ThemeData themeFor(AppTokens tokens) =>
-        AppTheme.from(SeasonalTheme.dress(tokens, season));
+    final lightTokens = SeasonalTheme.dress(AppTokens.light, season);
+    final darkTokens = SeasonalTheme.dress(AppTokens.dark, season);
 
     return MaterialApp(
       // App metadata
@@ -145,8 +160,8 @@ class IslamicApp extends ConsumerWidget {
       // ========================
       // Theme Configuration
       // ========================
-      theme: themeFor(AppTokens.light),
-      darkTheme: themeFor(AppTokens.dark),
+      theme: AppTheme.from(lightTokens),
+      darkTheme: AppTheme.from(darkTokens),
       themeMode: themeMode,
 
       // ========================
@@ -189,10 +204,18 @@ class IslamicApp extends ConsumerWidget {
         // and the nav bar pick their decoration up from here. And one place
         // tells it how large to set its own text, so the choice reaches the
         // screens that never had a size control of their own.
+        //
+        // The glass scope sits innermost-but-one: it needs Theme and
+        // MediaQuery (so it lives in the builder), and it must wrap the
+        // Navigator so dialogs, sheets and menus pick the glass theme up too.
         return AppTextScaleScope(
-          child: SeasonalDecorScope(
-            event: season,
-            child: child ?? const SizedBox.shrink(),
+          child: AppGlassScope(
+            lightTokens: lightTokens,
+            darkTokens: darkTokens,
+            child: SeasonalDecorScope(
+              event: season,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },

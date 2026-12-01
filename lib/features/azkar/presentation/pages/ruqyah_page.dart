@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassSurfaceStyle, InheritedGlassSurfaceStyle;
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
+import '../../../../core/widgets/glass_container.dart';
 import '../../../quran/data/services/mushaf_reader.dart';
 import '../../../quran/presentation/providers/quran_audio_provider.dart';
 import '../../../quran/presentation/providers/reader_settings_provider.dart';
 import '../../domain/ruqyah_passages.dart';
+import '../widgets/azkar_motion.dart';
 
 /// The ruqyah, read straight through without stopping.
 ///
@@ -117,26 +126,37 @@ class _RuqyahPageState extends ConsumerState<RuqyahPage> {
       (_) => _follow(audio.currentKey),
     );
 
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return AppScaffold(
       title: 'ruqyah',
       showBack: true,
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: ListView(
-              controller: _scroll,
-              padding: AppScaffold.scrollPadding,
-              children: [
-                _intro(tokens),
-                const SizedBox(height: AppSpacing.lg),
-                for (final passage in _passages) ...[
-                  _passageCard(passage, tokens, audio, settings),
-                  const SizedBox(height: AppSpacing.md),
-                ],
+          ListView(
+            controller: _scroll,
+            // Room under the list for the floating controls.
+            padding: AppScaffold.scrollPaddingOf(
+              context,
+            ).copyWith(bottom: 190 + bottomInset),
+            children: [
+              StaggerIn(index: 0, child: _intro(tokens)),
+              const SizedBox(height: AppSpacing.lg),
+              for (var i = 0; i < _passages.length; i++) ...[
+                StaggerIn(
+                  index: i + 1,
+                  child: _passageCard(_passages[i], tokens, audio, settings),
+                ),
+                const SizedBox(height: AppSpacing.md),
               ],
-            ),
+            ],
           ),
-          _controls(tokens, audio, controller),
+          PositionedDirectional(
+            start: AppSpacing.page,
+            end: AppSpacing.page,
+            bottom: bottomInset + AppSpacing.md,
+            child: _controls(tokens, audio, controller),
+          ),
         ],
       ),
     );
@@ -144,43 +164,59 @@ class _RuqyahPageState extends ConsumerState<RuqyahPage> {
 
   Widget _intro(AppTokens tokens) {
     return AppCard(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.shield_outlined, size: 20, color: tokens.brand),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  context.tr('ruqyah'),
-                  style: AppTextStyles.display(
-                    context,
-                    fontSize: 17,
-                    color: tokens.ink,
-                  ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const AppIconTile(
+                      Icons.shield_outlined,
+                      role: AppIconRole.card,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        context.tr('ruqyah'),
+                        style: AppTextStyles.display(
+                          context,
+                          fontSize: 18,
+                          color: tokens.ink,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  context.tr('ruqyah_note'),
+                  style: AppTextStyles.caption(context, color: tokens.inkMuted),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            context.tr('ruqyah_note'),
-            style: AppTextStyles.caption(context, color: tokens.inkMuted),
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: AppSpacing.lg,
+            endIndent: AppSpacing.lg,
+            color: tokens.line.withValues(alpha: 0.6),
           ),
-          const SizedBox(height: AppSpacing.md),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
+          AppSwitchTile(
+            title: context.tr('ruqyah_include_chosen'),
+            subtitle: context.tr('ruqyah_include_chosen_desc'),
             value: _includeChosen,
             onChanged: (value) => setState(() => _includeChosen = value),
-            title: Text(
-              context.tr('ruqyah_include_chosen'),
-              style: AppTextStyles.body(context),
-            ),
-            subtitle: Text(
-              context.tr('ruqyah_include_chosen_desc'),
-              style: AppTextStyles.caption(context, color: tokens.inkFaint),
-            ),
           ),
         ],
       ),
@@ -235,7 +271,7 @@ class _RuqyahPageState extends ConsumerState<RuqyahPage> {
                   borderRadius: AppRadii.smAll,
                 ),
                 child: Text(
-                  '${verse.text} ﴿${verse.numberInSurah}﴾',
+                  '${verse.text} ﴿${toArabicDigits('${verse.numberInSurah}')}﴾',
                   textAlign: TextAlign.justify,
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
@@ -275,8 +311,8 @@ class _RuqyahPageState extends ConsumerState<RuqyahPage> {
         context.tr(narrated ? 'ruqyah_narrated' : 'ruqyah_chosen'),
         style: AppTextStyles.caption(
           context,
-          color: narrated ? tokens.brand : tokens.gold,
-          fontSize: 11,
+          color: narrated ? tokens.brand : tokens.goldInk,
+          fontSize: 11.5,
         ),
       ),
     );
@@ -287,91 +323,91 @@ class _RuqyahPageState extends ConsumerState<RuqyahPage> {
     QuranAudioState audio,
     QuranAudioController controller,
   ) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.md,
-        AppSpacing.page,
-        MediaQuery.of(context).padding.bottom + AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadii.lg),
-        ),
-        boxShadow: AppShadows.lift(tokens.ink),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Text(
-                context.tr('ruqyah_repeat'),
-                style: AppTextStyles.caption(context, color: tokens.inkMuted),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: PillSelector<int>(
-                  compact: true,
-                  value: _repeat,
-                  onChanged: (value) => setState(() => _repeat = value),
-                  options: [
-                    for (final count in _repeatChoices)
-                      PillOption(
-                        value: count,
-                        label:
-                            count == 0
-                                ? context.tr('repeat_endless')
-                                : '$count×',
-                      ),
-                  ],
+    final playing = audio.playing;
+
+    // A floating glass bar. What sits in it is flat (it inherits the solid
+    // surface), so there is glass in exactly one place.
+    return GlassContainer(
+      borderRadius: AppRadii.lg,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: InheritedGlassSurfaceStyle(
+        surfaceStyle: GlassSurfaceStyle.solid,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  context.tr('ruqyah_repeat'),
+                  style: AppTextStyles.caption(
+                    context,
+                    color: tokens.ink,
+                  ).copyWith(fontWeight: FontWeight.w700),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed:
-                      audio.hasQueue && audio.playing
-                          ? controller.toggle
-                          : (audio.hasQueue ? controller.toggle : _start),
-                  icon: Icon(
-                    audio.playing
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                    size: 20,
-                  ),
-                  label: Text(
-                    context.tr(audio.playing ? 'pause' : 'ruqyah_start'),
-                  ),
-                ),
-              ),
-              if (audio.hasQueue) ...[
                 const SizedBox(width: AppSpacing.sm),
-                IconButton(
-                  tooltip: context.tr('stop'),
-                  onPressed: controller.stop,
-                  icon: Icon(
-                    Icons.stop_circle_outlined,
-                    color: tokens.inkMuted,
+                Expanded(
+                  child: PillSelector<int>(
+                    compact: true,
+                    value: _repeat,
+                    onChanged: (value) => setState(() => _repeat = value),
+                    options: [
+                      for (final count in _repeatChoices)
+                        PillOption(
+                          value: count,
+                          label:
+                              count == 0
+                                  ? context.tr('repeat_endless')
+                                  : '${localizeDigits(context, '$count')}×',
+                        ),
+                    ],
                   ),
                 ),
               ],
-            ],
-          ),
-          if (audio.isRepeatingRange)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: Text(
-                '${audio.repeatsDone}/${audio.repeatTarget}',
-                style: AppTextStyles.caption(context, color: tokens.goldInk),
-              ),
             ),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: AppGlassButton(
+                    expand: true,
+                    style: AppButtonStyle.primary,
+                    icon:
+                        playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                    label: context.tr(playing ? 'pause' : 'ruqyah_start'),
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      if (audio.hasQueue) {
+                        controller.toggle();
+                      } else {
+                        _start();
+                      }
+                    },
+                  ),
+                ),
+                if (audio.hasQueue) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  AppIconButton(
+                    tooltip: context.tr('stop'),
+                    onPressed: controller.stop,
+                    icon: Icons.stop_rounded,
+                    flat: true,
+                  ),
+                ],
+              ],
+            ),
+            if (audio.isRepeatingRange)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Text(
+                  '${localizeDigits(context, '${audio.repeatsDone}')}/'
+                  '${localizeDigits(context, '${audio.repeatTarget}')}',
+                  style: AppTextStyles.caption(context, color: tokens.goldInk),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

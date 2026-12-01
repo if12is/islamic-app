@@ -10,10 +10,13 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
-import '../../../../core/widgets/app_section.dart';
 import '../../../quran/data/services/audio_download_service.dart';
 import '../../../quran/data/services/tilawa_store.dart';
+import '../widgets/staggered_entrance.dart';
 
 /// What the app is keeping, and what can go.
 ///
@@ -156,193 +159,309 @@ class _StoragePageState extends State<StoragePage> {
   }
 
   Future<void> _confirmClear(_StorageItem item) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AppDialog.confirm(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(dialogContext.tr(item.titleKey)),
-            content: Text(dialogContext.tr('storage_clear_body')),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(dialogContext.tr('cancel')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(dialogContext.tr('storage_clear')),
-              ),
-            ],
-          ),
+      title: context.tr(item.titleKey),
+      message: context.tr('storage_clear_body'),
+      confirmLabel: context.tr('storage_clear'),
+      destructive: true,
     );
 
-    if (confirmed != true) {
+    if (!confirmed) {
       return;
     }
     await item.clear();
     await _measure();
+    if (mounted) {
+      AppToast.show(
+        context,
+        context.tr(item.titleKey),
+        type: AppToastType.success,
+        icon: Icons.delete_sweep_rounded,
+      );
+    }
   }
+
+  /// The slice colours, in the order of the rows — brand, gold, then a quiet
+  /// neutral. Colour is only ever a second cue: every slice is also named in
+  /// the row beside it.
+  List<Color> _sliceColors(AppTokens tokens) => [
+    tokens.brand,
+    tokens.gold,
+    tokens.inkFaint,
+  ];
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final total = _items.fold(0, (sum, item) => sum + item.bytes);
+    final colors = _sliceColors(tokens);
 
     return AppScaffold(
       title: 'storage',
       showBack: true,
       body:
           _loading
-              ? const Center(child: CircularProgressIndicator.adaptive())
-              : ListView(
-                padding: AppScaffold.scrollPadding,
-                children: [
-                  AppCard(
-                    child: Row(
+              ? const Center(child: AppProgress.circular(size: 30))
+              : Builder(
+                builder:
+                    (context) => ListView(
+                      padding: AppScaffold.scrollPaddingOf(context),
                       children: [
-                        Icon(Icons.pie_chart_outline, color: tokens.gold),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        StaggeredEntrance(
+                          index: 0,
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.lg,
+                            ),
+                            child: _UsageCard(
+                              total: total,
+                              items: _items,
+                              colors: colors,
+                            ),
+                          ),
+                        ),
+                        StaggeredEntrance(
+                          index: 1,
+                          child: AppSettingsSection(
+                            header: context.tr('storage_kept'),
                             children: [
-                              Text(
-                                AudioDownloadService.formatBytes(total),
-                                style: AppTextStyles.display(
-                                  context,
-                                  fontSize: 22,
-                                  color: tokens.ink,
+                              for (var i = 0; i < _items.length; i++)
+                                _row(
+                                  _items[i],
+                                  tokens,
+                                  colors[i % colors.length],
                                 ),
-                              ),
-                              Text(
-                                context.tr('storage_total_desc'),
-                                style: AppTextStyles.caption(
-                                  context,
-                                  color: tokens.inkFaint,
-                                ),
+                            ],
+                          ),
+                        ),
+                        StaggeredEntrance(
+                          index: 2,
+                          child: AppSettingsSection(
+                            header: context.tr('data_saver'),
+                            footer:
+                                _dataSaver
+                                    ? AppLocalizations.translate(
+                                      Localizations.localeOf(
+                                        context,
+                                      ).languageCode,
+                                      'data_saver_warn',
+                                      replacements: {
+                                        'mb': '${DataSaver.warnMegabytes}',
+                                      },
+                                    )
+                                    : context.tr('data_saver_desc'),
+                            children: [
+                              AppSwitchTile(
+                                icon: Icons.data_saver_on_rounded,
+                                value: _dataSaver,
+                                onChanged: (value) async {
+                                  await DataSaver.setEnabled(value);
+                                  if (mounted) {
+                                    setState(() => _dataSaver = value);
+                                  }
+                                },
+                                title: context.tr('data_saver'),
+                                subtitle: context.tr('data_saver_what'),
                               ),
                             ],
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  SectionHeader(title: context.tr('storage_kept')),
-                  for (final item in _items)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: _row(item, tokens),
-                    ),
-                  const SizedBox(height: AppSpacing.lg),
-                  SectionHeader(
-                    title: context.tr('data_saver'),
-                    subtitle: context.tr('data_saver_desc'),
-                  ),
-                  AppCard(
-                    child: Column(
-                      children: [
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          value: _dataSaver,
-                          onChanged: (value) async {
-                            await DataSaver.setEnabled(value);
-                            setState(() => _dataSaver = value);
-                          },
-                          title: Text(
-                            context.tr('data_saver'),
-                            style: AppTextStyles.body(context),
-                          ),
-                          subtitle: Text(
-                            context.tr('data_saver_what'),
-                            style: AppTextStyles.caption(
-                              context,
-                              color: tokens.inkFaint,
-                            ),
-                          ),
-                        ),
-                        if (_dataSaver) ...[
-                          const Divider(height: AppSpacing.xl),
-                          Text(
-                            AppLocalizations.translate(
-                              Localizations.localeOf(context).languageCode,
-                              'data_saver_warn',
-                              replacements: {
-                                'mb': '${DataSaver.warnMegabytes}',
-                              },
-                            ),
-                            style: AppTextStyles.caption(
-                              context,
-                              color: tokens.inkMuted,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
               ),
     );
   }
 
-  Widget _row(_StorageItem item, AppTokens tokens) {
+  Widget _row(_StorageItem item, AppTokens tokens, Color dot) {
     final empty = item.bytes == 0;
 
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: tokens.brand.withValues(alpha: 0.12),
-              borderRadius: AppRadii.smAll,
-            ),
-            child: Icon(item.icon, size: 18, color: tokens.brand),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Semantics(
+      container: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
               children: [
-                Text(
-                  context.tr(item.titleKey),
-                  style: AppTextStyles.body(context, fontSize: 14),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  context.tr(item.descriptionKey),
-                  style: AppTextStyles.caption(
-                    context,
-                    color: tokens.inkFaint,
-                    fontSize: 11,
+                AppIconTile(item.icon, role: AppIconRole.row),
+                PositionedDirectional(
+                  top: -2,
+                  end: -2,
+                  child: Container(
+                    width: 11,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      color: dot,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: tokens.surface, width: 2),
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr(item.titleKey),
+                    style: AppTextStyles.body(
+                      context,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.ink,
+                    ),
+                  ),
+                  Text(
+                    context.tr(item.descriptionKey),
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.inkFaint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  AudioDownloadService.formatBytes(item.bytes),
+                  textDirection: TextDirection.ltr,
+                  style: AppTextStyles.body(
+                    context,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: empty ? tokens.inkFaint : tokens.ink,
+                  ),
+                ),
+                if (!empty)
+                  InkWell(
+                    onTap: () => _confirmClear(item),
+                    borderRadius: AppRadii.pillAll,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: 44,
+                        minWidth: 48,
+                      ),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          context.tr('storage_clear'),
+                          style: AppTextStyles.caption(
+                            context,
+                            fontSize: 13,
+                            color: tokens.danger,
+                          ).copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The total, and what it is made of, as one proportional bar that grows into
+/// place. A bar with nothing in it (a fresh install) shows an empty track.
+class _UsageCard extends StatelessWidget {
+  const _UsageCard({
+    required this.total,
+    required this.items,
+    required this.colors,
+  });
+
+  final int total;
+  final List<_StorageItem> items;
+  final List<Color> colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+
+    return AppCard(
+      corners: true,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Text(
-                AudioDownloadService.formatBytes(item.bytes),
-                style: AppTextStyles.caption(
-                  context,
-                  color: empty ? tokens.inkFaint : tokens.ink,
+              const AppIconTile(
+                Icons.donut_large_rounded,
+                role: AppIconRole.card,
+                tone: AppIconTone.accent,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  context.tr('storage_total_desc'),
+                  style: AppTextStyles.caption(context, color: tokens.inkMuted),
                 ),
               ),
-              if (!empty)
-                TextButton(
-                  onPressed: () => _confirmClear(item),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(context.tr('storage_clear')),
-                ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            AudioDownloadService.formatBytes(total),
+            textDirection: TextDirection.ltr,
+            style: AppTextStyles.display(
+              context,
+              fontSize: 40,
+              fontWeight: FontWeight.w700,
+              color: tokens.ink,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: reduce ? 1 : 0, end: 1),
+            duration: reduce ? Duration.zero : AppMotion.slow * 2,
+            curve: Curves.easeOutCubic,
+            builder:
+                (context, t, _) => ClipRRect(
+                  borderRadius: AppRadii.pillAll,
+                  child: SizedBox(
+                    height: 12,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < items.length; i++)
+                          if (items[i].bytes > 0 && total > 0)
+                            Expanded(
+                              flex: (items[i].bytes * 1000 / total).ceil(),
+                              child: FractionallySizedBox(
+                                alignment: AlignmentDirectional.centerStart,
+                                widthFactor: t,
+                                child: Container(
+                                  margin: const EdgeInsetsDirectional.only(
+                                    end: 2,
+                                  ),
+                                  color: colors[i % colors.length],
+                                ),
+                              ),
+                            ),
+                        if (total == 0)
+                          Expanded(
+                            child: ColoredBox(
+                              color: tokens.groundAlt,
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
           ),
         ],
       ),

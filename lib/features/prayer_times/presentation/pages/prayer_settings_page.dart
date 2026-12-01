@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/services/notification_scheduler.dart';
 import '../../../../core/services/prayer_calculation_service.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_cards.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_overlays.dart';
+import '../../../../core/widgets/app_scaffold.dart';
+import '../../../../core/widgets/app_section.dart';
 import '../../../../shared/providers/app_providers.dart';
 
 /// Fine-tuning for the prayer timetable: method, madhab, high-latitude rule,
@@ -16,7 +25,8 @@ import '../../../../shared/providers/app_providers.dart';
 class PrayerSettingsPage extends ConsumerWidget {
   const PrayerSettingsPage({super.key});
 
-  static const List<int> _offsetChoices = [-5, -3, -2, -1, 0, 1, 2, 3, 5];
+  /// How far a single prayer may be moved either way, in minutes.
+  static const int maxOffset = 5;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,215 +37,330 @@ class PrayerSettingsPage extends ConsumerWidget {
 
     return AppScaffold(
       showBack: true,
-      titleWidget: Text(context.tr('prayer_calculation_settings')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-        children: [
-          location.when(
-            loading:
-                () => const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator.adaptive()),
+      title: 'prayer_calculation_settings',
+      body: Builder(
+        builder:
+            (context) => ListView(
+              padding: AppScaffold.scrollPaddingOf(context),
+              children: [
+                location.when(
+                  loading:
+                      () => const Padding(
+                        padding: EdgeInsets.all(AppSpacing.xl),
+                        child: Center(child: AppProgress.circular(size: 26)),
+                      ),
+                  error: (_, _) => const SizedBox.shrink(),
+                  data:
+                      (coordinates) => _Preview(coordinates, method, settings),
                 ),
-            error: (_, _) => const SizedBox.shrink(),
-            data:
-                (coordinates) =>
-                    _preview(context, coordinates, method, settings),
-          ),
-          const SizedBox(height: 16),
-          _card(
-            context,
-            title: context.tr('calculation_method'),
-            icon: Icons.calculate,
-            subtitle: context.tr('calc_method_desc'),
-            children: [
-              RadioGroup<int>(
-                groupValue: method,
-                onChanged: (value) {
-                  if (value != null) {
-                    ref.read(prayerMethodProvider.notifier).setMethod(value);
-                  }
-                },
-                child: Column(
+                const SizedBox(height: AppSpacing.lg),
+
+                AppSettingsSection(
+                  header: context.tr('calculation_method'),
+                  footer: context.tr('calc_method_desc'),
                   children: [
                     for (final entry
                         in AppConstants.prayerCalculationMethods.entries)
-                      RadioListTile<int>(
-                        contentPadding: EdgeInsets.zero,
-                        value: entry.key,
-                        title: Text(context.tr(entry.value)),
+                      _ChoiceTile(
+                        title: context.tr(entry.value),
                         // Which one is yours is a question about where you
                         // live, not about which body issued the table.
-                        subtitle: Text(
-                          context.tr(
-                            AppConstants.prayerCalculationRegions[entry.key] ??
-                                '',
-                          ),
+                        subtitle: context.tr(
+                          AppConstants.prayerCalculationRegions[entry.key] ??
+                              '',
                         ),
+                        selected: method == entry.key,
+                        onTap:
+                            () => ref
+                                .read(prayerMethodProvider.notifier)
+                                .setMethod(entry.key),
                       ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _card(
-            context,
-            title: context.tr('asr_madhab'),
-            icon: Icons.wb_cloudy,
-            subtitle: context.tr('asr_madhab_desc'),
-            children: [
-              SegmentedButton<bool>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    label: Text(context.tr('madhab_shafi')),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    label: Text(context.tr('madhab_hanafi')),
-                  ),
-                ],
-                selected: {settings.hanafiAsr},
-                onSelectionChanged:
-                    (value) => notifier.setHanafiAsr(value.first),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _card(
-            context,
-            title: context.tr('high_latitude_rule'),
-            icon: Icons.public,
-            subtitle: context.tr('high_latitude_desc'),
-            children: [
-              DropdownButtonFormField<HighLatitudeRule>(
-                initialValue: settings.highLatitudeRule,
-                isExpanded: true,
-                items: [
-                  for (final rule in HighLatitudeRule.values)
-                    DropdownMenuItem(
-                      value: rule,
-                      child: Text(context.tr('high_lat_${rule.name}')),
+
+                AppSettingsSection(
+                  header: context.tr('asr_madhab'),
+                  footer: context.tr('asr_madhab_desc'),
+                  children: [
+                    _ChoiceTile(
+                      title: context.tr('madhab_shafi'),
+                      selected: !settings.hanafiAsr,
+                      onTap: () => notifier.setHanafiAsr(false),
                     ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    notifier.setHighLatitudeRule(value);
-                  }
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _card(
-            context,
-            title: context.tr('manual_offsets'),
-            icon: Icons.tune,
-            subtitle: context.tr('manual_offsets_desc'),
-            children: [
-              for (final prayerId in PrayerIds.all)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      SizedBox(width: 84, child: Text(context.tr(prayerId))),
-                      Expanded(
-                        child: SizedBox(
-                          height: 40,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            children: [
-                              for (final offset in _offsetChoices) ...[
-                                ChoiceChip(
-                                  selected:
-                                      (settings.minuteAdjustments[prayerId] ??
-                                          0) ==
-                                      offset,
-                                  onSelected:
-                                      (_) =>
-                                          notifier.setOffset(prayerId, offset),
-                                  label: Text(
-                                    offset > 0 ? '+$offset' : '$offset',
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
-                            ],
-                          ),
+                    _ChoiceTile(
+                      title: context.tr('madhab_hanafi'),
+                      selected: settings.hanafiAsr,
+                      onTap: () => notifier.setHanafiAsr(true),
+                    ),
+                  ],
+                ),
+
+                AppSettingsSection(
+                  header: context.tr('high_latitude_rule'),
+                  footer: context.tr('high_latitude_desc'),
+                  children: [
+                    for (final rule in HighLatitudeRule.values)
+                      _ChoiceTile(
+                        title: context.tr('high_lat_${rule.name}'),
+                        selected: settings.highLatitudeRule == rule,
+                        onTap: () => notifier.setHighLatitudeRule(rule),
+                      ),
+                  ],
+                ),
+
+                AppSettingsSection(
+                  header: context.tr('manual_offsets'),
+                  footer: context.tr('manual_offsets_desc'),
+                  children: [
+                    for (final prayerId in PrayerIds.all)
+                      _OffsetRow(
+                        title: context.tr(prayerId),
+                        minutes: settings.minuteAdjustments[prayerId] ?? 0,
+                        onChanged:
+                            (value) => notifier.setOffset(prayerId, value),
+                      ),
+                    AppListTile(
+                      icon: Icons.restart_alt_rounded,
+                      title: context.tr('reset_offsets'),
+                      onTap: notifier.resetOffsets,
+                    ),
+                  ],
+                ),
+
+                AppSettingsSection(
+                  header: context.tr('hijri_adjustment'),
+                  footer: context.tr('hijri_adjustment_desc'),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: PillSelector<int>(
+                        value: settings.hijriOffsetDays,
+                        scrollable: false,
+                        onChanged: notifier.setHijriOffset,
+                        options: [
+                          for (final offset in [-2, -1, 0, 1, 2])
+                            PillOption(
+                              value: offset,
+                              label: localizeDigits(
+                                context,
+                                offset > 0 ? '+$offset' : '$offset',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                Center(
+                  child: AppGlassButton(
+                    label: context.tr('notif_reschedule'),
+                    icon: Icons.notifications_active_rounded,
+                    onPressed: () async {
+                      final result = await NotificationScheduler.refresh();
+                      if (!context.mounted) {
+                        return;
+                      }
+                      AppToast.show(
+                        context,
+                        AppLocalizations.translate(
+                          Localizations.localeOf(context).languageCode,
+                          'notif_scheduled_count',
+                          replacements: {'count': result.scheduled.toString()},
                         ),
-                      ),
-                    ],
+                        type: AppToastType.success,
+                      );
+                    },
                   ),
                 ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: notifier.resetOffsets,
-                  icon: const Icon(Icons.restart_alt, size: 18),
-                  label: Text(context.tr('reset_offsets')),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _card(
-            context,
-            title: context.tr('hijri_adjustment'),
-            icon: Icons.calendar_month,
-            subtitle: context.tr('hijri_adjustment_desc'),
-            children: [
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final offset in [-2, -1, 0, 1, 2])
-                    ChoiceChip(
-                      selected: settings.hijriOffsetDays == offset,
-                      onSelected: (_) => notifier.setHijriOffset(offset),
-                      label: Text(offset > 0 ? '+$offset' : '$offset'),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: TextButton.icon(
-              onPressed: () async {
-                final result = await NotificationScheduler.refresh();
-                if (!context.mounted) {
-                  return;
-                }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      AppLocalizations.translate(
-                        Localizations.localeOf(context).languageCode,
-                        'notif_scheduled_count',
-                        replacements: {'count': result.scheduled.toString()},
-                      ),
-                    ),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.notifications_active, size: 18),
-              label: Text(context.tr('notif_reschedule')),
+              ],
             ),
+      ),
+    );
+  }
+}
+
+/// A row that is one of several exclusive answers: a check on the chosen one.
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({
+    required this.title,
+    required this.selected,
+    required this.onTap,
+    this.subtitle,
+  });
+
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      child: AppListTile(
+        title: title,
+        subtitle: subtitle,
+        onTap: onTap,
+        trailing: AnimatedSwitcher(
+          duration: AppMotion.base,
+          transitionBuilder:
+              (child, animation) => ScaleTransition(
+                scale: CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutBack,
+                ),
+                child: child,
+              ),
+          child:
+              selected
+                  ? Icon(
+                    Icons.check_circle_rounded,
+                    key: const ValueKey('on'),
+                    color: tokens.brand,
+                    size: 24,
+                  )
+                  : Icon(
+                    Icons.circle_outlined,
+                    key: const ValueKey('off'),
+                    color: tokens.inkFaint.withValues(alpha: 0.6),
+                    size: 24,
+                  ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One prayer's minute offset, as a stepper.
+class _OffsetRow extends StatelessWidget {
+  const _OffsetRow({
+    required this.title,
+    required this.minutes,
+    required this.onChanged,
+  });
+
+  final String title;
+  final int minutes;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final max = PrayerSettingsPage.maxOffset;
+    final text = localizeDigits(
+      context,
+      minutes > 0 ? '+$minutes' : '$minutes',
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+              child: Text(
+                title,
+                style: AppTextStyles.body(
+                  context,
+                  fontSize: 15.5,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.ink,
+                ),
+              ),
+            ),
+          ),
+          AppIconButton(
+            icon: Icons.remove_rounded,
+            tooltip: '−',
+            flat: true,
+            onPressed:
+                minutes <= -max
+                    ? null
+                    : () {
+                      HapticFeedback.selectionClick();
+                      onChanged(minutes - 1);
+                    },
+          ),
+          SizedBox(
+            width: 64,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              // Tap the number to put it back to zero.
+              onTap: minutes == 0 ? null : () => onChanged(0),
+              child: AnimatedContainer(
+                duration: AppMotion.base,
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: BoxDecoration(
+                  color:
+                      minutes == 0
+                          ? Colors.transparent
+                          : tokens.brand.withValues(alpha: 0.14),
+                  borderRadius: AppRadii.pillAll,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      text,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.display(
+                        context,
+                        fontSize: 16,
+                        height: 1.2,
+                        color: minutes == 0 ? tokens.inkMuted : tokens.brand,
+                      ),
+                    ),
+                    Text(
+                      context.tr('minute_short'),
+                      style: AppTextStyles.caption(
+                        context,
+                        fontSize: 10.5,
+                        height: 1.1,
+                        color: tokens.inkFaint,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AppIconButton(
+            icon: Icons.add_rounded,
+            tooltip: '+',
+            flat: true,
+            onPressed:
+                minutes >= max
+                    ? null
+                    : () {
+                      HapticFeedback.selectionClick();
+                      onChanged(minutes + 1);
+                    },
           ),
         ],
       ),
     );
   }
+}
 
-  /// Today's timetable as the current settings produce it.
-  Widget _preview(
-    BuildContext context,
-    UserCoordinates coordinates,
-    int method,
-    PrayerCalculationSettings settings,
-  ) {
+/// Today's timetable as the current settings produce it.
+class _Preview extends StatelessWidget {
+  const _Preview(this.coordinates, this.method, this.settings);
+
+  final UserCoordinates coordinates;
+  final int method;
+  final PrayerCalculationSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
     final day = PrayerCalculationService.computeDay(
       latitude: coordinates.latitude,
       longitude: coordinates.longitude,
@@ -243,105 +368,90 @@ class PrayerSettingsPage extends ConsumerWidget {
       settings: settings,
     );
     final languageCode = Localizations.localeOf(context).languageCode;
+    final hijriMonth = context.tr('prayer_hijri_month_${day.hijri.month}');
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(24),
-      ),
+    return AppCard(
+      corners: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             context.tr('today_preview'),
-            style: Theme.of(context).textTheme.headlineSmall,
+            style: AppTextStyles.display(context, fontSize: 19),
           ),
-          const SizedBox(height: 4),
           Text(
-            '${day.hijri.day} ${day.hijri.monthNameAr} ${day.hijri.year}',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final prayer in day.prayers)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        context.tr(prayer.id),
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        NotificationPlanner.formatClock(
-                          prayer.time,
-                          languageCode,
-                        ),
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _card(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    String? subtitle,
-    required List<Widget> children,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: colorScheme.secondary, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-            ],
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+            localizeDigits(
+              context,
+              '${day.hijri.day} $hijriMonth ${day.hijri.year} '
+              '${context.tr('prayer_year_suffix')}',
             ),
-          ],
-          const SizedBox(height: 16),
-          ...children,
+            style: AppTextStyles.caption(context, color: tokens.inkMuted),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          LayoutBuilder(
+            builder: (context, c) {
+              const gap = AppSpacing.sm;
+              final width = (c.maxWidth - gap * 2) / 3;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final prayer in day.prayers)
+                    SizedBox(
+                      width: width,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: tokens.groundAlt.withValues(
+                            alpha: tokens.isDark ? 0.7 : 0.9,
+                          ),
+                          borderRadius: BorderRadius.circular(AppRadii.sm),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.sm + 2,
+                            horizontal: 4,
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                context.tr(prayer.id),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.caption(
+                                  context,
+                                  fontSize: 12,
+                                  height: 1.3,
+                                  color: tokens.inkMuted,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              AnimatedSwitcher(
+                                duration: AppMotion.base,
+                                child: FittedBox(
+                                  key: ValueKey(prayer.time),
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    NotificationPlanner.formatClock(
+                                      prayer.time,
+                                      languageCode,
+                                    ),
+                                    style: AppTextStyles.display(
+                                      context,
+                                      fontSize: 16,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
