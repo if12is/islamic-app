@@ -11,25 +11,25 @@ import 'app_glass_scope.dart';
 /// without touching a screen.
 enum CardPhoto {
   /// An illuminated opening of the Quran: the last-read card.
-  quran('quran', Alignment.center),
+  quran('quran', Alignment.center, 1, false),
 
   /// First light: the morning azkar.
   morning('morning', Alignment.center, 1.12),
 
   /// A mosque against a dusk sky: the evening azkar, and the Haramain week.
-  dusk('dusk', Alignment.center),
+  dusk('dusk', Alignment.center, 0.85),
 
   /// The holy cities: the Haramain imams' week.
-  haramain('haramain', Alignment.center),
+  haramain('haramain', Alignment.center, 0.9),
 
   /// Light through a dome: the verse of the day.
-  ayah('ayah', Alignment.center, 1.15),
+  ayah('ayah', Alignment.center, 1.1),
 
   /// A lantern in the dark: Ramadan.
-  ramadan('ramadan', Alignment.center),
+  ramadan('ramadan', Alignment.center, 0.85, false),
 
   /// A sky full of stars: the last ten nights.
-  night('night', Alignment.center),
+  night('night', Alignment.center, 0.85),
 
   /// A bright festive sky: Eid al-Fitr.
   eid('eid', Alignment.center),
@@ -37,12 +37,23 @@ enum CardPhoto {
   /// Dunes at sunset: Eid al-Adha and the days of Hajj.
   dunes('dunes', Alignment.center, 1.12);
 
-  const CardPhoto(this.file, this.focus, [this.scrim = 1]);
+  const CardPhoto(
+    this.file,
+    this.focus, [
+    this.scrim = 1,
+    this.mirrorInRtl = true,
+  ]);
 
   final String file;
 
-  /// How much scrim this picture needs relative to the baseline: the bright
-  /// skies and the long lines of the verse card ask for more.
+  /// Whether the picture is mirrored in right-to-left layouts. Every file is
+  /// composed with its quiet part on the left, where the text of a left-to-right
+  /// card sits; mirroring keeps that true for Arabic. Not for a picture that
+  /// shows writing (the manuscript, the lantern stall) or is symmetrical.
+  final bool mirrorInRtl;
+
+  /// How much scrim this picture needs relative to the baseline: the dark and
+  /// busy pictures can do with less, the bright skies need all of it.
   final double scrim;
 
   /// The part of the picture that must survive the crop.
@@ -113,7 +124,7 @@ class PhotoCardBackground extends StatelessWidget {
     double strength = 1,
   }) {
     final k = strength.clamp(0.8, 1.2);
-    double a(double v) => (v * k + (dark ? 0.06 : 0)).clamp(0.0, 0.94);
+    double a(double v) => (v * k + (dark ? 0.03 : 0)).clamp(0.0, 0.94);
     var side = _sideAlpha.last;
     for (var i = 0; i < _sideStops.length - 1; i++) {
       if (fromStart <= _sideStops[i + 1]) {
@@ -163,9 +174,9 @@ class PhotoCardBackground extends StatelessWidget {
     // Strong where the text is (the start edge and the foot of the card), easing
     // off toward the far corner so the photograph still shows. The floor of
     // every stop is what guarantees white text stays above 4.5:1 on the
-    // lightest picture in the set; dark mode lays a little more over it.
+    // lightest picture in the set; dark mode lays a little more over it (the page is dark, the card may be).
     final k = (scrimStrength ?? photo.scrim).clamp(0.8, 1.2);
-    double a(double v) => (v * k + (dark ? 0.06 : 0)).clamp(0.0, 0.94);
+    double a(double v) => (v * k + (dark ? 0.03 : 0)).clamp(0.0, 0.94);
 
     return ClipRRect(
       borderRadius: borderRadius,
@@ -191,7 +202,9 @@ class PhotoCardBackground extends StatelessWidget {
                       box.maxWidth.isFinite
                           ? box.maxWidth
                           : MediaQuery.sizeOf(context).width;
-                  return Image.asset(
+                  final rtl = Directionality.of(context) == TextDirection.rtl;
+                  final mirror = rtl && photo.mirrorInRtl;
+                  final image = Image.asset(
                     photo.asset,
                     fit: BoxFit.cover,
                     alignment: photo.focus,
@@ -214,6 +227,9 @@ class PhotoCardBackground extends StatelessWidget {
                     },
                     errorBuilder: (_, _, _) => const SizedBox.shrink(),
                   );
+                  return mirror
+                      ? Transform.flip(flipX: true, child: image)
+                      : image;
                 },
               ),
             ),

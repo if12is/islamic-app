@@ -49,66 +49,69 @@ class SeasonalBanner extends StatelessWidget {
     final tokens = context.tokens;
     final onCard = PhotoCardBackground.ink;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: AppRadii.lgAll,
-        boxShadow: AppShadows.lift(tokens.ink),
-      ),
-      child: PhotoCardBackground(
-        photo: photoFor(event),
-        fallback: palette.bannerColors,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 132),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 20, 16),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr(SeasonalTheme.greetingKey(event)),
-                  style: AppTextStyles.display(
-                    context,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
-                    color: onCard,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  context.tr(SeasonalTheme.subtitleKey(event)),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption(
-                    context,
-                    color: PhotoCardBackground.inkMuted,
-                  ),
-                ),
-                if (hijriDay != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: 3,
+    return SizedBox(
+      width: double.infinity,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: AppRadii.lgAll,
+          boxShadow: AppShadows.lift(tokens.ink),
+        ),
+        child: PhotoCardBackground(
+          photo: photoFor(event),
+          fallback: palette.bannerColors,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 132),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 20, 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr(SeasonalTheme.greetingKey(event)),
+                    style: AppTextStyles.display(
+                      context,
+                      fontSize: 23,
+                      fontWeight: FontWeight.w700,
+                      color: onCard,
                     ),
-                    decoration: BoxDecoration(
-                      color: palette.accentBright.withValues(alpha: 0.22),
-                      borderRadius: AppRadii.pillAll,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    context.tr(SeasonalTheme.subtitleKey(event)),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption(
+                      context,
+                      color: PhotoCardBackground.inkMuted,
                     ),
-                    child: Text(
-                      AppLocalizations.translate(
-                        Localizations.localeOf(context).languageCode,
-                        'ramadan_day',
-                        replacements: {'day': hijriDay!.toString()},
+                  ),
+                  if (hijriDay != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: 3,
                       ),
-                      style: AppTextStyles.caption(
-                        context,
-                        color: palette.accentBright,
+                      decoration: BoxDecoration(
+                        color: palette.accentBright.withValues(alpha: 0.22),
+                        borderRadius: AppRadii.pillAll,
+                      ),
+                      child: Text(
+                        AppLocalizations.translate(
+                          Localizations.localeOf(context).languageCode,
+                          'ramadan_day',
+                          replacements: {'day': hijriDay!.toString()},
+                        ),
+                        style: AppTextStyles.caption(
+                          context,
+                          color: palette.accentBright,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
