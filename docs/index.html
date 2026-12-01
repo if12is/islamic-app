@@ -6,11 +6,18 @@
 <title>الفجر — تطبيق الصلاة والقرآن</title>
 <meta name="description" content="الفجر: مواقيت تُحسب على جهازك، أذان يصل في وقته، المصحف كاملاً بالتلاوة والتجويد، تسميع بصوتك يعمل على جهازك، الأذكار، الورد اليومي، وأئمة الحرمين، بتصميم زجاجي سائل. بلا إعلانات ولا حساب.">
 <meta name="theme-color" content="#0A4A37">
+<!-- The page is light unless the visitor picks dark with the toggle. "only light"
+     tells Chrome's Auto Dark Mode, Samsung Internet, Opera and Dark Reader not to
+     darken it on their own; the script below switches it to "dark" when the
+     visitor chose dark here. -->
+<meta name="color-scheme" content="only light" id="color-scheme">
+<meta name="supported-color-schemes" content="light">
+<meta name="darkreader-lock">
 <meta property="og:title" content="الفجر — تطبيق الصلاة والقرآن">
 <meta property="og:description" content="مواقيت على جهازك، أذان في وقته، المصحف والتلاوة، تسميع بصوتك على جهازك، الأذكار، والورد اليومي، بتصميم زجاجي سائل.">
 <meta property="og:image" content="https://if12is.github.io/islamic-app/assets/cards/home.jpg">
 <meta property="og:type" content="website">
-<script>try { if (localStorage.getItem('fajr-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (_) {}</script>
+<script>try { if (localStorage.getItem('fajr-theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.getElementById('color-scheme').content = 'dark'; } } catch (_) {}</script>
 <link rel="icon" type="image/png" href="assets/brand/icon-192.png">
 <link rel="apple-touch-icon" href="assets/brand/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,7 +35,7 @@
   --display: "Reem Kufi", "Cairo", system-ui, sans-serif;
   --body: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
   --quran: "Amiri Quran", "Amiri", serif;
-  color-scheme: light;
+  color-scheme: only light;
 }
 /* Light by default, whatever the system says; dark only when chosen. */
 :root[data-theme="dark"] {
@@ -597,7 +604,7 @@ footer a { color: var(--ink-muted); }
     <div class="stage">
       <div class="device iphone long" tabindex="0" aria-label="الشاشة الرئيسية على آيفون، مرّر المؤشر لتتصفّحها">
         <span class="island"></span>
-        <div class="screen"><img src="assets/long/home.webp" alt="الشاشة الرئيسية: قوس الصلاة القادمة، الاختصارات، الورد اليومي، المواقيت، وآية اليوم" width="780" height="3186" fetchpriority="high"></div>
+        <div class="screen"><img src="assets/long/home.webp" alt="الشاشة الرئيسية: قوس الصلاة القادمة، الاختصارات، الورد اليومي، المواقيت، وآية اليوم" width="780" height="3564" fetchpriority="high"></div>
         <span class="scroll-hint">مرّر المؤشر لتتصفّح ↓</span>
       </div>
       <div class="device android fit" aria-label="مشغّل التلاوة على هاتف أندرويد">
@@ -691,7 +698,7 @@ footer a { color: var(--ink-muted); }
         <div class="stage-tour">
           <div class="device iphone long" tabindex="0" aria-label="الشاشة الرئيسية، مرّر المؤشر لتتصفّحها">
             <span class="island"></span>
-            <div class="screen"><img src="assets/long/home.webp" alt="الشاشة الرئيسية كاملة" width="780" height="3186" loading="lazy"></div>
+            <div class="screen"><img src="assets/long/home.webp" alt="الشاشة الرئيسية كاملة" width="780" height="3564" loading="lazy"></div>
             <span class="scroll-hint">مرّر لتتصفّح ↓</span>
           </div>
         </div>
@@ -1056,7 +1063,8 @@ footer a { color: var(--ink-muted); }
       ['بحث من الشريط', 'زر البحث في طرفه يفتح البحث في القرآن، وتعرّف الآية بصوتك.'],
       ['نهاري وليلي', 'الزجاج يتلوّن مع الصفحة: كريمي فاتح في النهار، وزمردي هادئ في الليل.'],
       ['خلفية حيّة', 'ألوان خضراء وذهبية تنساب ببطء خلف الزجاج، وتسكن إن اخترت تقليل الحركة.'],
-      ['الزجاج السائل في الإعدادات', 'جودة الزجاج: تلقائي أو فاخر أو عادي أو مصمت، ونمطه، وكثافته، مع معاينة حيّة.'],
+      ['بطاقات بصور حقيقية', 'آخر قراءة وآية اليوم والأذكار وأئمة الحرمين وبانرات المواسم على صور حقيقية حرّة الترخيص، وحقوقها في الإعدادات.'],
+      ['الزجاج السائل في الإعدادات', 'جودة الزجاج: عادي افتراضياً، أو تلقائي أو فاخر أو مصمت، ونمط iOS 27، وكثافة ١٠٠٪، مع معاينة حيّة.'],
       ['تقليل الشفافية', 'ألواح معتمة ضبابية بدل الزجاج، لمن يفضّلها أو لهاتف أضعف.'],
     ]},
     { id: 'prayer', title: 'مواقيت الصلاة', sub: 'محسوبة على جهازك لأي يوم، بلا إنترنت.', img: 'assets/screens/prayer_times.webp', tint: '#D8E8E0', points: [
@@ -1476,6 +1484,7 @@ footer a { color: var(--ink-muted); }
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => btn.addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('fajr-theme', root.dataset.theme); } catch (_) {}
+    document.getElementById('color-scheme').content = root.dataset.theme === 'dark' ? 'dark' : 'only light';
     measure();
   }));
 
