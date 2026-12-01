@@ -490,7 +490,7 @@ dialog.sheet::backdrop { background: rgba(6, 20, 15, .62); backdrop-filter: blur
 .shot { scroll-snap-align: start; margin: 0; }
 .shot button { all: unset; cursor: zoom-in; display: block; width: 100%; border-radius: 24px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
 .shot button:focus-visible { outline: 3px solid var(--gold-bright); }
-.shot img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; object-position: top; }
+.shot img { width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; object-position: top; }
 .strip.screens .shot img { aspect-ratio: 1170 / 2532; }
 .shot figcaption { padding: 10px 4px 0; }
 .shot figcaption b { display: block; font-size: 16px; }
@@ -498,7 +498,7 @@ dialog.sheet::backdrop { background: rgba(6, 20, 15, .62); backdrop-filter: blur
 .strip-nav { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 dialog.viewer { border: 0; padding: 0; background: transparent; max-width: min(440px, 92vw); max-height: 92vh; overflow: visible; }
 dialog.viewer::backdrop { background: rgba(6, 20, 15, .84); backdrop-filter: blur(4px); }
-dialog.viewer img { border-radius: 24px; max-height: 84vh; width: auto; margin-inline: auto; }
+dialog.viewer img { border-radius: 24px; max-height: 84vh; width: auto; height: auto; margin-inline: auto; }
 dialog.viewer p { color: #EDE6D7; text-align: center; margin: 10px 0 0; font-weight: 600; }
 dialog.viewer .close { position: absolute; top: 8px; inset-inline-end: 8px; background: rgba(0,0,0,.5); color: #fff; border: 0; }
 
