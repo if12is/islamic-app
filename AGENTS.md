@@ -180,9 +180,22 @@ the foreground and impossible for a sound the OS owns.
 `SeasonalHeroArt` (`core/widgets/seasonal_art.dart`) is the big illustration: an arabesque rosette,
 a mosque skyline with lit windows and crescent finials, and lanterns swinging on cords. It is drawn
 rather than photographed — a photo is somebody's mosque, a silhouette is everyone's, and it
-recolours itself per season. It carries the onboarding when a season is on, and fills
+recolours itself per season (the dashboard cards, by contrast, now do use photographs: see below). It carries the onboarding when a season is on, and fills
 `SeasonalBanner`. `CardCorners` adds the four quarter-rosettes to a card (`AppCard(corners: true)`),
 used where a card holds revelation.
+
+### Card photographs
+
+The large dashboard cards (`LastReadCard`, `AyahOfDayCard`, the azkar and Haramain `HeroCard`s and
+`SeasonalBanner`) lie on real photographs instead of drawn ornaments. They live in
+`assets/images/cards/` (nine WebP files, 900x450 and about 400 KB in all), are named by subject through
+the `CardPhoto` enum, and are painted by `PhotoCardBackground` (`core/widgets/photo_card_background.dart`):
+the picture decoded at card width, a deep scrim, light text, and the card's own gradient as the fallback if
+the file will not load. Small cards stay drawn. Every file is free-licensed (CC0 or CC BY, from Wikimedia
+Commons) and credited in `assets/images/cards/CREDITS.md` and Settings -> Photo credits
+(`core/widgets/photo_credits.dart`); adding or swapping one means updating both and `kPhotoCredits`.
+`test/photo_card_test.dart` checks sizes, credits parity, and measures the white-text contrast the scrim
+leaves on each picture (4.5:1), so retune `CardPhoto.scrim` rather than hand-tuning a card.
 
 ### Layout safety
 

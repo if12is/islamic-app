@@ -358,6 +358,7 @@ class GhostIconButton extends StatelessWidget {
     this.tooltip,
     this.active = false,
     this.size = 18,
+    this.color,
   });
 
   final IconData icon;
@@ -365,6 +366,10 @@ class GhostIconButton extends StatelessWidget {
   final String? tooltip;
   final bool active;
   final double size;
+
+  /// The glyph's colour when it is not [active]; for a button lying on a photo,
+  /// where the theme's muted ink would vanish.
+  final Color? color;
 
   /// The smallest a touch target may be, in either direction.
   static const double minTarget = 48;
@@ -391,7 +396,7 @@ class GhostIconButton extends StatelessWidget {
               child: Icon(
                 icon,
                 size: size,
-                color: active ? tokens.brand : tokens.inkMuted,
+                color: active ? tokens.brand : (color ?? tokens.inkMuted),
               ),
             ),
           ),

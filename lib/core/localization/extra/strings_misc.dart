@@ -19,6 +19,20 @@ const Map<String, String> kEnMisc = {
   'settings_notifications_on': 'On',
   'settings_notifications_off': 'Off',
   'settings_contact_hint': 'Questions, ideas, a bug — we read every message.',
+  // Photo credits (the card photographs).
+  'photo_credits': 'Photo credits',
+  'photo_credits_desc': 'The photographs behind the home and azkar cards',
+  'photo_credits_intro':
+      'The photographs on the cards are free-licensed works from Wikimedia Commons. Thanks to their photographers.',
+  'photo_for_quran': 'Last read',
+  'photo_for_morning': 'Morning azkar',
+  'photo_for_dusk': 'Evening azkar',
+  'photo_for_haramain': 'The Haramain imams',
+  'photo_for_ayah': 'Verse of the day',
+  'photo_for_ramadan': 'Ramadan',
+  'photo_for_night': 'The last ten nights',
+  'photo_for_eid': 'Eid al-Fitr',
+  'photo_for_dunes': 'Eid al-Adha',
   // Gregorian month names for the date wheel, joined by |.
   'misc_months':
       'January|February|March|April|May|June|July|August|September|October|November|December',
@@ -36,6 +50,20 @@ const Map<String, String> kArMisc = {
   'settings_notifications_on': 'مفعّل',
   'settings_notifications_off': 'متوقف',
   'settings_contact_hint': 'سؤال أو فكرة أو خلل — نقرأ كل رسالة.',
+  // Photo credits (the card photographs).
+  'photo_credits': 'حقوق الصور',
+  'photo_credits_desc': 'الصور الموجودة خلف بطاقات الرئيسية والأذكار',
+  'photo_credits_intro':
+      'صور البطاقات أعمال بترخيص حر من ويكيميديا كومنز. شكرًا لمصوّريها.',
+  'photo_for_quran': 'آخر قراءة',
+  'photo_for_morning': 'أذكار الصباح',
+  'photo_for_dusk': 'أذكار المساء',
+  'photo_for_haramain': 'أئمة الحرمين',
+  'photo_for_ayah': 'آية اليوم',
+  'photo_for_ramadan': 'رمضان',
+  'photo_for_night': 'العشر الأواخر',
+  'photo_for_eid': 'عيد الفطر',
+  'photo_for_dunes': 'عيد الأضحى',
   'misc_months':
       'يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر',
 };
