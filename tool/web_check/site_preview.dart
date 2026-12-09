@@ -25,6 +25,8 @@
 //   ts=        reader surah-title style (auto|arch|plaque|khatam|bar|plain)
 //   stop=N     recitation: hold after N words
 //   delay=ms   how long after launch the page is pushed (default 2500)
+//   freeze=1   with sim=1: stay on the first verse instead of moving on
+//   bm=S:V     reader: bookmark that verse
 //   sim=1      reader: a recitation "plays" from verse 9, moving on every
 //              1.5 s, so the cost of following a voice can be measured
 //   loc=       guess (no fix: the "we could not find you" banner) |
@@ -121,6 +123,7 @@ class _FakeVerseAudio extends QuranAudioController {
     ];
     var index = 8;
     _timer = Timer.periodic(const Duration(milliseconds: 1500), (_) {
+      if (_q['freeze'] == '1') return;
       index = (index + 1) % keys.length;
       state = state.copyWith(currentIndex: index);
     });
@@ -155,11 +158,25 @@ class _FakeMosques extends NearbyMosquesController {
       radiusMetres: 2000,
       result: MosqueSearchResult(
         mosques: [
-          m(1, 'مسجد الرحمن', 'Al-Rahman Mosque', 140, 20, street: 'شارع النصر'),
+          m(
+            1,
+            'مسجد الرحمن',
+            'Al-Rahman Mosque',
+            140,
+            20,
+            street: 'شارع النصر',
+          ),
           m(2, 'مسجد التوحيد', 'Al-Tawhid Mosque', 380, 110),
           m(3, 'جامع السلام الكبير', 'Great Salam Mosque', 620, 200),
           m(4, 'مصلى المول', 'Mall prayer room', 910, 280, musalla: true),
-          m(5, 'مسجد الفتح', 'Al-Fath Mosque', 1450, 330, street: 'شارع الجمهورية'),
+          m(
+            5,
+            'مسجد الفتح',
+            'Al-Fath Mosque',
+            1450,
+            330,
+            street: 'شارع الجمهورية',
+          ),
           m(6, 'مسجد النور', 'Al-Nour Mosque', 1890, 60),
         ],
         latitude: 30.04,
@@ -237,7 +254,10 @@ class _FakeListener implements TilawaListener {
     _c.add(const TilawaListening());
     _levels = Timer.periodic(const Duration(milliseconds: 100), (t) {
       _tick++;
-      final db = -34 + 18 * (0.5 + 0.5 * math.sin(_tick / 3)) + 6 * math.sin(_tick * 1.7);
+      final db =
+          -34 +
+          18 * (0.5 + 0.5 * math.sin(_tick / 3)) +
+          6 * math.sin(_tick * 1.7);
       _c.add(TilawaLevel(db, 600 + (_tick % 5) * 40));
     });
     if (surah != null) {
@@ -274,7 +294,10 @@ class _FakeListener implements TilawaListener {
   void _runPassage(int surah, int from, int to) {
     final words = <WordPosition>[];
     for (var a = from; a <= to; a++) {
-      final n = PassageProgress.splitWords(QuranLocalService.verse(surah, a).text).length;
+      final n =
+          PassageProgress.splitWords(
+            QuranLocalService.verse(surah, a).text,
+          ).length;
       for (var w = 1; w <= n; w++) {
         words.add(WordPosition(surah, a, w));
       }
@@ -346,7 +369,8 @@ class _FakeBackend implements TilawaBackend {
   void cancelDownload() {}
 
   @override
-  int totalBytesFor(TilawaTier tier) => tier == TilawaTier.full ? 101000000 : 58000000;
+  int totalBytesFor(TilawaTier tier) =>
+      tier == TilawaTier.full ? 101000000 : 58000000;
 
   @override
   TilawaListener createListener() => _FakeListener();
@@ -423,7 +447,12 @@ Future<void> _seed() async {
       if ((back * 7 + p * 3) % 11 == 0) {
         continue;
       }
-      await PrayerLogStore.set(prefs, day, PrayerLogStore.prayerIds[p], pattern[(back + p) % 5]);
+      await PrayerLogStore.set(
+        prefs,
+        day,
+        PrayerLogStore.prayerIds[p],
+        pattern[(back + p) % 5],
+      );
     }
   }
   await PrayerLogStore.set(prefs, now, 'fajr', PrayerRecord.mosque);
@@ -432,10 +461,33 @@ Future<void> _seed() async {
 
   // A wird of the reader's own, half done.
   final items = [
-    const CustomWirdItem(id: 'w1', kind: WirdKind.surah, title: 'سورة الملك', target: 1, reference: '67'),
-    const CustomWirdItem(id: 'w2', kind: WirdKind.tasbih, title: 'سبحان الله وبحمده', target: 100),
-    const CustomWirdItem(id: 'w3', kind: WirdKind.surah, title: 'سورة السجدة', target: 1, reference: '32'),
-    const CustomWirdItem(id: 'w4', kind: WirdKind.juz, title: 'الجزء ٢٩', target: 1, reference: '29'),
+    const CustomWirdItem(
+      id: 'w1',
+      kind: WirdKind.surah,
+      title: 'سورة الملك',
+      target: 1,
+      reference: '67',
+    ),
+    const CustomWirdItem(
+      id: 'w2',
+      kind: WirdKind.tasbih,
+      title: 'سبحان الله وبحمده',
+      target: 100,
+    ),
+    const CustomWirdItem(
+      id: 'w3',
+      kind: WirdKind.surah,
+      title: 'سورة السجدة',
+      target: 1,
+      reference: '32',
+    ),
+    const CustomWirdItem(
+      id: 'w4',
+      kind: WirdKind.juz,
+      title: 'الجزء ٢٩',
+      target: 1,
+      reference: '29',
+    ),
   ];
   await CustomWirdStore.writeItems(prefs, items);
   await CustomWirdStore.writeProgress(prefs, {'w1': 1, 'w2': 64});
@@ -454,7 +506,10 @@ Future<void> _seed() async {
     }
   }
   await reading.addMinutes(32);
-  final plan = KhatmahPlan(startDate: DateTime(now.year, now.month, now.day - 13), days: 90);
+  final plan = KhatmahPlan(
+    startDate: DateTime(now.year, now.month, now.day - 13),
+    days: 90,
+  );
   await prefs.setString(AppConstants.khatmahPlanKey, plan.encode());
 
   // Morning adhkar: most of the chapter said.
@@ -468,7 +523,8 @@ Future<void> _seed() async {
       final list = (c['azkar'] as List? ?? []);
       for (var i = 0; i < list.length; i++) {
         if (i < list.length - 9) {
-          counts[(list[i]['id'] as num).toInt()] = (list[i]['count'] as num?)?.toInt() ?? 1;
+          counts[(list[i]['id'] as num).toInt()] =
+              (list[i]['count'] as num?)?.toInt() ?? 1;
         }
       }
       await AzkarProgressStore.saveCounts(prefs, 'morning', counts);
@@ -502,9 +558,18 @@ Future<void> _seed() async {
   ]..sort((a, b) => a.name.compareTo(b.name));
   await prefs.setString(
     BroadcastCatalogue.cacheKey,
-    jsonEncode([for (final b in BroadcastCatalogue.merge(BroadcastCatalogue.pinned, fetched)) b.toJson()]),
+    jsonEncode([
+      for (final b in BroadcastCatalogue.merge(
+        BroadcastCatalogue.pinned,
+        fetched,
+      ))
+        b.toJson(),
+    ]),
   );
-  await prefs.setInt(BroadcastCatalogue.cachedAtKey, now.millisecondsSinceEpoch);
+  await prefs.setInt(
+    BroadcastCatalogue.cachedAtKey,
+    now.millisecondsSinceEpoch,
+  );
 
   // Bookmarks, so the pages that list them are not empty.
   final bookmarks = BookmarkStore();
@@ -516,27 +581,44 @@ Future<void> _seed() async {
       createdAt: now,
       tag: BookmarkTag.memorize,
       note: 'دعاء الفتية، أحفظه هذا الأسبوع بإذن الله',
-      preview: 'إِذْ أَوَى الْفِتْيَةُ إِلَى الْكَهْفِ فَقَالُوا رَبَّنَا آتِنَا مِن لَّدُنكَ رَحْمَةً',
+      preview:
+          'إِذْ أَوَى الْفِتْيَةُ إِلَى الْكَهْفِ فَقَالُوا رَبَّنَا آتِنَا مِن لَّدُنكَ رَحْمَةً',
     ),
   );
+
+  // bm=S:V adds a bookmark on that verse, so the reader's saved-verse tint
+  // can be looked at next to the playing and the selected ones.
+  final bm = (_q['bm'] ?? '').split(':');
+  if (bm.length == 2) {
+    await bookmarks.save(
+      QuranBookmark(
+        surahNumber: int.parse(bm[0]),
+        verseNumber: int.parse(bm[1]),
+        surahName: 'البقرة',
+        createdAt: now,
+        tag: BookmarkTag.memorize,
+        preview: '',
+      ),
+    );
+  }
 
   // The memorisation desk: two due, two settled.
   final hifz = HifzStore();
   await hifz.save(HifzItem.fresh(surahNumber: 114, fromAyah: 1, toAyah: 6));
   await hifz.save(HifzItem.fresh(surahNumber: 112, fromAyah: 1, toAyah: 4));
   await hifz.save(
-    HifzItem.fresh(surahNumber: 78, fromAyah: 1, toAyah: 5).copyWith(
-      box: 3,
-      reviews: 4,
-      dueDate: now.add(const Duration(days: 6)),
-    ),
+    HifzItem.fresh(
+      surahNumber: 78,
+      fromAyah: 1,
+      toAyah: 5,
+    ).copyWith(box: 3, reviews: 4, dueDate: now.add(const Duration(days: 6))),
   );
   await hifz.save(
-    HifzItem.fresh(surahNumber: 1, fromAyah: 1, toAyah: 7).copyWith(
-      box: 5,
-      reviews: 9,
-      dueDate: now.add(const Duration(days: 20)),
-    ),
+    HifzItem.fresh(
+      surahNumber: 1,
+      fromAyah: 1,
+      toAyah: 7,
+    ).copyWith(box: 5, reviews: 9, dueDate: now.add(const Duration(days: 20))),
   );
 }
 
@@ -555,7 +637,9 @@ Future<void> main() async {
     if (_q['p'] == 'player') {
       try {
         await AppAudio.player.setAudioSource(
-          AudioSource.uri(Uri.dataFromBytes(_silence(38), mimeType: 'audio/wav')),
+          AudioSource.uri(
+            Uri.dataFromBytes(_silence(38), mimeType: 'audio/wav'),
+          ),
         );
         await AppAudio.player.seek(const Duration(seconds: 15));
       } catch (e) {
@@ -567,7 +651,8 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         if (_audio) surahAudioProvider.overrideWith(_FakeSurah.new),
-        if (_q['sim'] == '1') quranAudioProvider.overrideWith(_FakeVerseAudio.new),
+        if (_q['sim'] == '1')
+          quranAudioProvider.overrideWith(_FakeVerseAudio.new),
         if (_q['loc'] == 'guess')
           currentLocationCoordinatesProvider.overrideWith(
             (ref) async => const UserCoordinates(
@@ -587,9 +672,13 @@ Future<void> main() async {
           ref.watch(dailyAyahIndexProvider);
           return {
             'number': 3,
-            'text': 'هُوَ الَّذِي يُصَوِّرُكُمْ فِي الْأَرْحَامِ كَيْفَ يَشَاءُ ۚ لَا إِلَٰهَ إِلَّا هُوَ الْعَزِيزُ الْحَكِيمُ',
+            'text':
+                'هُوَ الَّذِي يُصَوِّرُكُمْ فِي الْأَرْحَامِ كَيْفَ يَشَاءُ ۚ لَا إِلَٰهَ إِلَّا هُوَ الْعَزِيزُ الْحَكِيمُ',
             'numberInSurah': 6,
-            'surah': {'name': 'سُورَةُ آلِ عِمْرَانَ', 'englishName': 'Ali Imran'},
+            'surah': {
+              'name': 'سُورَةُ آلِ عِمْرَانَ',
+              'englishName': 'Ali Imran',
+            },
           };
         }),
       ],
@@ -616,9 +705,19 @@ Future<void> main() async {
           initialVerse: int.tryParse(_q['v'] ?? ''),
         );
       case 'recitation':
-        widget = RecitationPage(surahNumber: 114, fromAyah: 1, toAyah: 6, backend: _FakeBackend());
+        widget = RecitationPage(
+          surahNumber: 114,
+          fromAyah: 1,
+          toAyah: 6,
+          backend: _FakeBackend(),
+        );
       case 'recitation_done':
-        widget = RecitationPage(surahNumber: 112, fromAyah: 1, toAyah: 4, backend: _FakeBackend());
+        widget = RecitationPage(
+          surahNumber: 112,
+          fromAyah: 1,
+          toAyah: 4,
+          backend: _FakeBackend(),
+        );
       case 'identify':
         widget = RecitationPage.identify(backend: _FakeBackend());
       case 'hifz':
@@ -626,7 +725,12 @@ Future<void> main() async {
       case 'quiz':
         widget = const HifzQuizPage();
       case 'qibla':
-        widget = QiblaPage(headingStream: Stream<double>.periodic(const Duration(milliseconds: 50), (_) => double.tryParse(_q['h'] ?? '') ?? 112.0));
+        widget = QiblaPage(
+          headingStream: Stream<double>.periodic(
+            const Duration(milliseconds: 50),
+            (_) => double.tryParse(_q['h'] ?? '') ?? 112.0,
+          ),
+        );
       case 'hijri':
         widget = const HijriCalendarPage();
       case 'monthly':
