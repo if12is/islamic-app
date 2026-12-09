@@ -5,6 +5,11 @@
 library;
 
 const Map<String, String> kEnQuran = {
+  'swipe_next_surah': 'Swipe to the next Surah',
+  'swipe_next_surah_desc':
+      'At the end of a Surah, pull the page sideways to carry on to the next.',
+  'swipe_next_hint': 'Swipe for the next Surah',
+  'swipe_next_release': 'Let go to continue',
   // The two illuminated pages, after the printed Madinah Mushaf. (The older
   // "Green" is the deep emerald night page.)
   'reading_theme_mushafGreen': 'Green Mushaf',
@@ -20,6 +25,11 @@ const Map<String, String> kEnQuran = {
 };
 
 const Map<String, String> kArQuran = {
+  'swipe_next_surah': 'السحب للسورة التالية',
+  'swipe_next_surah_desc':
+      'في آخر السورة، اسحب الصفحة جانبًا لتكمل في السورة التي بعدها.',
+  'swipe_next_hint': 'اسحب للسورة التالية',
+  'swipe_next_release': 'أفلت لتكمل',
   'reading_theme_mushafGreen': 'مصحف أخضر',
   'reading_theme_mushafBlue': 'مصحف أزرق',
   'title_style': 'شكل عنوان السورة',
