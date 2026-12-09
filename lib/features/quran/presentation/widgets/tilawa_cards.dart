@@ -199,20 +199,23 @@ class TilawaDownloadCard extends StatelessWidget {
               ],
             )
           else ...[
+            // The light model first. On a mid-range phone the full one cannot
+            // keep up with speech (it falls seconds behind and the page
+            // stutters), so it is offered, not recommended.
             _TierOption(
               recommended: true,
-              title: context.tr('recite_x_tier_full'),
-              detail: context.tr('recite_x_tier_full_desc'),
-              size: fullSize,
-              onTap: onFull,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _TierOption(
-              recommended: false,
               title: context.tr('recite_x_tier_lite'),
               detail: context.tr('recite_x_tier_lite_desc'),
               size: liteSize,
               onTap: onLite,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _TierOption(
+              recommended: false,
+              title: context.tr('recite_x_tier_full'),
+              detail: context.tr('recite_x_tier_full_desc'),
+              size: fullSize,
+              onTap: onFull,
             ),
             const SizedBox(height: AppSpacing.md),
             Row(

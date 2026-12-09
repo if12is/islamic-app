@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/app_audio.dart';
+import '../../../../core/utils/app_logger.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
@@ -361,6 +363,11 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
       return;
     }
     setState(_reset);
+    // Whatever the app is playing stops first. A recitation playing out of the
+    // speaker is heard by the microphone (and mistaken for the reciter), and
+    // two things competing for the audio session at the same moment is where
+    // some phones stutter.
+    await _pausePlayback();
     if (_scroll.hasClients) {
       unawaited(
         _scroll.animateTo(
@@ -380,6 +387,16 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
     );
     if (!granted && mounted) {
       setState(() => _errorKey = 'recite_no_permission');
+    }
+  }
+
+  Future<void> _pausePlayback() async {
+    try {
+      if (AppAudio.isCreated && AppAudio.player.playing) {
+        await AppAudio.player.pause();
+      }
+    } catch (e) {
+      AppLogger.warning('Could not pause playback before listening: $e');
     }
   }
 

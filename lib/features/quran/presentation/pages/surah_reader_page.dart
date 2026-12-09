@@ -456,6 +456,40 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
   }
 
   QuranVerse? _firstVisibleVerse() {
+    // The verses run down the page in order, so "the first one below the
+    // header" is found by halving, not by asking every verse in the surah
+    // where it is — which was two hundred and eighty-six render-box queries on
+    // every frame of a scroll through al-Baqarah.
+    double? topOf(int index) {
+      final renderObject =
+          _verseKeys[_verses[index].key]?.currentContext?.findRenderObject();
+      if (renderObject is! RenderBox) {
+        return null;
+      }
+      return renderObject.localToGlobal(Offset.zero).dy;
+    }
+
+    var low = 0;
+    var high = _verses.length;
+    while (low < high) {
+      final middle = (low + high) >> 1;
+      final top = topOf(middle);
+      if (top == null) {
+        return _firstVisibleVerseSlowly();
+      }
+      if (top > 140) {
+        high = middle;
+      } else {
+        low = middle + 1;
+      }
+    }
+    return _verses.isEmpty
+        ? null
+        : _verses[low < _verses.length ? low : _verses.length - 1];
+  }
+
+  /// The plain walk, for the moment some verse has no box to ask yet.
+  QuranVerse? _firstVisibleVerseSlowly() {
     for (final verse in _verses) {
       final key = _verseKeys[verse.key];
       final renderObject = key?.currentContext?.findRenderObject();
@@ -514,15 +548,33 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     });
   }
 
-  void _scrollToVerse(String verseKey, {bool select = false}) {
+  void _scrollToVerse(
+    String verseKey, {
+    bool select = false,
+    bool follow = false,
+  }) {
     final context = _verseKeys[verseKey]?.currentContext;
     if (context == null) {
       return;
     }
 
+    // A verse already in the comfortable part of the screen stays where it
+    // is: following the voice scrolled the page for every ayah, which on a
+    // long surah is a 600 ms animation of a very large paragraph each time.
+    if (follow) {
+      final box = context.findRenderObject();
+      if (box is RenderBox && box.hasSize) {
+        final top = box.localToGlobal(Offset.zero).dy;
+        final screen = MediaQuery.sizeOf(this.context).height;
+        if (top > 150 && top < screen * 0.55) {
+          return;
+        }
+      }
+    }
+
     Scrollable.ensureVisible(
       context,
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 420),
       curve: Curves.easeInOut,
       alignment: 0.2,
     );
@@ -646,13 +698,20 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
   Widget build(BuildContext context) {
     final settings = ref.watch(readerSettingsProvider);
     final palette = settings.paletteFor(context);
-    final audio = ref.watch(quranAudioProvider);
+    // Only the verse being recited. The whole audio state changes several times
+    // a second while a voice plays (buffering, position, the queue), and the
+    // whole surah is one paragraph: rebuilding it for each of those made a long
+    // surah hang on a mid-range phone. The toolbar watches the full state on
+    // its own, below.
+    final playingKey = ref.watch(
+      quranAudioProvider.select((state) => state.currentKey),
+    );
 
     // Follow the recitation: keep the verse being recited on screen.
     ref.listen<QuranAudioState>(quranAudioProvider, (previous, next) {
       final key = next.currentKey;
       if (key != null && key != previous?.currentKey) {
-        _scrollToVerse(key);
+        _scrollToVerse(key, follow: true);
       }
     });
 
@@ -775,14 +834,14 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                           settings,
                           palette,
                           bookmarkedVerses,
-                          audio,
+                          playingKey,
                           topInset,
                         )
                         : _readingView(
                           settings,
                           palette,
                           bookmarkedVerses,
-                          audio,
+                          playingKey,
                           topInset,
                         ),
               ),
@@ -825,7 +884,13 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                         ),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: _toolbar(palette, audio),
+                          child: Consumer(
+                            builder:
+                                (context, ref, _) => _toolbar(
+                                  palette,
+                                  ref.watch(quranAudioProvider),
+                                ),
+                          ),
                         ),
                       ),
                     ),
@@ -1045,7 +1110,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     ReaderSettings settings,
     ReaderPalette palette,
     Map<int, Set<int>> bookmarkedVerses,
-    QuranAudioState audio, {
+    String? playingKey, {
     bool showBanners = true,
     bool showEnglish = false,
   }) {
@@ -1100,7 +1165,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       }
 
       final isSelected = _selectedKey == verse.key;
-      final isPlaying = audio.currentKey == verse.key;
+      final isPlaying = playingKey == verse.key;
       // Bookmarks are stored in Hafs numbering so they survive a change of
       // reading; matched by the page's own number, a Warsh reader's saved
       // verses would all appear on the wrong ayat.
@@ -1140,13 +1205,18 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       // being recited the reader is following the voice, and two colour
       // systems fighting over the same letters helps with neither.
       // English is a translation, so the tajweed colours do not apply.
-      if (settings.showTajweed && !isPlaying && translated == null) {
+      //
+      // The runs are the same either way: only their colour changes. Dropping
+      // the runs for the playing verse changed the shape of the text, which
+      // meant the whole surah was measured again each time the voice moved on.
+      if (settings.showTajweed && translated == null) {
         spans.addAll(
           TajweedText.spansFor(
             text: body.endsWith(' ') ? body : '$body ',
             baseStyle: verseStyle,
             palette: TajweedPalette.forGround(isDark: palette.isDark),
             recognizer: recognizer,
+            flatten: isPlaying ? palette.accent : null,
           ),
         );
       } else {
@@ -1211,7 +1281,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     ReaderSettings settings,
     ReaderPalette palette,
     Map<int, Set<int>> bookmarkedVerses,
-    QuranAudioState audio,
+    String? playingKey,
     double topInset,
   ) {
     final blocks = _verseBlocks(
@@ -1219,7 +1289,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       settings,
       palette,
       bookmarkedVerses,
-      audio,
+      playingKey,
       showEnglish:
           !context.isAppRtl && settings.verseLanguage == VerseLanguage.english,
     );
@@ -1255,7 +1325,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     ReaderSettings settings,
     ReaderPalette palette,
     Map<int, Set<int>> bookmarkedVerses,
-    QuranAudioState audio,
+    String? playingKey,
     double topInset,
   ) {
     if (_pages.isEmpty) {
@@ -1281,7 +1351,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           settings,
           palette,
           bookmarkedVerses,
-          audio,
+          playingKey,
           showEnglish:
               !context.isAppRtl &&
               settings.verseLanguage == VerseLanguage.english,
