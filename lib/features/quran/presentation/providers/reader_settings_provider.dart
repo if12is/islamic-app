@@ -125,6 +125,31 @@ class ReaderPalette {
   final Color accent;
   final Color highlight;
   final bool isDark;
+
+  /// The colour the verse being recited is written in.
+  ///
+  /// The accent, as far as it can be read: gold on the pale pages is about
+  /// 3:1 against the tint behind it, which is a faint line for the one verse
+  /// the reader is following. There it is deepened — same hue — until it
+  /// reaches 4.5:1. On the dark pages the accent already clears 8:1.
+  Color get playingInk {
+    final ground = Color.alphaBlend(highlight, background);
+    var ink = accent;
+    var lightness = HSLColor.fromColor(ink).lightness;
+    while (_contrast(ink, ground) < 4.5 && lightness > 0.05) {
+      lightness -= 0.02;
+      ink = HSLColor.fromColor(ink).withLightness(lightness).toColor();
+    }
+    return ink;
+  }
+
+  static double _contrast(Color a, Color b) {
+    final first = a.computeLuminance();
+    final second = b.computeLuminance();
+    final lighter = first > second ? first : second;
+    final darker = first > second ? second : first;
+    return (lighter + 0.05) / (darker + 0.05);
+  }
 }
 
 /// Everything the reader lets the user control.
@@ -144,6 +169,7 @@ class ReaderSettings {
     this.viewMode = ReaderViewMode.continuous,
     this.verseLanguage = VerseLanguage.arabic,
     this.showTajweed = false,
+    this.swipeToNextSurah = true,
     this.edition = MushafEdition.hafs,
     this.titleStyle = ReaderTitleStyle.auto,
   });
@@ -196,6 +222,9 @@ class ReaderSettings {
   /// Colour the tajweed rules on the page.
   final bool showTajweed;
 
+  /// At the end of a Surah, pulling the page sideways carries on to the next.
+  final bool swipeToNextSurah;
+
   /// Which reading the reader is reading.
   ///
   /// Not a display preference. It changes the text on the page, how the verses
@@ -219,6 +248,7 @@ class ReaderSettings {
     ReaderViewMode? viewMode,
     VerseLanguage? verseLanguage,
     bool? showTajweed,
+    bool? swipeToNextSurah,
     MushafEdition? edition,
     ReaderTitleStyle? titleStyle,
   }) {
@@ -242,6 +272,7 @@ class ReaderSettings {
       viewMode: viewMode ?? this.viewMode,
       verseLanguage: verseLanguage ?? this.verseLanguage,
       showTajweed: showTajweed ?? this.showTajweed,
+      swipeToNextSurah: swipeToNextSurah ?? this.swipeToNextSurah,
       edition: edition ?? this.edition,
       titleStyle: titleStyle ?? this.titleStyle,
     );
@@ -262,6 +293,7 @@ class ReaderSettings {
     'viewMode': viewMode.name,
     'verseLanguage': verseLanguage.name,
     'showTajweed': showTajweed,
+    'swipeToNextSurah': swipeToNextSurah,
     'edition': edition.id,
     'titleStyle': titleStyle.name,
   };
@@ -310,6 +342,8 @@ class ReaderSettings {
         orElse: () => VerseLanguage.arabic,
       ),
       showTajweed: json['showTajweed'] == true,
+      // On unless switched off, so a reader saved before it existed gets it.
+      swipeToNextSurah: json['swipeToNextSurah'] != false,
       edition: MushafEdition.fromId(json['edition'] as String?),
       // Automatic unless chosen. A build that briefly stored a boolean
       // `showOrnaments` switch maps its "off" to the plain title.
@@ -589,6 +623,9 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
 
   Future<void> setShowTajweed(bool value) =>
       update(state.copyWith(showTajweed: value));
+
+  Future<void> setSwipeToNextSurah(bool value) =>
+      update(state.copyWith(swipeToNextSurah: value));
 
   Future<void> resetToDefaults() => update(const ReaderSettings());
 }

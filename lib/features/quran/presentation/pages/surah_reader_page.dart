@@ -47,6 +47,7 @@ import '../widgets/reader_settings_sheet.dart';
 import '../widgets/reader_tour.dart';
 import '../widgets/mushaf_ornament.dart';
 import '../widgets/reader_zoom.dart';
+import '../widgets/swipe_to_next_surah.dart';
 import '../widgets/tajweed_text.dart';
 import 'bookmarks_page.dart';
 import 'hifz_page.dart';
@@ -197,6 +198,17 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     return _firstVisibleVerse();
   }
 
+  /// Whether the last verse is on screen, and how far the reader has pulled
+  /// the page sideways to carry on to the next Surah.
+  final ValueNotifier<bool> _atEnd = ValueNotifier<bool>(false);
+  final ValueNotifier<double> _swipePull = ValueNotifier<double>(0);
+
+  void _checkAtEnd() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    _atEnd.value = position.hasContentDimensions && position.extentAfter < 48;
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -209,6 +221,8 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     }
     _pageController?.dispose();
     _scrollController.dispose();
+    _atEnd.dispose();
+    _swipePull.dispose();
     _releaseScreenSettings();
     super.dispose();
   }
@@ -637,6 +651,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
 
   /// Notice when the reader takes over, and stand aside until they let go.
   bool _onScrollNotification(ScrollNotification notification) {
+    _atEnd.value = notification.metrics.extentAfter < 48;
     if (notification is ScrollStartNotification) {
       if (notification.dragDetails != null) {
         _userIsScrolling = true;
@@ -1117,6 +1132,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     final blocks = <Widget>[];
     var spans = <InlineSpan>[];
     var currentSurah = -1;
+    final playingInk = palette.playingInk;
     final useEnglish = showEnglish && _english.isNotEmpty;
     final scriptFamily =
         useEnglish ? AppTheme.fontFamily : settings.font.family;
@@ -1200,7 +1216,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       final translated = useEnglish ? _english[verse.key] : null;
       final body = translated ?? '${verse.text} ';
       final verseStyle = TextStyle(
-        color: isPlaying ? palette.accent : palette.text,
+        color: isPlaying ? playingInk : palette.text,
         backgroundColor: background,
       );
 
@@ -1219,7 +1235,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
             baseStyle: verseStyle,
             palette: TajweedPalette.forGround(isDark: palette.isDark),
             recognizer: recognizer,
-            flatten: isPlaying ? palette.accent : null,
+            flatten: isPlaying ? playingInk : null,
           ),
         );
       } else {
@@ -1297,28 +1313,79 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           !context.isAppRtl && settings.verseLanguage == VerseLanguage.english,
     );
 
+    // A short Surah never scrolls, so its end is already on screen: look once
+    // the page has been laid out rather than waiting for a scroll that will
+    // not come.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _checkAtEnd();
+    });
+
+    final nextSurah = _nextSurahNumber;
+    final swipeOn = settings.swipeToNextSurah && nextSurah != null;
+
     return NotificationListener<ScrollNotification>(
       onNotification: _onScrollNotification,
-      child: SingleChildScrollView(
-        controller: _scrollController,
-        padding: EdgeInsets.fromLTRB(
-          settings.horizontalPadding,
-          topInset + 12,
-          settings.horizontalPadding,
-          150,
-        ),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: _paperDecoration(palette),
+      child: SwipeToNextGesture(
+        enabled: swipeOn,
+        atEnd: _atEnd,
+        progress: _swipePull,
+        onCommit: _goToNextSurah,
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          padding: EdgeInsets.fromLTRB(
+            settings.horizontalPadding,
+            topInset + 12,
+            settings.horizontalPadding,
+            150,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ...blocks,
-              const SizedBox(height: 24),
-              _nextSurahButton(palette),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: _paperDecoration(palette),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ...blocks,
+                    const SizedBox(height: 24),
+                    _nextSurahButton(palette),
+                  ],
+                ),
+              ),
+              if (swipeOn)
+                Center(
+                  child: SwipeNextHint(
+                    atEnd: _atEnd,
+                    progress: _swipePull,
+                    nextName: QuranLocalService.surahInfo(nextSurah).nameAr,
+                    palette: palette,
+                  ),
+                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// The Surah after this one, when this page is a whole Surah that has one.
+  int? get _nextSurahNumber {
+    final current = widget.surahNumber;
+    if (current == null || current >= QuranLocalService.surahCount) {
+      return null;
+    }
+    return current + 1;
+  }
+
+  void _goToNextSurah() {
+    final next = _nextSurahNumber;
+    if (next == null) return;
+    Navigator.of(context).pushReplacement(
+      slideInRoute<void>(
+        context,
+        // The same sitting, carried on: see the next-Surah button.
+        (_) => SurahReaderPage(surahNumber: next, historyId: _historyId),
       ),
     );
   }
@@ -1518,19 +1585,10 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           style: AppButtonStyle.primary,
           icon: Icons.arrow_forward_ios_rounded,
           label: context.tr('next_surah'),
-          onPressed:
-              () => Navigator.of(context).pushReplacement(
-                MaterialPageRoute<void>(
-                  // The same sitting, carried on: a khatmah read surah by
-                  // surah is one line in the history, and the pinned wird has
-                  // to cross from al-Baqarah into Al Imran with the reader.
-                  builder:
-                      (_) => SurahReaderPage(
-                        surahNumber: currentSurah + 1,
-                        historyId: _historyId,
-                      ),
-                ),
-              ),
+          // The same sitting, carried on: a khatmah read surah by surah is one
+          // line in the history, and the pinned wird has to cross from
+          // al-Baqarah into Al Imran with the reader.
+          onPressed: _goToNextSurah,
         ),
       ),
     );

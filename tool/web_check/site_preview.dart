@@ -25,6 +25,8 @@
 //   ts=        reader surah-title style (auto|arch|plaque|khatam|bar|plain)
 //   stop=N     recitation: hold after N words
 //   delay=ms   how long after launch the page is pushed (default 2500)
+//   tj=1       reader: tajweed colours on
+//   swipe=0    reader: swipe-to-next-surah off
 //   freeze=1   with sim=1: stay on the first verse instead of moving on
 //   bm=S:V     reader: bookmark that verse
 //   sim=1      reader: a recitation "plays" from verse 9, moving on every
@@ -426,6 +428,8 @@ Future<void> _seed() async {
     'reciterChosen': true,
     'reciterCode': 'ar.mahermuaiqly',
     'viewMode': _q['view'] ?? 'continuous',
+    'showTajweed': _q['tj'] == '1',
+    'swipeToNextSurah': _q['swipe'] != '0',
   };
   await prefs.setString(AppConstants.readerSettingsKey, jsonEncode(settings));
   await prefs.setBool(ReaderTourStore.dismissedKey, true);

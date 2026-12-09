@@ -216,6 +216,12 @@ class ReaderSettingsSheet extends ConsumerWidget {
                     ),
               ),
             AppSwitchTile(
+              title: context.tr('swipe_next_surah'),
+              subtitle: context.tr('swipe_next_surah_desc'),
+              value: settings.swipeToNextSurah,
+              onChanged: notifier.setSwipeToNextSurah,
+            ),
+            AppSwitchTile(
               title: context.tr('keep_screen_on'),
               subtitle: context.tr('keep_screen_on_desc'),
               value: settings.keepScreenOn,
