@@ -1191,7 +1191,10 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
               // stronger than the verse being recited.
               ? palette.highlight.withValues(alpha: palette.highlight.a * 0.8)
               : isBookmarked
-              ? palette.accent.withValues(alpha: 0.12)
+              // The quietest of the three: a saved place, not where the
+              // reader is now. On the light pages 0.12 outweighed a
+              // selection sitting right beside it.
+              ? palette.accent.withValues(alpha: palette.isDark ? 0.10 : 0.08)
               : null;
 
       final translated = useEnglish ? _english[verse.key] : null;

@@ -342,7 +342,7 @@ class ReaderSettings {
           text: tokens.ink,
           accent: tokens.gold,
           highlight: tokens.brand.withValues(
-            alpha: tokens.isDark ? 0.28 : 0.16,
+            alpha: tokens.isDark ? 0.15 : 0.11,
           ),
           isDark: tokens.isDark,
           ornament: OrnamentPalette(
@@ -361,7 +361,7 @@ class ReaderSettings {
           surface: const Color(0xFFFFFCF6),
           text: const Color(0xFF12261F),
           accent: const Color(0xFFB07C21),
-          highlight: const Color(0xFF0F6B4F).withValues(alpha: 0.14),
+          highlight: const Color(0xFF0F6B4F).withValues(alpha: 0.10),
           isDark: false,
           ornament: OrnamentPalette(
             line: const Color(0xFF9A6B1F),
@@ -379,7 +379,7 @@ class ReaderSettings {
           surface: const Color(0xFFFBF3E4),
           text: const Color(0xFF4A3A22),
           accent: const Color(0xFF9A6B1F),
-          highlight: const Color(0xFF9A6B1F).withValues(alpha: 0.18),
+          highlight: const Color(0xFF9A6B1F).withValues(alpha: 0.11),
           isDark: false,
           ornament: OrnamentPalette(
             line: const Color(0xFF7A5420),
@@ -397,7 +397,7 @@ class ReaderSettings {
           surface: const Color(0xFF16191C),
           text: const Color(0xFFE7EAE8),
           accent: const Color(0xFFE9C349),
-          highlight: const Color(0xFF34D399).withValues(alpha: 0.22),
+          highlight: const Color(0xFF34D399).withValues(alpha: 0.13),
           isDark: true,
           ornament: OrnamentPalette(
             line: const Color(0xFFB89A45),
@@ -415,7 +415,7 @@ class ReaderSettings {
           surface: const Color(0xFF0E1F19),
           text: const Color(0xFFDCE9E1),
           accent: const Color(0xFFE9C349),
-          highlight: const Color(0xFF34D399).withValues(alpha: 0.24),
+          highlight: const Color(0xFF34D399).withValues(alpha: 0.14),
           isDark: true,
           ornament: OrnamentPalette(
             line: const Color(0xFFB8A25A),
@@ -436,7 +436,7 @@ class ReaderSettings {
           surface: const Color(0xFFF6FAEC),
           text: const Color(0xFF14261A),
           accent: const Color(0xFF3E6B27),
-          highlight: const Color(0xFF4E9A3A).withValues(alpha: 0.2),
+          highlight: const Color(0xFF4E9A3A).withValues(alpha: 0.12),
           isDark: false,
           ornament: OrnamentPalette(
             line: const Color(0xFF2F5D2B),
@@ -454,7 +454,7 @@ class ReaderSettings {
           surface: const Color(0xFFF3F9FC),
           text: const Color(0xFF0D2033),
           accent: const Color(0xFF1F5F8F),
-          highlight: const Color(0xFF2A8FB5).withValues(alpha: 0.2),
+          highlight: const Color(0xFF2A8FB5).withValues(alpha: 0.12),
           isDark: false,
           ornament: OrnamentPalette(
             line: const Color(0xFF1B3A6B),
