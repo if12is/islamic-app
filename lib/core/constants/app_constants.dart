@@ -105,6 +105,9 @@ class AppConstants {
   /// How large the app's own text is set, app-wide.
   static const String appTextScaleKey = 'app_text_scale';
 
+  /// Which face the titles are set in.
+  static const String displayFontKey = 'display_font';
+
   /// Key for storing selected prayer calculation method
   static const String prayerMethodKey = 'prayer_method';
 

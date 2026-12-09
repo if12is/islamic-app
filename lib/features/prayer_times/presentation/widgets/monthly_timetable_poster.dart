@@ -133,7 +133,7 @@ class MonthlyTimetablePoster extends StatelessWidget {
       children: [
         Text(
           labels.title,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.displayFamily,
             fontSize: 46,
             color: _green,
@@ -143,7 +143,7 @@ class MonthlyTimetablePoster extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           monthLabel,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTextStyles.displayFamily,
             fontSize: 32,
             color: _ink,
@@ -184,7 +184,7 @@ class MonthlyTimetablePoster extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: AppTextStyles.displayFamily,
           fontSize: 21,
           color: _paper,

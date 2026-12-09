@@ -6,6 +6,12 @@
 library;
 
 const Map<String, String> kEnMisc = {
+  'display_font_title': 'Title font',
+  'display_font_desc': 'The font of headings and Surah names.',
+  'display_font_el_messiri': 'El Messiri',
+  'display_font_reem_kufi': 'Reem Kufi',
+  'display_font_aref_ruqaa': 'Aref Ruqaa',
+  'display_font_sample': 'Good evening',
   // Settings sections.
   'settings_section_notifications': 'Notifications',
   'settings_section_prayer': 'Prayer',
@@ -39,6 +45,12 @@ const Map<String, String> kEnMisc = {
 };
 
 const Map<String, String> kArMisc = {
+  'display_font_title': 'خط العناوين',
+  'display_font_desc': 'خط العناوين وأسماء السور.',
+  'display_font_el_messiri': 'المسيري',
+  'display_font_reem_kufi': 'ريم كوفي',
+  'display_font_aref_ruqaa': 'عارف رقعة',
+  'display_font_sample': 'مساء الخير',
   'settings_section_notifications': 'التنبيهات',
   'settings_section_prayer': 'الصلاة',
   'settings_section_appearance': 'المظهر واللغة',

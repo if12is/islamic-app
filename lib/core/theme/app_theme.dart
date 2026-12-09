@@ -15,8 +15,10 @@ class AppTheme {
   /// Body face.
   static const String fontFamily = 'Cairo';
 
-  /// Kufic display face, used for titles and Surah names. Bundled (OFL 1.1).
-  static const String displayFontFamily = 'ReemKufi';
+  /// Face for titles and Surah names. Bundled (OFL 1.1). It is the reader's
+  /// choice in Settings, so it is read at build time and never held in a
+  /// `const` — see `DisplayFont`.
+  static String displayFontFamily = 'ElMessiri';
 
   static ThemeData get lightTheme => from(AppTokens.light);
 

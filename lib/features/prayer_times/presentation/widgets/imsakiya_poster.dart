@@ -86,7 +86,7 @@ class ImsakiyaPoster extends StatelessWidget {
                   const SizedBox(height: 18),
                   Text(
                     labels.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTextStyles.displayFamily,
                       fontSize: 54,
                       height: 1.4,
@@ -97,7 +97,7 @@ class ImsakiyaPoster extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     'رمضان $hijriYear هـ',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTextStyles.displayFamily,
                       fontSize: 30,
                       color: _gold,
@@ -142,7 +142,7 @@ class ImsakiyaPoster extends StatelessWidget {
                   Text(
                     labels.appName,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTextStyles.displayFamily,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,

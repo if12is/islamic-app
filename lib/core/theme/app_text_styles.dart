@@ -14,8 +14,8 @@ class AppTextStyles {
   /// Mushaf face. Bundled, so it renders offline.
   static const String quranFamily = 'AmiriQuran';
 
-  /// Kufic display face used for titles.
-  static const String displayFamily = AppTheme.displayFontFamily;
+  /// Display face used for titles (the reader's choice).
+  static String get displayFamily => AppTheme.displayFontFamily;
 
   /// Body face.
   static const String bodyFamily = AppTheme.fontFamily;

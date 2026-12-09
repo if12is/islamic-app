@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../data/services/quran_local_service.dart';
 import '../providers/reader_settings_provider.dart';
@@ -53,7 +54,7 @@ class AyahShareCard extends StatelessWidget {
               child: Text(
                 'سورة ${verse.surahNameAr}',
                 style: TextStyle(
-                  fontFamily: 'ReemKufi',
+                  fontFamily: AppTextStyles.displayFamily,
                   fontSize: 40,
                   color: theme.accent,
                 ),
@@ -88,7 +89,7 @@ class AyahShareCard extends StatelessWidget {
                 Text(
                   'الفجر · تطبيق إسلامي',
                   style: TextStyle(
-                    fontFamily: 'ReemKufi',
+                    fontFamily: AppTextStyles.displayFamily,
                     fontSize: 30,
                     color: theme.muted,
                   ),

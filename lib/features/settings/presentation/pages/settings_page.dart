@@ -34,6 +34,7 @@ import '../../../quran/presentation/providers/bookmarks_provider.dart';
 import '../../../quran/presentation/providers/reader_settings_provider.dart';
 import '../../../quran/presentation/providers/reading_history_provider.dart';
 import '../widgets/app_text_scale_card.dart';
+import '../widgets/display_font_card.dart';
 import '../widgets/app_update_dialog.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/staggered_entrance.dart';
@@ -159,6 +160,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       const Padding(
         padding: EdgeInsets.only(bottom: AppSpacing.lg),
         child: AppTextScaleCard(),
+      ),
+      const Padding(
+        padding: EdgeInsets.only(bottom: AppSpacing.lg),
+        child: DisplayFontCard(),
       ),
 
       AppSettingsSection(
