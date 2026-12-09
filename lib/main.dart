@@ -25,6 +25,7 @@ import 'features/quran/presentation/providers/reader_settings_provider.dart';
 import 'features/onboarding/presentation/pages/splash_screen.dart';
 import 'shared/providers/app_providers.dart';
 import 'shared/providers/app_text_scale_provider.dart';
+import 'shared/providers/display_font_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -143,6 +144,8 @@ class IslamicApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
     final season = ref.watch(seasonalEventProvider);
+    // Read here so the theme below is built with the chosen title face.
+    ref.watch(displayFontProvider);
 
     // Ramadan and the two Eids shift the accent and the wash behind the page;
     // the green identity stays put so the app never becomes unfamiliar.

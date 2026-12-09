@@ -271,7 +271,7 @@ class AppLargeTitle extends StatelessWidget {
     final page = AppDensity.of(context).pagePadding;
 
     return DefaultTextStyle.merge(
-      style: const TextStyle(fontFamily: AppTextStyles.displayFamily),
+      style: TextStyle(fontFamily: AppTextStyles.displayFamily),
       child: GlassLargeTitle(
         text: text,
         controller: controller,

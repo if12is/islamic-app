@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/islamic_ornaments.dart';
 import '../../data/services/quran_local_service.dart';
 import '../../domain/ayah_video_spec.dart';
@@ -95,7 +96,7 @@ class AyahVideoFrame extends StatelessWidget {
             'سورة $surahName',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: 'ReemKufi',
+              fontFamily: AppTextStyles.displayFamily,
               fontSize: unit * 0.045,
               height: 1.4,
               color: theme.accent,
@@ -207,7 +208,7 @@ class AyahVideoFrame extends StatelessWidget {
           Text(
             'الفجر · تطبيق إسلامي',
             style: TextStyle(
-              fontFamily: 'ReemKufi',
+              fontFamily: AppTextStyles.displayFamily,
               fontSize: unit * 0.026,
               color: theme.muted,
             ),

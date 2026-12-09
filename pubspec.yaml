@@ -93,6 +93,20 @@ flutter:
     - family: ReemKufi
       fonts:
         - asset: assets/fonts/ReemKufi.ttf
+    # Alternative display faces, chosen in Settings (SIL OFL 1.1). El Messiri's
+    # Arabic-Indic digits are Cairo's: its own ٧ and ٨ read as a "U".
+    - family: ElMessiri
+      fonts:
+        - asset: assets/fonts/ElMessiri-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/ElMessiri-Bold.ttf
+          weight: 700
+    - family: ArefRuqaa
+      fonts:
+        - asset: assets/fonts/ArefRuqaa-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/ArefRuqaa-Bold.ttf
+          weight: 700
     # Thin variable naskh for shared azkar cards only (SIL OFL 1.1).
     - family: ReadexPro
       fonts:

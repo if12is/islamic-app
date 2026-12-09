@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:islamic_app/core/constants/app_constants.dart';
 import 'package:islamic_app/core/services/app_audio.dart';
 import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:islamic_app/core/theme/design_tokens.dart';
@@ -29,7 +30,12 @@ void main() {
   late Directory hiveDir;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // A place on file, as on any phone that has been opened before: the
+    // dashboard no longer invents a city while the first fix is awaited.
+    SharedPreferences.setMockInitialValues({
+      AppConstants.userLatitudeKey: 30.0444,
+      AppConstants.userLongitudeKey: 31.2357,
+    });
     await initializeThemeProvider();
     // The dashboard reads Hive boxes (prayer cache, reading progress).
     hiveDir = await Directory.systemTemp.createTemp('home_shell_test');

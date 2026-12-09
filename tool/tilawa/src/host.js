@@ -3,6 +3,7 @@
 //   {t: 'progress'|'ready'|'listening'|'level'|'position'|'checker'|'done'|'error', ...}
 // Dart calls the functions on `window.host`.
 import { createTilawa } from "@tilawa/core/web";
+import { MicrophoneError, SessionEndedError } from "@tilawa/core";
 
 const post = (message) => {
   try {
@@ -34,6 +35,170 @@ const memoryStorage = () => ({
 // recitation even with heavy noise, while still catching a skipped or wrong
 // verse. Confirming on the next word, or a lower floor, did give false ones.
 const POLICY = { confirm: { after: "delay", ms: 2000 }, minConfidence: 0.75 };
+
+// ---------------------------------------------------------------------------
+// Listening, made light enough for a mid-range phone.
+//
+// `tilawa.listen()` does the same job, but on a phone it spends the page's one
+// thread on things that have nothing to do with recognising a word:
+//   * the audio worklet posted every 128-frame block to the page (about 375 a
+//     second at 48 kHz), and each one went through the resampler and queued
+//     its own call into the engine;
+//   * the resampler, a windowed-sinc filter, called Math.sin and Math.cos for
+//     every tap of every output sample: roughly three million trigonometric
+//     calls for each second of speech, on the thread that also runs the model.
+// That thread falling behind is the freeze. Here the worklet hands over about
+// 43 ms at a time, and the filter's weights are worked out once.
+// ---------------------------------------------------------------------------
+
+/** The library's resampler (same filter, same output), with a weight table. */
+class FastResampler {
+  constructor(from, to) {
+    this.from = from;
+    this.to = to;
+    this.ratio = from / to;
+    this.cutoff = Math.min(1, to / from) * 0.95;
+    this.taps = Math.ceil(16 / this.cutoff);
+    this.history = new Float32Array(0);
+    this.pos = 0;
+    if (from === to) return;
+    const n = 2 * this.taps;
+    const phases = 1024;
+    this.phases = phases;
+    this.table = new Float32Array((phases + 1) * n);
+    this.norm = new Float32Array(phases + 1);
+    for (let ph = 0; ph <= phases; ph++) {
+      const f = ph / phases;
+      let norm = 0;
+      for (let j = 0; j < n; j++) {
+        const d = j - this.taps + 1 - f;
+        const x = d * this.cutoff;
+        const w = 0.5 + 0.5 * Math.cos((Math.PI * d) / (this.taps + 1));
+        const h = (x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x)) * w;
+        this.table[ph * n + j] = h;
+        norm += h;
+      }
+      this.norm[ph] = norm;
+    }
+  }
+
+  push(input) {
+    if (this.from === this.to) return input;
+    const { taps, ratio, phases, table, norm } = this;
+    const n = 2 * taps;
+    const kept = this.history.length;
+    const buf = new Float32Array(kept + input.length);
+    buf.set(this.history);
+    buf.set(input, kept);
+    const out = new Float32Array(Math.max(0, Math.ceil((buf.length - taps - this.pos) / ratio)));
+    let count = 0;
+    for (; this.pos + taps < buf.length; this.pos += ratio) {
+      const c = Math.floor(this.pos);
+      const scaled = (this.pos - c) * phases;
+      const ph = Math.floor(scaled);
+      const a = scaled - ph;
+      const b = 1 - a;
+      const row0 = ph * n;
+      const row1 = row0 + n;
+      const first = c - taps + 1;
+      let s = 0;
+      for (let j = 0; j < n; j++) {
+        const k = first + j;
+        if (k >= 0) s += buf[k] * (table[row0 + j] * b + table[row1 + j] * a);
+      }
+      out[count++] = s / (norm[ph] * b + norm[ph + 1] * a);
+    }
+    const keep = Math.max(0, Math.floor(this.pos) - taps);
+    this.history = buf.slice(keep);
+    this.pos -= keep;
+    return count === out.length ? out : out.subarray(0, count);
+  }
+}
+
+// Hands the page about 43 ms of audio per message instead of 2.7 ms.
+const WORKLET = `registerProcessor("tilawa-tap", class extends AudioWorkletProcessor {
+  constructor() { super(); this.block = new Float32Array(2048); this.n = 0; }
+  process(inputs) {
+    const c = inputs[0] && inputs[0][0];
+    if (c) {
+      for (let i = 0; i < c.length; i++) {
+        this.block[this.n++] = c[i];
+        if (this.n === this.block.length) { this.port.postMessage(this.block.slice(0)); this.n = 0; }
+      }
+    }
+    return true;
+  }
+});`;
+
+const microphoneError = (e) => {
+  const name = e instanceof Error ? e.name : "";
+  const message = e instanceof Error ? e.message : String(e);
+  if (name === "NotAllowedError" || name === "PermissionDeniedError") return new MicrophoneError("denied", message, { cause: e });
+  if (name === "SecurityError") return new MicrophoneError(globalThis.isSecureContext === false ? "insecure-context" : "denied", message, { cause: e });
+  return new MicrophoneError("unavailable", message, { cause: e });
+};
+
+/** Microphone to session; resolves to `{ stop() }` like `tilawa.listen`. */
+async function listen(session, { onLevel }) {
+  const devices = navigator.mediaDevices;
+  if (!devices || !devices.getUserMedia) {
+    throw new MicrophoneError("unavailable", "No microphone API in this environment");
+  }
+  let stream;
+  let ctx;
+  try {
+    stream = await devices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    ctx = new AudioContext();
+    if (ctx.state === "suspended") await ctx.resume().catch(() => {});
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+    await ctx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    if (ctx) await ctx.close().catch(() => {});
+    throw e instanceof MicrophoneError ? e : microphoneError(e);
+  }
+
+  const source = ctx.createMediaStreamSource(stream);
+  const tap = new AudioWorkletNode(ctx, "tilawa-tap");
+  const resampler = new FastResampler(ctx.sampleRate, 16000);
+  let pending = Promise.resolve();
+  tap.port.onmessage = (ev) => {
+    const raw = ev.data;
+    let acc = 0;
+    for (let i = 0; i < raw.length; i++) acc += raw[i] * raw[i];
+    onLevel(10 * Math.log10(acc / raw.length + 1e-12));
+    const pcm = resampler.push(raw);
+    if (!pcm.length) return;
+    pending = session.pushAudio(pcm, 16000).then(
+      () => {},
+      (e) => {
+        if (!(e instanceof SessionEndedError)) console.error("audio push failed", e);
+      },
+    );
+  };
+  source.connect(tap);
+  // A worklet is only pulled when it reaches the destination; a muted gain keeps it silent.
+  const mute = ctx.createGain();
+  mute.gain.value = 0;
+  tap.connect(mute).connect(ctx.destination);
+
+  let stopping = null;
+  return {
+    stop() {
+      stopping ??= (async () => {
+        tap.port.onmessage = null;
+        stream.getTracks().forEach((t) => t.stop());
+        await ctx.close().catch(() => {});
+        await pending;
+        return session.state === "disposed" ? [] : session.end();
+      })();
+      return stopping;
+    },
+  };
+}
 
 const slimWord = (w) => (w ? { s: w.surah, a: w.ayah, w: w.word } : null);
 
@@ -75,6 +240,11 @@ window.host = {
         tier: tier || "auto",
         ...(assetBase ? { assetBase, storage: memoryStorage() } : {}),
         threads: 1,
+        // The CPU only. The library tries WebGPU first, and a WebView that
+        // offers it then runs the model on the same GPU that draws the app:
+        // the interface stops while a window is being computed, and on a phone
+        // short of graphics memory the whole app goes with it.
+        providers: ["wasm"],
         onProgress: (p) => post({ t: "progress", stage: p.stage, fraction: p.fraction, fromCache: p.fromCache }),
       });
       post({ t: "ready", tier: tilawa.model.tier, backend: tilawa.model.backend });
@@ -110,7 +280,7 @@ window.host = {
           post({ t: "level", db, lagMs: Math.max(0, Math.round(now - startedAt - live.now())) });
         },
       };
-      mic = await tilawa.listen(session, options);
+      mic = await listen(session, options);
       post({ t: "listening" });
     } catch (e) {
       fail("microphone", e);

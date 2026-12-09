@@ -12,19 +12,42 @@ import '../../domain/tajweed_palette.dart';
 class TajweedText {
   TajweedText._();
 
+  /// The rules found in a verse, kept: finding them is a pass over every
+  /// letter with a lookup around each, and a reader that rebuilds as the voice
+  /// moves would otherwise repeat it for the whole surah every time.
+  static final Map<String, List<TajweedSpan>> _memo = {};
+
+  static List<TajweedSpan> _analysed(String text) {
+    final known = _memo[text];
+    if (known != null) {
+      return known;
+    }
+    // A juz is a few hundred verses; this keeps the cache from growing past a
+    // couple of surahs' worth when someone reads on for an hour.
+    if (_memo.length > 1500) {
+      _memo.clear();
+    }
+    return _memo[text] = Tajweed.analyse(text);
+  }
+
   /// [text] split so each run carrying a rule takes that rule's colour and
   /// everything else keeps [baseStyle].
   ///
   /// The recognizer is attached to every run, so tapping a coloured letter
   /// selects the verse exactly like tapping an uncoloured one — a reader
   /// should not have to aim between the colours.
+  ///
+  /// [flatten] paints every coloured run in one colour while leaving the runs
+  /// exactly where they were, so a highlighted verse keeps the shape of its
+  /// text and only repaints.
   static List<InlineSpan> spansFor({
     required String text,
     required TextStyle baseStyle,
     required TajweedPalette palette,
     GestureRecognizer? recognizer,
+    Color? flatten,
   }) {
-    final rules = Tajweed.analyse(text);
+    final rules = _analysed(text);
     if (rules.isEmpty) {
       return [TextSpan(text: text, style: baseStyle, recognizer: recognizer)];
     }
@@ -45,7 +68,7 @@ class TajweedText {
       spans.add(
         TextSpan(
           text: text.substring(span.start, span.end),
-          style: baseStyle.copyWith(color: palette.of(span.rule)),
+          style: baseStyle.copyWith(color: flatten ?? palette.of(span.rule)),
           recognizer: recognizer,
         ),
       );

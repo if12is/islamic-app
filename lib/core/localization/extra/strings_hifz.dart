@@ -23,9 +23,10 @@ const Map<String, String> kEnHifz = {
   'recite_x_download_once': 'One-time download, then fully offline',
   'recite_x_downloading': 'Downloading the listener…',
   'recite_x_tier_full': 'Full',
-  'recite_x_tier_full_desc': 'Most accurate',
+  'recite_x_tier_full_desc': 'Most accurate, but only for a fast phone',
   'recite_x_tier_lite': 'Lite',
-  'recite_x_tier_lite_desc': 'Smaller, for slower phones',
+  'recite_x_tier_lite_desc':
+      'Smoother and smaller — the right one for most phones',
   'recite_x_recommended': 'Recommended',
   // Error card
   'recite_x_details': 'Details',
@@ -89,9 +90,9 @@ const Map<String, String> kArHifz = {
   'recite_x_download_once': 'تنزيل لمرة واحدة، ثم يعمل دون إنترنت',
   'recite_x_downloading': 'جارٍ تنزيل المستمع…',
   'recite_x_tier_full': 'الكامل',
-  'recite_x_tier_full_desc': 'الأدق',
+  'recite_x_tier_full_desc': 'الأدق، لكن للهاتف السريع فقط',
   'recite_x_tier_lite': 'الخفيف',
-  'recite_x_tier_lite_desc': 'أصغر، للهواتف البطيئة',
+  'recite_x_tier_lite_desc': 'أسلس وأصغر — المناسب لأغلب الهواتف',
   'recite_x_recommended': 'موصى به',
   // Error card
   'recite_x_details': 'التفاصيل',

@@ -25,6 +25,11 @@
 //   ts=        reader surah-title style (auto|arch|plaque|khatam|bar|plain)
 //   stop=N     recitation: hold after N words
 //   delay=ms   how long after launch the page is pushed (default 2500)
+//   sim=1      reader: a recitation "plays" from verse 9, moving on every
+//              1.5 s, so the cost of following a voice can be measured
+//   loc=       guess (no fix: the "we could not find you" banner) |
+//              wait (first run, the fix never arrives); default is a person
+//              in Damanhour with a saved place
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -75,6 +80,7 @@ import 'package:islamic_app/features/quran/presentation/pages/hifz_quiz_page.dar
 import 'package:islamic_app/features/quran/presentation/pages/now_playing_page.dart';
 import 'package:islamic_app/features/quran/presentation/pages/recitation_page.dart';
 import 'package:islamic_app/features/quran/presentation/pages/surah_reader_page.dart';
+import 'package:islamic_app/features/quran/presentation/providers/quran_audio_provider.dart';
 import 'package:islamic_app/features/quran/presentation/providers/surah_audio_provider.dart';
 import 'package:islamic_app/features/settings/presentation/pages/notification_center_page.dart';
 import 'package:islamic_app/features/settings/presentation/pages/settings_page.dart';
@@ -99,6 +105,27 @@ class _FakeSurah extends SurahAudioController {
     reciterId: 'ar.mahermuaiqly',
     playing: true,
   );
+}
+
+/// A recitation that advances by itself, with no audio: the reader sees the
+/// same state changes a real one would cause (the verse highlight and the
+/// scroll that follows it).
+class _FakeVerseAudio extends QuranAudioController {
+  Timer? _timer;
+
+  @override
+  QuranAudioState build() {
+    ref.onDispose(() => _timer?.cancel());
+    final keys = [
+      for (final verse in QuranLocalService.versesOfSurah(_surah)) verse.key,
+    ];
+    var index = 8;
+    _timer = Timer.periodic(const Duration(milliseconds: 1500), (_) {
+      index = (index + 1) % keys.length;
+      state = state.copyWith(currentIndex: index);
+    });
+    return QuranAudioState(queue: keys, currentIndex: index, playing: true);
+  }
 }
 
 class _FakeMosques extends NearbyMosquesController {
@@ -361,6 +388,13 @@ Future<void> _seed() async {
   final prefs = appPreferences;
   final now = DateTime.now();
 
+  // A place on file, as on any phone that has been opened before. Without one
+  // the dashboard waits for a fix (and a headless browser never gives one).
+  if (_q['loc'] != 'wait') {
+    await prefs.setDouble(AppConstants.userLatitudeKey, 31.0345728);
+    await prefs.setDouble(AppConstants.userLongitudeKey, 30.4676864);
+  }
+
   // The reader: page colour and title shape come from the query.
   final settings = <String, Object?>{
     'theme': _q['rt'] ?? 'auto',
@@ -533,6 +567,20 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         if (_audio) surahAudioProvider.overrideWith(_FakeSurah.new),
+        if (_q['sim'] == '1') quranAudioProvider.overrideWith(_FakeVerseAudio.new),
+        if (_q['loc'] == 'guess')
+          currentLocationCoordinatesProvider.overrideWith(
+            (ref) async => const UserCoordinates(
+              latitude: 31.0345728,
+              longitude: 30.4676864,
+              source: LocationSource.fallback,
+              issue: LocationIssue.servicesOff,
+            ),
+          ),
+        if (_q['loc'] == 'wait')
+          currentLocationCoordinatesProvider.overrideWith(
+            (ref) => Completer<UserCoordinates>().future,
+          ),
         nearbyMosquesProvider.overrideWith(_FakeMosques.new),
         haramainRepositoryProvider.overrideWithValue(_FakeHaramain()),
         dailyAyahProvider.overrideWith((ref) async {
