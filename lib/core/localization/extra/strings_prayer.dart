@@ -5,6 +5,21 @@
 library;
 
 const Map<String, String> kEnPrayer = {
+  'location_guess_title': 'We could not find your location',
+  'location_guess_services':
+      'Location (GPS) is switched off on this phone. Turn it on so the times are worked out for where you are.',
+  'location_guess_denied':
+      'The app needs the location permission to work out the times for where you are.',
+  'location_guess_forever':
+      'The location permission was refused. Allow it from the app settings so the times fit where you are.',
+  'location_guess_nofix':
+      'No location signal right now. The app keeps trying — or pick your city yourself.',
+  'location_guess_note': 'The times shown now are not for your place.',
+  'location_guess_open_location': 'Turn on location',
+  'location_guess_allow': 'Allow location',
+  'location_guess_open_settings': 'Open settings',
+  'location_guess_retry': 'Try again',
+  'location_guess_pick': 'Pick a city',
   'mosques_key_title': 'Turn on the Google map',
   'mosques_key_body':
       'Paste a Google Maps key (Maps Embed API) to see every mosque around you on the map. It stays on this phone only.',
@@ -33,6 +48,20 @@ const Map<String, String> kEnPrayer = {
 };
 
 const Map<String, String> kArPrayer = {
+  'location_guess_title': 'تعذّر تحديد موقعك',
+  'location_guess_services':
+      'خدمة الموقع (GPS) متوقفة على هذا الهاتف. شغّلها ليحسب التطبيق الأوقات لمكانك.',
+  'location_guess_denied': 'يحتاج التطبيق إلى إذن الموقع ليحسب الأوقات لمكانك.',
+  'location_guess_forever':
+      'إذن الموقع مرفوض. فعّله من إعدادات التطبيق لتناسب الأوقات مكانك.',
+  'location_guess_nofix':
+      'لا تتوفر إشارة موقع الآن. يعيد التطبيق المحاولة تلقائيًا، أو اختر مدينتك بنفسك.',
+  'location_guess_note': 'الأوقات الظاهرة الآن ليست لمكانك.',
+  'location_guess_open_location': 'تشغيل الموقع',
+  'location_guess_allow': 'السماح بالموقع',
+  'location_guess_open_settings': 'فتح الإعدادات',
+  'location_guess_retry': 'إعادة المحاولة',
+  'location_guess_pick': 'اختيار مدينة',
   'mosques_key_title': 'تشغيل خريطة جوجل',
   'mosques_key_body':
       'ألصق مفتاح خرائط جوجل (Maps Embed API) لترى كل المساجد حولك على الخريطة. يبقى على هذا الهاتف فقط.',

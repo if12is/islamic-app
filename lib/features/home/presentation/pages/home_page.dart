@@ -39,6 +39,8 @@ import '../../../prayer_times/presentation/pages/hijri_calendar_page.dart';
 import '../../../prayer_times/presentation/pages/prayer_times_page.dart';
 import '../../../prayer_times/presentation/pages/qibla_page.dart';
 import '../../../prayer_times/presentation/providers/prayer_times_providers.dart';
+import '../../../prayer_times/domain/entities/prayer_times_entity.dart';
+import '../../../prayer_times/presentation/widgets/location_guess_banner.dart';
 import '../../../prayer_times/presentation/widgets/location_picker_sheet.dart';
 import '../../../quran/data/services/quran_local_service.dart';
 import '../../../quran/presentation/pages/quran_page.dart';
@@ -296,14 +298,9 @@ class _HomeDashboard extends ConsumerWidget {
     final locationLabel = ref.watch(locationLabelProvider).value ?? '';
     final selectedMethod = ref.watch(prayerMethodProvider);
 
-    const fallback = UserCoordinates(
-      latitude: 31.0345728,
-      longitude: 30.4676864,
-    );
-    final coordinates = locationAsync.maybeWhen(
-      data: (value) => value,
-      orElse: () => fallback,
-    );
+    // Never somebody else's city: the last place saved, or nothing until the
+    // first fix arrives.
+    final coordinates = locationAsync.value ?? savedUserCoordinates();
 
     final method = ref
         .watch(sharedPreferencesProvider)
@@ -314,15 +311,18 @@ class _HomeDashboard extends ConsumerWidget {
           orElse: () => selectedMethod,
         );
 
-    final prayerTimesAsync = ref.watch(
-      prayerTimesProvider(
-        PrayerTimesParams(
-          latitude: coordinates.latitude,
-          longitude: coordinates.longitude,
-          method: method,
-        ),
-      ),
-    );
+    final prayerTimesAsync =
+        coordinates == null
+            ? null
+            : ref.watch(
+              prayerTimesProvider(
+                PrayerTimesParams(
+                  latitude: coordinates.latitude,
+                  longitude: coordinates.longitude,
+                  method: method,
+                ),
+              ),
+            );
 
     return AppScaffold(
       titleWidget: const _Greeting(),
@@ -330,74 +330,89 @@ class _HomeDashboard extends ConsumerWidget {
       actions: const [ShellProfileButton()],
       // The page scrolls under the glass header, which frosts in as it does.
       scrollUnderBar: true,
-      body: prayerTimesAsync.when(
-        skipLoadingOnReload: true,
-        loading: () => const _DashboardLoading(),
-        error:
-            (error, _) =>
-                _ErrorState(onRetry: () => ref.invalidate(prayerTimesProvider)),
-        data: (entity) {
-          // A Builder: the padding must be read from *inside* the scaffold, where
-          // the scroll-under header's height is known.
-          return Builder(
-            builder:
-                (context) => ListView(
-                  padding: AppScaffold.scrollPaddingOf(context),
-                  children: [
-                    StaggeredEntrance(
-                      index: 0,
-                      child: PrayerHero(
-                        prayers: entity.prayers,
-                        dateLabel: prayerHijriDateLabel(
-                          context,
-                          now: DateTime.now(),
-                          offsetDays:
-                              ref
-                                  .watch(prayerCalculationSettingsProvider)
-                                  .hijriOffsetDays,
-                        ),
-                        locationLabel: locationLabel,
-                        onOpenPrayers: () => onOpenTab(4),
-                        onLocationTap: () async {
-                          await LocationPickerSheet.show(context);
-                          ref.invalidate(prayerTimesProvider);
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    const _SeasonalHeader(),
-                    const StaggeredEntrance(index: 1, child: RamadanCard()),
-                    const StaggeredEntrance(index: 1, child: _LastReadHero()),
-
-                    _DashboardRail(onOpenTab: onOpenTab),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    const StaggeredEntrance(index: 4, child: DailyWirdCard()),
-                    const SizedBox(height: AppSpacing.lg),
-
-                    StaggeredEntrance(
-                      index: 5,
-                      child: SectionHeader(title: context.tr('ayah_of_day')),
-                    ),
-                    const StaggeredEntrance(index: 5, child: AyahOfDayCard()),
-                    if (context.isAppRtl) ...[
-                      const SizedBox(height: AppSpacing.lg),
-                      Center(
-                        child: Text(
-                          localizeDigits(context, entity.gregorianDate),
-                          style: AppTextStyles.caption(
-                            context,
-                            color: tokens.inkFaint,
+      body: (prayerTimesAsync ?? const AsyncValue<PrayerTimesEntity>.loading())
+          .when(
+            skipLoadingOnReload: true,
+            loading: () => _DashboardLoading(locating: coordinates == null),
+            error:
+                (error, _) => _ErrorState(
+                  onRetry: () => ref.invalidate(prayerTimesProvider),
+                ),
+            data: (entity) {
+              // A Builder: the padding must be read from *inside* the scaffold, where
+              // the scroll-under header's height is known.
+              return Builder(
+                builder:
+                    (context) => ListView(
+                      padding: AppScaffold.scrollPaddingOf(context),
+                      children: [
+                        StaggeredEntrance(
+                          index: 0,
+                          child: PrayerHero(
+                            prayers: entity.prayers,
+                            dateLabel: prayerHijriDateLabel(
+                              context,
+                              now: DateTime.now(),
+                              offsetDays:
+                                  ref
+                                      .watch(prayerCalculationSettingsProvider)
+                                      .hijriOffsetDays,
+                            ),
+                            locationLabel: locationLabel,
+                            onOpenPrayers: () => onOpenTab(4),
+                            onLocationTap: () async {
+                              await LocationPickerSheet.show(context);
+                              ref.invalidate(prayerTimesProvider);
+                            },
                           ),
                         ),
-                      ),
-                    ],
-                  ],
-                ),
-          );
-        },
-      ),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        const LocationGuessBanner(),
+
+                        const _SeasonalHeader(),
+                        const StaggeredEntrance(index: 1, child: RamadanCard()),
+                        const StaggeredEntrance(
+                          index: 1,
+                          child: _LastReadHero(),
+                        ),
+
+                        _DashboardRail(onOpenTab: onOpenTab),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        const StaggeredEntrance(
+                          index: 4,
+                          child: DailyWirdCard(),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        StaggeredEntrance(
+                          index: 5,
+                          child: SectionHeader(
+                            title: context.tr('ayah_of_day'),
+                          ),
+                        ),
+                        const StaggeredEntrance(
+                          index: 5,
+                          child: AyahOfDayCard(),
+                        ),
+                        if (context.isAppRtl) ...[
+                          const SizedBox(height: AppSpacing.lg),
+                          Center(
+                            child: Text(
+                              localizeDigits(context, entity.gregorianDate),
+                              style: AppTextStyles.caption(
+                                context,
+                                color: tokens.inkFaint,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+              );
+            },
+          ),
     );
   }
 }
@@ -432,7 +447,11 @@ class _Greeting extends StatelessWidget {
 /// What the page shows while the day's times are worked out: a card the size of
 /// the hero, so nothing jumps when it arrives.
 class _DashboardLoading extends StatelessWidget {
-  const _DashboardLoading();
+  const _DashboardLoading({this.locating = false});
+
+  /// True on a first run, before any fix: say what is being waited for and
+  /// offer the way out, instead of a spinner that might never end.
+  final bool locating;
 
   @override
   Widget build(BuildContext context) {
@@ -441,10 +460,28 @@ class _DashboardLoading extends StatelessWidget {
           (context) => ListView(
             padding: AppScaffold.scrollPaddingOf(context),
             physics: const NeverScrollableScrollPhysics(),
-            children: const [
+            children: [
               AppCard(
-                padding: EdgeInsets.symmetric(vertical: 120),
-                child: Center(child: CustomLoader()),
+                padding: EdgeInsets.symmetric(vertical: locating ? 56 : 120),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Center(child: CustomLoader()),
+                    if (locating) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        context.tr('location_resolving'),
+                        style: AppTextStyles.caption(context),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      AppGlassButton(
+                        label: context.tr('location_guess_pick'),
+                        style: AppButtonStyle.quiet,
+                        onPressed: () => LocationPickerSheet.show(context),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ],
           ),

@@ -32,6 +32,10 @@ class TravelController extends Notifier<TravelSettings> {
     final coordinates = await ref.read(
       currentLocationCoordinatesProvider.future,
     );
+    if (coordinates.isGuess) {
+      // A guess is nobody's home.
+      return;
+    }
     final label = await ref.read(locationLabelProvider.future);
 
     await TravelStore.setHome(
@@ -51,6 +55,9 @@ class TravelController extends Notifier<TravelSettings> {
     final coordinates = await ref.read(
       currentLocationCoordinatesProvider.future,
     );
+    if (coordinates.isGuess) {
+      return;
+    }
     final label = await ref.read(locationLabelProvider.future);
 
     final adopted = await TravelStore.adoptHomeIfUnset(

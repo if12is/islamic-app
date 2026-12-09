@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -65,11 +67,13 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
 
 // Temporary global SharedPreferences instance for initialization
 late SharedPreferences _globalPrefs;
+bool _prefsReady = false;
 
 /// Initialize global SharedPreferences for theme provider.
 /// Call this in main() before running the app.
 Future<void> initializeThemeProvider() async {
   _globalPrefs = await SharedPreferences.getInstance();
+  _prefsReady = true;
   await GlassSettings.migrateToCurrentDefaults(_globalPrefs);
 }
 
@@ -86,13 +90,50 @@ class UserCoordinates {
   /// Where the number came from, so the screen can admit when it is guessing.
   final LocationSource source;
 
+  /// Why there is no real fix, when [source] is [LocationSource.fallback].
+  final LocationIssue? issue;
+
   const UserCoordinates({
     required this.latitude,
     required this.longitude,
     this.source = LocationSource.saved,
+    this.issue,
   });
 
   bool get isGuess => source == LocationSource.fallback;
+}
+
+/// What stopped the app from finding the user — so the screen can say which
+/// thing to fix instead of quietly showing another city's times.
+enum LocationIssue {
+  /// GPS / location services are switched off on the phone.
+  servicesOff,
+
+  /// The location permission has not been granted.
+  denied,
+
+  /// The permission was refused for good; only the system settings can undo it.
+  deniedForever,
+
+  /// Everything is on, but no position arrived in time.
+  noFix,
+}
+
+/// The place stored by the last real fix or pin, or null on a first run.
+///
+/// What the screens use while a new fix is still being worked out. It used to
+/// be a hard-coded city, so every first launch opened on somebody else's
+/// prayer times.
+UserCoordinates? savedUserCoordinates() {
+  if (!_prefsReady) {
+    return null;
+  }
+  final latitude = _globalPrefs.getDouble(AppConstants.userLatitudeKey);
+  final longitude = _globalPrefs.getDouble(AppConstants.userLongitudeKey);
+  if (latitude == null || longitude == null) {
+    return null;
+  }
+  return UserCoordinates(latitude: latitude, longitude: longitude);
 }
 
 /// How a set of coordinates was arrived at.
@@ -122,12 +163,46 @@ const UserCoordinates _fallbackCoordinates = UserCoordinates(
   source: LocationSource.fallback,
 );
 
+/// How many times a missing fix has been retried on its own.
+int _locationRetries = 0;
+
+/// Whether this run has already put the permission dialog in front of the user.
+bool _askedForPermission = false;
+
+/// Waits between automatic retries when everything is on but no fix arrived.
+const List<Duration> _retryDelays = [
+  Duration(seconds: 10),
+  Duration(seconds: 30),
+  Duration(minutes: 1),
+  Duration(minutes: 3),
+];
+
+/// How old the OS's remembered position may be and still be used as is.
+const Duration _lastKnownFreshFor = Duration(hours: 2);
+
+/// Forget what this run has already tried. Tests only.
+@visibleForTesting
+void resetLocationStateForTests() {
+  _locationRetries = 0;
+  _askedForPermission = false;
+}
+
+/// Try again now — after the user switched GPS on, allowed the permission, or
+/// simply asked.
+void retryLocation(WidgetRef ref) {
+  _locationRetries = 0;
+  ref.invalidate(currentLocationCoordinatesProvider);
+}
+
 /// Provider for the best available user location.
 ///
 /// Priority:
-/// 1. Fresh GPS location (when permission/service are available)
-/// 2. Last saved coordinates in SharedPreferences
-/// 3. Safe fallback coordinates
+/// 1. A place the user pinned
+/// 2. A recent position the OS already has — instant
+/// 3. A fresh fix from the device (two attempts, the second through the plain
+///    Android location manager for phones without Google Play services)
+/// 4. The last place saved by an earlier fix
+/// 5. Nothing at all: a labelled guess that says why, and keeps retrying
 final currentLocationCoordinatesProvider = FutureProvider<UserCoordinates>((
   ref,
 ) async {
@@ -150,58 +225,88 @@ final currentLocationCoordinatesProvider = FutureProvider<UserCoordinates>((
     );
   }
 
-  Future<UserCoordinates> giveUp(String why) async {
+  UserCoordinates giveUp(String why, LocationIssue issue) {
     // This used to be a bare `catch (_)`, so every failure looked identical to
     // success with an old value — the app showed Damanhour forever and never
     // said why. Now the reason is logged and the caller can tell a guess from
     // a fix.
     AppLogger.warning('Location unavailable: $why');
-    return savedCoordinates ?? _fallbackCoordinates;
+
+    if (savedCoordinates != null) {
+      return savedCoordinates;
+    }
+
+    // Permission and switches need the user; only a missing fix is worth
+    // trying again by itself.
+    if (issue == LocationIssue.noFix &&
+        _locationRetries < _retryDelays.length &&
+        ref.mounted) {
+      final timer = Timer(_retryDelays[_locationRetries++], () {
+        if (ref.mounted) {
+          ref.invalidateSelf();
+        }
+      });
+      ref.onDispose(timer.cancel);
+    }
+
+    return UserCoordinates(
+      latitude: _fallbackCoordinates.latitude,
+      longitude: _fallbackCoordinates.longitude,
+      source: LocationSource.fallback,
+      issue: issue,
+    );
   }
 
   try {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      return await giveUp('location services are switched off');
+      return giveUp(
+        'location services are switched off',
+        LocationIssue.servicesOff,
+      );
     }
 
     var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
+    if (permission == LocationPermission.denied && !_askedForPermission) {
+      // Once per run: a retry loop must not keep re-raising the dialog.
+      _askedForPermission = true;
       permission = await Geolocator.requestPermission();
     }
 
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      return await giveUp('permission is $permission');
+    if (permission == LocationPermission.deniedForever) {
+      return giveUp('permission is $permission', LocationIssue.deniedForever);
+    }
+    if (permission == LocationPermission.denied) {
+      return giveUp('permission is $permission', LocationIssue.denied);
     }
 
     // Ask the OS what it already knows before asking the hardware. A cold GPS
     // fix indoors regularly takes longer than any timeout worth waiting for,
-    // and the last known position is more than accurate enough for prayer
-    // times — which do not move over a few hundred metres.
-    Position? position;
+    // and a position from the last couple of hours is more than accurate
+    // enough for prayer times — which do not move over a few hundred metres.
+    Position? known;
     try {
-      position = await Geolocator.getLastKnownPosition();
+      known = await Geolocator.getLastKnownPosition();
     } catch (e) {
       AppLogger.warning('No last known position: $e');
     }
 
-    try {
-      position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          // Eight seconds was not enough for a cold start, so the fix timed
-          // out, the exception was swallowed, and the fallback stood in.
-          timeLimit: Duration(seconds: 25),
-        ),
-      );
-    } catch (e) {
-      AppLogger.warning('No fresh fix: $e');
+    final knownIsFresh =
+        known != null &&
+        DateTime.now().difference(known.timestamp).abs() < _lastKnownFreshFor;
+
+    Position? position = knownIsFresh ? known : null;
+
+    if (position == null) {
+      position = await _freshFix();
+      // A stale position still beats none: it is a real place the phone was.
+      position ??= known;
     }
 
     if (position == null) {
-      return await giveUp(
+      return giveUp(
         'neither a cached nor a fresh position was available',
+        LocationIssue.noFix,
       );
     }
 
@@ -218,6 +323,7 @@ final currentLocationCoordinatesProvider = FutureProvider<UserCoordinates>((
       AppConstants.userLongitudeKey,
       position.longitude,
     );
+    _locationRetries = 0;
 
     // A new city means new prayer times, so re-arm the week's reminders.
     if (movedFar) {
@@ -232,9 +338,36 @@ final currentLocationCoordinatesProvider = FutureProvider<UserCoordinates>((
       source: LocationSource.gps,
     );
   } catch (e) {
-    return giveUp('$e');
+    return giveUp('$e', LocationIssue.noFix);
   }
 });
+
+/// Ask the hardware for a position: the normal route first, then — on Android —
+/// the platform location manager, which answers on phones where the Google
+/// fused provider does not (no Play services, some Chinese ROMs).
+Future<Position?> _freshFix() async {
+  final attempts = <LocationSettings>[
+    const LocationSettings(
+      accuracy: LocationAccuracy.medium,
+      timeLimit: Duration(seconds: 12),
+    ),
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+      AndroidSettings(
+        accuracy: LocationAccuracy.low,
+        forceLocationManager: true,
+        timeLimit: const Duration(seconds: 12),
+      ),
+  ];
+
+  for (final settings in attempts) {
+    try {
+      return await Geolocator.getCurrentPosition(locationSettings: settings);
+    } catch (e) {
+      AppLogger.warning('No fresh fix: $e');
+    }
+  }
+  return null;
+}
 
 /// The place name for the current coordinates, resolved once and cached.
 final locationLabelProvider = FutureProvider<String>((ref) async {
@@ -245,6 +378,12 @@ final locationLabelProvider = FutureProvider<String>((ref) async {
   final saved = await LocationService.savedLabel(_globalPrefs);
   if (await LocationService.isManual(_globalPrefs) && saved.isNotEmpty) {
     return saved;
+  }
+
+  // Naming a guess would put another city's name next to its times as though
+  // it were the user's own. Better to say nothing and let the screen say so.
+  if (coordinates.isGuess) {
+    return '';
   }
 
   return LocationService.describe(

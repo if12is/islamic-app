@@ -20,8 +20,10 @@ import 'qibla_page.dart';
 import 'travel_mode_page.dart';
 import '../../../../core/widgets/custom_loader.dart';
 import '../../../../shared/providers/app_providers.dart';
+import '../../domain/entities/prayer_times_entity.dart';
 import '../providers/prayer_times_providers.dart';
 import '../widgets/city_change_banner.dart';
+import '../widgets/location_guess_banner.dart';
 import '../widgets/location_picker_sheet.dart';
 import '../widgets/prayer_day_hero.dart';
 import '../widgets/prayer_log_card.dart';
@@ -62,15 +64,9 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
     final locationAsync = ref.watch(currentLocationCoordinatesProvider);
     final selectedMethod = ref.watch(prayerMethodProvider);
 
-    const fallbackCoordinates = UserCoordinates(
-      latitude: 31.0345728,
-      longitude: 30.4676864,
-    );
-
-    final coordinates = locationAsync.maybeWhen(
-      data: (value) => value,
-      orElse: () => fallbackCoordinates,
-    );
+    // The last place saved, or nothing until the first fix — never a city the
+    // user is not in.
+    final coordinates = locationAsync.value ?? savedUserCoordinates();
 
     final method = ref
         .watch(sharedPreferencesProvider)
@@ -81,17 +77,25 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
           orElse: () => selectedMethod,
         );
 
-    final params = PrayerTimesParams(
-      latitude: coordinates.latitude,
-      longitude: coordinates.longitude,
-      method: method,
-    );
+    final params =
+        coordinates == null
+            ? null
+            : PrayerTimesParams(
+              latitude: coordinates.latitude,
+              longitude: coordinates.longitude,
+              method: method,
+            );
 
-    final prayerTimesAsync = ref.watch(prayerTimesProvider(params));
+    final prayerTimesAsync =
+        params == null
+            ? const AsyncValue<PrayerTimesEntity>.loading()
+            : ref.watch(prayerTimesProvider(params));
 
     Future<void> refreshAll() async {
-      ref.invalidate(currentLocationCoordinatesProvider);
-      ref.invalidate(prayerTimesProvider(params));
+      retryLocation(ref);
+      if (params != null) {
+        ref.invalidate(prayerTimesProvider(params));
+      }
     }
 
     return AppScaffold(
@@ -123,8 +127,10 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
                       icon: Icons.refresh_rounded,
                       style: AppButtonStyle.primary,
                       onPressed: () {
-                        ref.invalidate(currentLocationCoordinatesProvider);
-                        ref.invalidate(prayerTimesProvider(params));
+                        retryLocation(ref);
+                        if (params != null) {
+                          ref.invalidate(prayerTimesProvider(params));
+                        }
                       },
                     ),
                   ],
@@ -176,7 +182,9 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
                             : Icons.my_location_rounded,
                     onLocationTap: () async {
                       await LocationPickerSheet.show(context);
-                      ref.invalidate(prayerTimesProvider(params));
+                      if (params != null) {
+                        ref.invalidate(prayerTimesProvider(params));
+                      }
                     },
                   ),
                 ),
@@ -267,6 +275,7 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
+                const LocationGuessBanner(),
                 const CityChangeBanner(),
 
                 const PrayerLogCard(),
