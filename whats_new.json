@@ -1,22 +1,22 @@
 {
   "ar": [
+    "عرض الصفحات: السحب لليمين يقلّب للصفحة التالية، وفي آخر السورة يكمل في السورة التي بعدها بدل الرجوع.",
     "في آخر السورة اسحب الصفحة جانبًا لتكمل في السورة التالية، مع إشارة متحركة تدلك. يمكن إيقافه من إعدادات المصحف.",
     "الآية التي تُتلى صارت أوضح على الصفحات الفاتحة، وألوان التجويد لا تتعارض مع التحديد على أي لون.",
     "خط العناوين الجديد «المسيري»، ويمكنك الرجوع لريم كوفي أو تجربة عارف رقعة من الإعدادات.",
     "تحديد الآية في المصحف أخف وأشفّ، وواضح على كل ألوان الصفحات.",
     "التسميع والاستماع داخل السورة أسلس على الهواتف المتوسطة والضعيفة، وتوقّف التلاوة تلقائياً عند بدء التسميع.",
     "تحديد الموقع أدق: لم يعد التطبيق يفتح على مدينة لا تخصّك، وإن لم يجدك يخبرك بالسبب ويدعك تختار مدينتك.",
-    "واجهة جديدة بالزجاج السائل: شريط سفلي عائم ومشغّل مصغّر فوقه، وبحث سريع في القرآن، وافتتاحية متحرّكة.",
-    "المصحف: أشكال جديدة لعنوان السورة وألوان صفحات (أخضر وأزرق)، ومشغّل مصغّر بشريط تقدّم."
+    "واجهة جديدة بالزجاج السائل: شريط سفلي عائم ومشغّل مصغّر فوقه، وبحث سريع في القرآن، وافتتاحية متحرّكة."
   ],
   "en": [
+    "Page view: swiping right now turns to the next page, and at the end of a Surah it carries on to the next one instead of going back.",
     "At the end of a Surah, swipe the page sideways to carry on to the next, with a moving hint. Turn it off in the reader settings.",
     "The verse being recited is clearer on the light pages, and tajweed colours no longer clash with the highlight on any page colour.",
     "A new title font, El Messiri. Switch back to Reem Kufi or try Aref Ruqaa in Settings.",
     "The highlight on a verse in the reader is lighter and more see-through, and still clear on every page colour.",
     "Recitation check and listening inside a surah run smoother on mid-range and older phones, and playback pauses when you start the check.",
     "Better location: the app no longer opens on a city that is not yours. If it cannot find you, it says why and lets you pick your city.",
-    "A new Liquid Glass look: a floating tab bar with a mini-player above it, quick Quran search, and an animated opening.",
-    "Quran: new surah-title shapes and page colours (green, blue), plus a mini-player with a progress bar."
+    "A new Liquid Glass look: a floating tab bar with a mini-player above it, quick Quran search, and an animated opening."
   ]
 }
