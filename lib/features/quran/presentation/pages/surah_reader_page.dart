@@ -203,6 +203,9 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
   final ValueNotifier<bool> _atEnd = ValueNotifier<bool>(false);
   final ValueNotifier<double> _swipePull = ValueNotifier<double>(0);
 
+  /// Page-by-page view: whether the page on screen is the Surah's last.
+  final ValueNotifier<bool> _onLastPage = ValueNotifier<bool>(false);
+
   void _checkAtEnd() {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
@@ -222,6 +225,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     _pageController?.dispose();
     _scrollController.dispose();
     _atEnd.dispose();
+    _onLastPage.dispose();
     _swipePull.dispose();
     _releaseScreenSettings();
     super.dispose();
@@ -1402,61 +1406,100 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       return const SizedBox.shrink();
     }
 
-    _pageController ??= PageController(
-      initialPage: _pages.indexOf(_headerPage).clamp(0, _pages.length - 1),
-    );
+    if (_pageController == null) {
+      final initial = _pages.indexOf(_headerPage).clamp(0, _pages.length - 1);
+      _pageController = PageController(initialPage: initial);
+      _onLastPage.value = initial == _pages.length - 1;
+    }
 
-    return PageView.builder(
-      controller: _pageController,
-      // RTL: swiping from the left edge moves forward, like turning a Mushaf.
-      reverse:
-          context.isAppRtl || settings.verseLanguage != VerseLanguage.english,
-      itemCount: _pages.length,
-      onPageChanged: _onPageChanged,
-      itemBuilder: (context, index) {
-        final page = _pages[index];
-        final verses = _versesOnPage(page);
-        final blocks = _verseBlocks(
-          verses,
-          settings,
-          palette,
-          bookmarkedVerses,
-          playingKey,
-          showEnglish:
-              !context.isAppRtl &&
-              settings.verseLanguage == VerseLanguage.english,
-        );
+    final nextSurah = _nextSurahNumber;
+    final swipeOn = settings.swipeToNextSurah && nextSurah != null;
+    final lastPage = _pages.length - 1;
 
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            settings.horizontalPadding,
-            topInset + 8,
-            settings.horizontalPadding,
-            150,
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: _paperDecoration(palette, framed: true),
+    // Arabic runs right to left, so the first page sits on the right and the
+    // next one is reached by a swipe to the right, like turning a Mushaf. In
+    // an Arabic app the page view is already laid out that way by the text
+    // direction, and reversing it on top of that turned every swipe the wrong
+    // way round: the pages went back, and the end of al-Baqarah led nowhere.
+    // It is only reversed where the app reads left to right but the verses
+    // do not.
+    final versesRtl =
+        context.isAppRtl || settings.verseLanguage != VerseLanguage.english;
+    final layoutRtl = Directionality.of(context) == TextDirection.rtl;
+
+    return OverscrollToNextSurah(
+      enabled: swipeOn,
+      atEnd: _onLastPage,
+      progress: _swipePull,
+      onCommit: _goToNextSurah,
+      child: PageView.builder(
+        controller: _pageController,
+        reverse: versesRtl != layoutRtl,
+        itemCount: _pages.length,
+        onPageChanged: (index) {
+          _onLastPage.value = index == lastPage;
+          _onPageChanged(index);
+        },
+        itemBuilder: (context, index) {
+          final page = _pages[index];
+          final verses = _versesOnPage(page);
+          final blocks = _verseBlocks(
+            verses,
+            settings,
+            palette,
+            bookmarkedVerses,
+            playingKey,
+            showEnglish:
+                !context.isAppRtl &&
+                settings.verseLanguage == VerseLanguage.english,
+          );
+
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              settings.horizontalPadding,
+              topInset + 8,
+              settings.horizontalPadding,
+              150,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ...blocks,
-                const SizedBox(height: 18),
-                Center(
-                  child: Text(
-                    '${context.tr('page_word')} ${_localizedNumber(page)}',
-                    style: TextStyle(
-                      color: palette.accent,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: _paperDecoration(palette, framed: true),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ...blocks,
+                      const SizedBox(height: 18),
+                      Center(
+                        child: Text(
+                          '${context.tr('page_word')} ${_localizedNumber(page)}',
+                          style: TextStyle(
+                            color: palette.accent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                // The last page says where it leads, and shows the pull.
+                if (swipeOn && index == lastPage)
+                  Center(
+                    child: SwipeNextHint(
+                      atEnd: _onLastPage,
+                      progress: _swipePull,
+                      nextName: QuranLocalService.surahInfo(nextSurah).nameAr,
+                      palette: palette,
+                    ),
+                  ),
               ],
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 

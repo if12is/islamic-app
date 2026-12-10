@@ -135,6 +135,93 @@ class _SwipeToNextGestureState extends State<SwipeToNextGesture>
   }
 }
 
+/// The same hand movement for the page-by-page view, where the sideways drag
+/// already belongs to the pages. Pulling further forward on the last page
+/// shows up as overscroll, which is measured here instead of dragged.
+class OverscrollToNextSurah extends StatefulWidget {
+  const OverscrollToNextSurah({
+    super.key,
+    required this.enabled,
+    required this.atEnd,
+    required this.progress,
+    required this.onCommit,
+    required this.child,
+  });
+
+  final bool enabled;
+  final ValueListenable<bool> atEnd;
+  final ValueNotifier<double> progress;
+  final VoidCallback onCommit;
+  final Widget child;
+
+  @override
+  State<OverscrollToNextSurah> createState() => _OverscrollToNextSurahState();
+}
+
+class _OverscrollToNextSurahState extends State<OverscrollToNextSurah>
+    with SingleTickerProviderStateMixin {
+  static const double _fullPull = 0.34;
+
+  late final AnimationController _snap = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  )..addListener(() => widget.progress.value = _from * (1 - _snap.value));
+
+  double _from = 0;
+  double _travelled = 0;
+
+  @override
+  void dispose() {
+    _snap.dispose();
+    super.dispose();
+  }
+
+  bool _onNotification(ScrollNotification notification) {
+    if (!widget.enabled || notification.metrics.axis != Axis.horizontal) {
+      return false;
+    }
+    if (notification is ScrollStartNotification) {
+      _snap.stop();
+      _travelled = 0;
+    } else if (notification is OverscrollNotification &&
+        notification.dragDetails != null &&
+        widget.atEnd.value) {
+      final width = MediaQuery.sizeOf(context).width;
+      _travelled = math.max(0, _travelled + notification.overscroll);
+      widget.progress.value = (_travelled / (width * _fullPull)).clamp(
+        0.0,
+        1.0,
+      );
+    } else if (notification is ScrollEndNotification) {
+      if (widget.progress.value >= 1) {
+        widget.onCommit();
+      } else if (widget.progress.value > 0) {
+        _from = widget.progress.value;
+        _snap.forward(from: 0);
+      }
+      _travelled = 0;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sign = forwardSign(context);
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onNotification,
+      child: ValueListenableBuilder<double>(
+        valueListenable: widget.progress,
+        child: widget.child,
+        builder:
+            (context, value, child) => Transform.translate(
+              offset: Offset(sign * 44 * Curves.easeOut.transform(value), 0),
+              child: child,
+            ),
+      ),
+    );
+  }
+}
+
 /// The line under the last verse that says there is more, and shows it
 /// moving as the reader pulls. It plays only while the end is on screen.
 class SwipeNextHint extends StatefulWidget {
