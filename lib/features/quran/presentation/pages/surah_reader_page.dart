@@ -1758,13 +1758,14 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
             menuWidth: 232,
             autoAdjustToScreen: true,
             menuPadding: const EdgeInsets.all(AppSpacing.md),
-            // Solid, and in the page's own colours. The menu opens in the app's
-            // overlay, outside the chrome theme the toolbar is dressed in, so
-            // its glass and its default white labels followed the *app's*
-            // brightness: a light Mushaf page under a dark app gave a pale
-            // panel with pale words, and the entries could not be read.
-            settings: null,
-            opaqueColor: tokens.surfaceRaised,
+            // Glass, as before. Only the labels are set here: the menu opens in
+            // the app's overlay, outside the chrome theme the toolbar is dressed
+            // in, so the glass's own default labels followed the *app's*
+            // brightness — white on a dark app over a pale Mushaf page, which
+            // could not be read. `tokens` here are the page's, so the labels
+            // are dark over a light page and light over a dark one.
+            settings: glass.isSolid ? null : AppGlass.denseSettingsOf(context),
+            opaqueColor: glass.isSolid ? tokens.surfaceRaised : null,
             menuSemanticLabel: context.tr('more_word'),
             items: [
               lg.GlassMenuItem(
