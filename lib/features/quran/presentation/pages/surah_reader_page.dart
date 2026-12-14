@@ -1758,13 +1758,19 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
             menuWidth: 232,
             autoAdjustToScreen: true,
             menuPadding: const EdgeInsets.all(AppSpacing.md),
-            settings: glass.isSolid ? null : AppGlass.denseSettingsOf(context),
-            opaqueColor: glass.isSolid ? tokens.surfaceRaised : null,
+            // Solid, and in the page's own colours. The menu opens in the app's
+            // overlay, outside the chrome theme the toolbar is dressed in, so
+            // its glass and its default white labels followed the *app's*
+            // brightness: a light Mushaf page under a dark app gave a pale
+            // panel with pale words, and the entries could not be read.
+            settings: null,
+            opaqueColor: tokens.surfaceRaised,
             menuSemanticLabel: context.tr('more_word'),
             items: [
               lg.GlassMenuItem(
                 icon: Icon(Icons.bookmark_add_outlined, color: tokens.ink),
                 title: context.tr('add_bookmark'),
+                titleStyle: _menuTitleStyle(tokens),
                 onTap: () {
                   final verse = _verses.firstWhere(
                     (item) => item.key == _selectedKey,
@@ -1776,6 +1782,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
               lg.GlassMenuItem(
                 icon: Icon(Icons.graphic_eq_rounded, color: tokens.ink),
                 title: context.tr('player'),
+                titleStyle: _menuTitleStyle(tokens),
                 onTap: () => PlayerSheet.show(this.context, _verses),
               ),
               lg.GlassMenuItem(
@@ -1788,12 +1795,14 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                 title: context.tr(
                   _autoScrolling ? 'stop_scroll' : 'auto_scroll',
                 ),
+                titleStyle: _menuTitleStyle(tokens),
                 isSelected: _autoScrolling,
                 onTap: _toggleAutoScroll,
               ),
               lg.GlassMenuItem(
                 icon: Icon(Icons.tune_rounded, color: tokens.ink),
                 title: context.tr('reader_settings'),
+                titleStyle: _menuTitleStyle(tokens),
                 onTap: () => ReaderSettingsSheet.show(this.context),
               ),
             ],
@@ -1812,6 +1821,9 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       ),
     );
   }
+
+  TextStyle _menuTitleStyle(AppTokens tokens) =>
+      TextStyle(fontSize: 17, fontWeight: FontWeight.w400, color: tokens.ink);
 
   /// What this reading session is: a surah, a juz, a hizb, or a page.
   String _pageTitle() {

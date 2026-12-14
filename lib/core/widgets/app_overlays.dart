@@ -402,6 +402,16 @@ class AppMenuButton extends StatelessWidget {
                       item.icon,
                       color: item.destructive ? tokens.danger : tokens.ink,
                     ),
+            // The label follows the same tokens as the icon beside it. Left to
+            // the glass, it follows the brightness of the overlay the menu
+            // opens in, which is the *app's*, not the page it was opened
+            // from: a light page under a dark app gave white labels on a
+            // pale panel.
+            titleStyle: TextStyle(
+              color: item.destructive ? tokens.danger : tokens.ink,
+              fontSize: 17,
+              fontWeight: FontWeight.w400,
+            ),
             isDestructive: item.destructive,
             isSelected: item.selected,
             semanticsSelected: item.selected,
