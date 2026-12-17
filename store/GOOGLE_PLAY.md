@@ -1,0 +1,200 @@
+# النشر على Google Play — الدليل الكامل
+
+الحساب: **taif.dev** · المعرّف: `com.if12is.fajr` · Play Console: <https://play.google.com/console>
+
+الفكرة باختصار: كل push على `master` يبني نسخة Play (`.aab`) ويرفعها تلقائياً على Play.
+نسخة GitHub (الـ APK) تفضل زي ما هي بالتحديث الداخلي بتاعها. الاتنين بيتبنوا من نفس
+الكود؛ الفرق إن نسخة Play:
+
+| | نسخة GitHub (APK) | نسخة Google Play (AAB) |
+|---|---|---|
+| التحديث | يحمّل الـ APK من GitHub ويثبّته | من Play نفسه (In-App Update) |
+| `REQUEST_INSTALL_PACKAGES` | موجودة | **محذوفة** (ممنوعة على Play) |
+| `USE_EXACT_ALARM` | موجودة | **محذوفة** (لتطبيقات المنبّه والتقويم فقط) |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | موجودة | **محذوفة**، والتطبيق يفتح قائمة البطارية بدلها |
+| البناء | `android-apk.yml` | `play-store.yml` |
+
+---
+
+## ١) إكمال إعداد الحساب (الشريط الأزرق في الصورة)
+
+1. Play Console ← **عرض التفاصيل** في الشريط «لنشر التطبيقات، يجب إكمال عملية إعداد حساب المطوّر».
+2. أكمل **التحقق من الهوية** (بطاقة/جواز)، و**رقم الهاتف**، و**البريد الإلكتروني للتواصل**.
+3. لو الحساب **شخصي**: جوجل بتطلب التحقق من إنك عندك **جهاز Android حقيقي**. نزّل تطبيق
+   **Google Play Console** على موبايلك وسجّل دخول بنفس الحساب:
+   <https://play.google.com/store/apps/details?id=com.google.android.apps.playconsole>
+4. **التحقق من مطوّري Android** (الكارت الأخضر): التطبيقات الجديدة اللي بتتعمل من Console
+   بيتسجّل اسم الحزمة بتاعها تلقائياً. بس `com.if12is.fajr` منشور قبل كده على GitHub وUptodown،
+   فلو طلب **إثبات ملكية**، ارفع له أي APK من
+   <https://github.com/if12is/islamic-app/releases/tag/apk-latest>، لأنه موقّع بنفس المفتاح.
+   المرجع: <https://support.google.com/googleplay/android-developer/answer/16984799>
+
+## ٢) إنشاء التطبيق
+
+Play Console ← **Create app**:
+
+- App name: `الفجر` · Default language: **Arabic – ar**
+- App or game: **App** · Free or paid: **Free**
+- وافق على الإقرارات ← **Create app**
+
+## ٣) توقيع التطبيق (Play App Signing) — قرار واحد مهم
+
+أول ما ترفع أول AAB، Play هيسألك عن مفتاح التوقيع:
+
+- **(المقترح) Use Google-generated key**: أسهل حاجة. المفتاح المخزّن في GitHub Secrets
+  هيبقى «مفتاح الرفع» (upload key) ومش هتحتاج تعمل حاجة تانية.
+  العيب: اللي مثبّت نسخة GitHub مش هيقدر يحدّث لنسخة Play فوقها. لازم يمسح القديمة ويثبّت
+  من Play. يقدر يحافظ على بياناته بالنسخة الاحتياطية من الإعدادات قبل المسح.
+- **Use existing key**: نسخة Play ونسخة GitHub يبقوا نفس التوقيع، فينفع التحديث من واحدة
+  للتانية. بس محتاج ملف الـ keystore الأصلي على جهازك (اللي اتعمل بـ
+  `scripts/mint-signing-key.sh`) وتشغّل أداة PEPK بنفسك من الخطوات اللي Play بيعرضها.
+
+## ٤) ربط GitHub بـ Play (الرفع التلقائي)
+
+### أ. حساب خدمة في Google Cloud
+
+1. فعّل **Google Play Android Developer API**:
+   <https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com> ← **Enable**
+   (اعمل مشروع جديد لو مفيش، باسم `fajr-play` مثلاً).
+2. اعمل Service Account:
+   <https://console.cloud.google.com/iam-admin/serviceaccounts> ← **Create service account**
+   - الاسم: `github-play-upload` ← Create and continue ← **من غير أي Role** ← Done.
+3. افتح الحساب ← تبويب **Keys** ← **Add key** ← **Create new key** ← **JSON** ← هيتحمّل ملف.
+   **الملف ده سرّي، متبعتهوش في الشات لأي حد.**
+4. انسخ إيميل الحساب (`github-play-upload@….iam.gserviceaccount.com`).
+
+### ب. إدّيله صلاحية في Play Console
+
+Play Console ← **Users and permissions** ← **Invite new users**:
+
+- Email: إيميل حساب الخدمة.
+- **App permissions** ← اختار «الفجر» ← فعّل:
+  - Release to production, exclude devices, and use Play App Signing
+  - Release apps to testing tracks
+  - Manage testing tracks and edit tester lists
+- **Invite user**. ملحوظة: الصلاحية ممكن تاخد لحد ٢٤ ساعة على ما تشتغل.
+
+### ج. حط المفتاح في GitHub
+
+1. <https://github.com/if12is/islamic-app/settings/secrets/actions/new>
+   - Name: `PLAY_SERVICE_ACCOUNT_JSON`
+   - Secret: افتح ملف الـ JSON بأي محرر نصوص، انسخ **كل** محتواه، والصقه هنا.
+2. (اختياري) <https://github.com/if12is/islamic-app/settings/variables/actions/new>
+   - `PLAY_TRACK`: `internal` (الافتراضي)، أو `alpha` أثناء الاختبار المغلق، أو `production`
+     بعد الموافقة.
+   - `PLAY_RELEASE_STATUS`: `completed` (الافتراضي)، أو `draft` لو عايز تراجع كل إصدار بإيدك
+     قبل ما يتنشر.
+
+## ٥) أول رفع لازم يكون بإيدك
+
+الـ API بتاع Play **مش بيقدر يعمل أول إصدار** لتطبيق جديد.
+
+1. افتح <https://github.com/if12is/islamic-app/actions/workflows/play-store.yml> ← آخر تشغيل
+   ← **Artifacts** ← نزّل `Fajr-play-…` وفكّ الضغط ← هتلاقي `app-release.aab`.
+2. Play Console ← الفجر ← **Test and release → Testing → Internal testing** ← **Create new release**
+   ← ارفع الـ `app-release.aab` ← اختار طريقة التوقيع (البند ٣) ← **Next** ← **Save and publish**.
+3. من بعد كده كل push على `master` يرفع لوحده على المسار اللي في `PLAY_TRACK`، ومعاه
+   «ما الجديد» بالعربي والإنجليزي من `whats_new.json`.
+4. لو عايز ترفع يدوي على مسار معيّن: Actions ← **Google Play** ← **Run workflow** واختار المسار.
+
+## ٦) شرط الحساب الشخصي: ١٢ مختبر × ١٤ يوم
+
+لو الحساب **شخصي** (اتعمل بعد ١٣ نوفمبر ٢٠٢٣)، مش هتقدر تطلب النشر للعامة قبل:
+
+- **Closed testing** فيه **١٢ مختبر على الأقل** عاملين opt-in
+- لمدة **١٤ يوم متواصلين**
+
+المرجع: <https://support.google.com/googleplay/android-developer/answer/14151465>
+
+الخطوات:
+
+1. **Testing → Closed testing** ← Create track (أو استخدم Alpha) ← **Testers**:
+   اعمل Google Group، أو قائمة إيميلات فيها ١٥ أو أكتر من حسابات Gmail، عشان لو حد خرج متقعش
+   تحت ١٢.
+2. ارفع إصدار على المسار ده. حط `PLAY_TRACK=alpha` في GitHub Variables وكل push هيوصل للمختبرين.
+3. ابعت للمختبرين **رابط الانضمام (opt-in link)**. لازم كل واحد يضغطه ويثبّت من Play.
+4. اطلب منهم يفتحوا التطبيق كام مرة خلال الأسبوعين. جوجل بتسأل عن تفاعلهم.
+5. بعد ١٤ يوم: **Dashboard → Apply for production** وجاوب على الأسئلة (مين المختبرين، إيه
+   اللي اتحسّن، ليه التطبيق جاهز).
+
+> حساب **المؤسسة** (Organization، محتاج D-U-N-S) معفي من الشرط ده.
+
+## ٧) محتوى التطبيق (App content) — الإجابات الجاهزة
+
+Play Console ← **Policy and programs → App content**. جاوب كده:
+
+| البند | الإجابة |
+|---|---|
+| **Privacy policy** | `https://if12is.github.io/islamic-app/privacy.html` |
+| **App access** | All functionality is available without special access |
+| **Ads** | No, my app does not contain ads |
+| **Content rating** | الاستبيان: Category = **Reference, News, or Educational**، وجاوب No على كل أسئلة العنف والمحتوى الجنسي واللغة والمقامرة والمخدرات، وNo على تفاعل المستخدمين وتبادل المحتوى ومشاركة الموقع مع مستخدمين آخرين. الناتج المتوقع: **Everyone / 3+** |
+| **Target audience** | **13–15، 16–17، 18+** (متختارش أقل من ١٣، عشان متدخلش في سياسة العائلات Families). Appeals to children: **No** |
+| **News app** | No |
+| **Data safety** | الجدول تحت |
+| **Government app** | No |
+| **Financial features** | My app doesn't provide any financial features (حاسبة الزكاة حساب محلي، مش خدمة مالية) |
+| **Health** | My app does not have any health features |
+| **Exact alarm (لو ظهر)** | نسخة Play مش بتطلب `USE_EXACT_ALARM`. بتستخدم `SCHEDULE_EXACT_ALARM` اللي المستخدم يوافق عليها من الإعدادات. |
+| **Full-screen intent** | اختار **Alarm**: «الأذان يظهر فوق شاشة القفل في وقت الصلاة، زي المنبّه، والمستخدم هو اللي بيفعّله» |
+| **Foreground service** | `mediaPlayback`: تشغيل التلاوة والشاشة مقفولة مع أزرار التحكم. `specialUse`: إشعار ثابت بالصلاة الجاية والعدّ التنازلي، المستخدم بيفعّله من الإعدادات. **مطلوب رابط فيديو** (YouTube غير مُدرج) لكل واحد: سجّل الشاشة وإنت بتشغّل سورة وبتقفل الشاشة، وإنت بتفعّل «الصلاة القادمة في شريط الإشعارات». |
+
+### Data safety — الإجابات
+
+- Does your app collect or share any of the required user data types? **Yes**
+- Is all data encrypted in transit? **Yes** (كل الاتصالات HTTPS)
+- Do you provide a way for users to request that their data is deleted? **No** (مفيش حساب، كل
+  البيانات على الجهاز وبتتمسح لما تمسح التطبيق)
+
+| نوع البيانات | Collected | Shared | معالجة لحظية (Ephemeral) | إلزامي؟ | الغرض |
+|---|---|---|---|---|---|
+| **Location → Approximate** | Yes | No | Yes | Optional | App functionality |
+| **Location → Precise** | Yes | No | Yes | Optional | App functionality |
+
+باقي الأنواع (الحسابات، الإيميل، الصور، **الصوت**، الملفات، سجل التصفح، التحليلات، الأعطال،
+معرّفات الجهاز): **لا**. الميكروفون بيشتغل على الجهاز ومفيش صوت بيطلع منه، وده مش بيتعدّ «جمع
+بيانات» في Data safety.
+
+## ٨) صفحة المتجر (Main store listing)
+
+| الحقل | منين |
+|---|---|
+| App name | `الفجر` |
+| Short description (٨٠ حرف) | `store/listing.md` ← «الوصف القصير» |
+| Full description | `store/listing.md` ← «الوصف الطويل» |
+| App icon 512×512 | `store/play/icon-512.png` |
+| Feature graphic 1024×500 | `store/play/feature-graphic.png` |
+| Phone screenshots (من ٢ لـ ٨) | `ads/cards/*.png` (1080×1920). المقترح: home، prayer_times، quran، reader، azkar، wird، prayer_tools، home_dark |
+| Category | **Lifestyle** |
+| Contact email | **إيميل حقيقي بتقرا عليه** (إلزامي) |
+| Website | `https://if12is.github.io/islamic-app/` |
+
+> متستخدمش `ads/screens/*.png`: نسبتهم أطول من ٢:١ وPlay بيرفضهم. استخدم `ads/cards`.
+> للإنجليزي: **Add translations → English (United States)**، وخد النص الإنجليزي من نفس الملف.
+
+## ٩) المتطلبات التقنية (اتظبطت خلاص في الكود)
+
+- **Target API 36**: إلزامي لكل تطبيق جديد أو تحديث من ٣١ أغسطس ٢٠٢٦. الكود بياخده من Flutter
+  3.50 (`targetSdk = 36`). المرجع: <https://support.google.com/googleplay/android-developer/answer/11926878>
+- **صفحات 16 KB**: مكتبات ffmpeg متراصّة على 16 KB، والـ workflow بيفحص كل مكتبة 64-bit
+  ويوقف البناء لو فيه مشكلة.
+- **AAB** بدل APK، مع ملف الـ mapping (للأعطال المشوّشة) مرفوع مع كل إصدار.
+- **التحديث من Play بس** في نسخة Play (سياسة Device and Network Abuse).
+- الصلاحيات المقيّدة اتشالت من نسخة Play، والـ workflow بيفشل لو رجعت بالغلط.
+- `minSdk 24` (Android 7) ← بيشتغل على كل الأجهزة من ٢٠١٦ لحد دلوقتي.
+
+## ١٠) الحاجات المطلوبة منك (Checklist)
+
+- [ ] تكمّل التحقق من الحساب (الهوية، الهاتف، والجهاز لو الحساب شخصي).
+- [ ] تقولّي الحساب **شخصي ولا مؤسسة**.
+- [ ] تعمل التطبيق في Console (البند ٢).
+- [ ] تختار طريقة التوقيع (البند ٣)، والمقترح Google-generated.
+- [ ] تعمل Service Account وتحط `PLAY_SERVICE_ACCOUNT_JSON` في GitHub Secrets (البند ٤).
+  **متبعتليش الملف في الشات.**
+- [ ] **إيميل تواصل حقيقي** للمتجر. `support@alfajr.app` اللي في التطبيق غالباً مش شغال، قولّي
+  الإيميل الصح وأنا أغيّره في التطبيق.
+- [ ] تقولّي «ارفع» عشان الكود ده يدخل `master` ويتبني أول AAB.
+- [ ] ترفع أول AAB بإيدك (البند ٥).
+- [ ] ١٥ إيميل Gmail أو أكتر للمختبرين، لو الحساب شخصي (البند ٦).
+- [ ] فيديوهين قصيرين للـ Foreground service (البند ٧).
+- [ ] تملا App content والـ Store listing بالإجابات اللي فوق.

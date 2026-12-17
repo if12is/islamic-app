@@ -11,11 +11,13 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/constants/distribution.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/hijri_service.dart';
 import '../../../../core/services/notification_router.dart';
 import '../../../../core/services/notification_scheduler.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/services/play_update_service.dart';
 import '../../../../core/services/seasonal_theme.dart';
 import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -138,6 +140,10 @@ class _HomePageState extends ConsumerState<HomePage>
   }
 
   Future<void> _offerUpdateIfDue() async {
+    if (AppDistribution.isPlayStore) {
+      await PlayUpdateService.checkIfDue(appPreferences);
+      return;
+    }
     await ref.read(appUpdateProvider.notifier).checkIfDue();
     if (!mounted) {
       return;

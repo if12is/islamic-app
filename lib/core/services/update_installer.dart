@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:ota_update/ota_update.dart';
 
+import '../constants/distribution.dart';
 import '../utils/app_logger.dart';
 
 /// Where a download has got to.
@@ -66,8 +67,12 @@ class UpdateInstaller {
 
   static StreamSubscription<OtaEvent>? _subscription;
 
+  /// Never in the Google Play build: Play forbids an app it distributes from
+  /// installing updates by any other route.
   static bool get isSupported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !AppDistribution.isPlayStore &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android;
 
   /// Fetch [url] and start the install, reporting progress as it goes.
   static Stream<UpdateProgress> download(String url, {String? fileName}) {

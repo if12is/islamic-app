@@ -20,6 +20,12 @@ fun signingValue(property: String, environment: String): String? =
     (keystoreProperties.getProperty(property) ?: System.getenv(environment))
         ?.takeIf { it.isNotBlank() }
 
+// The Google Play build. Set FAJR_STORE=play (CI does) and pass
+// --dart-define=STORE=play to flutter; the first strips what Play's policies
+// forbid from the manifest (src/playStore/AndroidManifest.xml), the second
+// switches the app to Play's update flow.
+val playStoreBuild = System.getenv("FAJR_STORE") == "play"
+
 val storeFilePath = signingValue("storeFile", "ANDROID_KEYSTORE_PATH")
 val hasReleaseKey = storeFilePath != null && rootProject.file(storeFilePath).exists()
 
@@ -70,6 +76,12 @@ android {
                 keyAlias = signingValue("keyAlias", "ANDROID_KEY_ALIAS")
                 keyPassword = signingValue("keyPassword", "ANDROID_KEY_PASSWORD")
             }
+        }
+    }
+
+    if (playStoreBuild) {
+        sourceSets.getByName("release") {
+            manifest.srcFile("src/playStore/AndroidManifest.xml")
         }
     }
 

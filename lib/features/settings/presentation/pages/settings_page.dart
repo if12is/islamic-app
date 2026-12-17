@@ -6,10 +6,12 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/constants/distribution.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/models/notification_preferences.dart';
 import '../../../../core/services/backup_service.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/services/play_update_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/app_logger.dart';
@@ -335,10 +337,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           AppListTile(
             icon: Icons.system_update_alt_rounded,
             title: context.tr('app_update'),
-            subtitle: _updateSubtitle(context),
+            subtitle:
+                AppDistribution.isPlayStore
+                    ? context.tr('app_update_play_desc')
+                    : _updateSubtitle(context),
             chevron: true,
             onTap:
-                () => AppUpdateDialog.present(context, ref, forceCheck: true),
+                AppDistribution.isPlayStore
+                    ? _checkPlayUpdate
+                    : () =>
+                        AppUpdateDialog.present(context, ref, forceCheck: true),
           ),
           AppListTile(
             icon: Icons.photo_library_rounded,
@@ -451,6 +459,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   // ---------------------------------------------------------------- update
+
+  /// The Play build: Play owns updates, so ask it, and fall back to the
+  /// store listing when it cannot be asked.
+  Future<void> _checkPlayUpdate() async {
+    final outcome = await PlayUpdateService.checkNow();
+    if (!mounted) return;
+    switch (outcome) {
+      case PlayUpdateOutcome.started:
+        return;
+      case PlayUpdateOutcome.upToDate:
+        AppToast.show(
+          context,
+          context.tr('app_update_play_latest'),
+          type: AppToastType.success,
+        );
+      case PlayUpdateOutcome.unavailable:
+        await launchUrl(
+          Uri.parse(AppDistribution.playStoreUrl),
+          mode: LaunchMode.externalApplication,
+        );
+    }
+  }
 
   String _updateSubtitle(BuildContext context) {
     final state = ref.watch(appUpdateProvider);

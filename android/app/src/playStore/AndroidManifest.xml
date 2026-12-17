@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Merged over the main manifest only for the Google Play build
+  (FAJR_STORE=play, see app/build.gradle.kts). It removes what Play's policies
+  forbid or restrict for an app like this one:
+
+  * REQUEST_INSTALL_PACKAGES and the OTA file provider: an app distributed on
+    Play may update only through Play (Device and Network Abuse policy). The
+    Play build uses Play's in-app update API instead.
+  * USE_EXACT_ALARM: reserved for apps whose core function is an alarm clock
+    or a calendar. SCHEDULE_EXACT_ALARM stays; the app already asks the user
+    to allow it, and checks it in the delivery check.
+  * REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: Play allows it only for a short list
+    of use cases. Without it the app opens the battery-optimisation settings
+    list instead, where the user can exclude it by hand.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.USE_EXACT_ALARM"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:node="remove" />
+
+    <application>
+        <provider
+            android:name="sk.fourq.otaupdate.OtaUpdateFileProvider"
+            android:authorities="${applicationId}.ota_update_provider"
+            tools:node="remove" />
+    </application>
+</manifest>
