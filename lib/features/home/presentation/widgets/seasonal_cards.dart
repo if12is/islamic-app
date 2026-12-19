@@ -170,8 +170,6 @@ class _SeasonCard extends StatelessWidget {
     this.trailing,
     this.band = _Band.none,
     this.event = SeasonalEvent.ramadan,
-    this.accent,
-    this.onTap,
   });
 
   final String title;
@@ -179,8 +177,6 @@ class _SeasonCard extends StatelessWidget {
   final Widget child;
   final _Band band;
   final SeasonalEvent event;
-  final Color? accent;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -191,8 +187,6 @@ class _SeasonCard extends StatelessWidget {
     return Stack(
       children: [
         AppCard(
-          accent: accent,
-          onTap: onTap,
           padding: EdgeInsets.fromLTRB(
             AppSpacing.lg,
             hasBand ? 26 : AppSpacing.lg,

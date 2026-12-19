@@ -26,6 +26,7 @@ import '../../data/models/azkar_models.dart';
 import '../../data/tasbeeh_link.dart';
 import '../../data/tasbeeh_store.dart';
 import '../../domain/azkar_share_copy.dart';
+import '../../domain/azkar_share_set.dart';
 import '../widgets/azkar_motion.dart';
 import '../widgets/tasbeeh_dial.dart';
 import 'all_azkar_categories_page.dart';
@@ -184,7 +185,9 @@ class _AzkarPageState extends ConsumerState<AzkarPage> {
       return;
     }
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => AzkarSharePage(period: period)),
+      MaterialPageRoute<void>(
+        builder: (_) => AzkarSharePage(set: AzkarShareSet.period(period)),
+      ),
     );
   }
 

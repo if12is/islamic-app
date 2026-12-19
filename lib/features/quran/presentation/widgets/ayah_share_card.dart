@@ -1,221 +1,183 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/utils/app_logger.dart';
-import '../../data/services/quran_local_service.dart';
-import '../providers/reader_settings_provider.dart';
+import '../../../../core/share/share_shell.dart';
+import '../../../../core/share/share_style.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../data/services/quran_local_service.dart';
 
-/// Background styles for a shared verse card.
-enum AyahCardStyle { emerald, night, parchment }
-
-/// Renders a verse as a shareable image.
+/// A verse (or a few) as a picture, on whichever background the user chose.
 ///
-/// The card is composed off-screen and handed straight to the platform share
-/// sheet, so sharing a verse never leaves a stray file behind in the gallery.
+/// The Quran text is the app's own bundled text in the reading the user has
+/// open; nothing here retypes it. What the card looks like — background,
+/// layout, shape, type — is the [ShareStyle]; this widget only decides what
+/// goes on it.
 class AyahShareCard extends StatelessWidget {
   const AyahShareCard({
     super.key,
-    required this.verse,
+    required this.verses,
     required this.style,
-    this.fontFamily = 'AmiriQuran',
+    this.translation,
+    this.layer = ShareLayer.all,
   });
 
-  final QuranVerse verse;
-  final AyahCardStyle style;
-  final String fontFamily;
+  final List<QuranVerse> verses;
+  final ShareStyle style;
 
-  static const double cardSize = 1080;
+  /// English under the Arabic, when the user asked for it and it is loaded.
+  final String? translation;
+  final ShareLayer layer;
+
+  String get _surah => verses.isEmpty ? '' : verses.first.surahNameAr;
+
+  /// `٥` or `٥–٦`.
+  String get rangeLabel {
+    if (verses.isEmpty) {
+      return '';
+    }
+    final first = toArabicDigits('${verses.first.numberInSurah}');
+    if (verses.length == 1) {
+      return first;
+    }
+    return '$first–${toArabicDigits('${verses.last.numberInSurah}')}';
+  }
+
+  /// Type size from the amount of text and the shape of the card, so a short
+  /// verse is large and a long one still sits on one card.
+  static double autoSize(
+    int length,
+    ShareRatio ratio, {
+    bool translated = false,
+  }) {
+    final shape = switch (ratio) {
+      ShareRatio.wide => 0.8,
+      ShareRatio.square => 0.86,
+      ShareRatio.post => 0.94,
+      ShareRatio.story => 1.0,
+    };
+    final base = switch (length) {
+      <= 40 => 104.0,
+      <= 90 => 86.0,
+      <= 160 => 70.0,
+      <= 280 => 58.0,
+      <= 450 => 48.0,
+      _ => 40.0,
+    };
+    return (base * shape).roundToDouble() * (translated ? 0.88 : 1);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = _theme(style);
-
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Container(
-        width: cardSize,
-        height: cardSize,
-        decoration: BoxDecoration(gradient: theme.gradient),
-        padding: const EdgeInsets.all(88),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-              decoration: BoxDecoration(
-                border: Border.all(color: theme.accent, width: 2),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                'سورة ${verse.surahNameAr}',
-                style: TextStyle(
-                  fontFamily: AppTextStyles.displayFamily,
-                  fontSize: 40,
-                  color: theme.accent,
-                ),
-              ),
-            ),
-            const Spacer(),
-            Text(
-              verse.text,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: fontFamily,
-                fontSize: _fontSizeFor(verse.text),
-                height: 2.0,
-                color: theme.text,
-              ),
-            ),
-            const SizedBox(height: 48),
-            Text(
-              '﴿ ${_arabicNumber(verse.numberInSurah)} ﴾',
-              style: TextStyle(
-                fontFamily: 'AmiriQuran',
-                fontSize: 44,
-                color: theme.accent,
-              ),
-            ),
-            const Spacer(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.mosque, color: theme.muted, size: 32),
-                const SizedBox(width: 12),
-                Text(
-                  'الفجر · تطبيق إسلامي',
-                  style: TextStyle(
-                    fontFamily: AppTextStyles.displayFamily,
-                    fontSize: 30,
-                    color: theme.muted,
+    final bottom = style.layout == ShareLayout.bottom;
+    final minimal = style.layout == ShareLayout.minimal;
+    final header =
+        minimal
+            ? null
+            : Builder(
+              builder:
+                  (_) => ShareChip(
+                    'سورة $_surah',
+                    sub:
+                        bottom && style.showSource
+                            ? (verses.length > 1
+                                ? 'الآيات $rangeLabel'
+                                : 'الآية $rangeLabel')
+                            : null,
                   ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+            );
+
+    return ShareCard.composed(
+      style: style,
+      layer: layer,
+      header: header,
+      body: Builder(builder: _body),
     );
   }
 
-  /// Long verses need smaller type to stay on one card.
-  static double _fontSizeFor(String text) {
-    if (text.length > 600) {
-      return 40;
-    }
-    if (text.length > 320) {
-      return 52;
-    }
-    if (text.length > 150) {
-      return 64;
-    }
-    return 78;
-  }
+  Widget _body(BuildContext context) {
+    final t = ShareCardScope.of(context);
+    final ink = t.ink;
+    final length = verses.map((v) => v.text).join(' ').length;
+    final size =
+        style.fontSize ??
+        autoSize(length, style.ratio, translated: translation != null);
 
-  static String _arabicNumber(int value) => toArabicDigits('$value');
+    final spans = <InlineSpan>[
+      for (var i = 0; i < verses.length; i++) ...[
+        TextSpan(text: '${verses[i].text} '),
+        TextSpan(
+          text:
+              '﴿${toArabicDigits('${verses[i].numberInSurah}')}﴾${i == verses.length - 1 ? '' : ' '}',
+          style: TextStyle(
+            fontFamily: 'AmiriQuran',
+            fontSize: size * 0.66,
+            color: ink.accent,
+          ),
+        ),
+      ],
+    ];
 
-  static _CardTheme _theme(AyahCardStyle style) {
-    switch (style) {
-      case AyahCardStyle.emerald:
-        return const _CardTheme(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [Color(0xFF07231A), Color(0xFF0B6B4F)],
+    final bottom = style.layout == ShareLayout.bottom;
+    final minimal = style.layout == ShareLayout.minimal;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text.rich(
+          TextSpan(children: spans),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: style.font.family,
+            fontSize: size,
+            height: 2.0,
+            color: ink.text,
           ),
-          text: Color(0xFFF3F8F5),
-          accent: Color(0xFFE9C349),
-          muted: Color(0xB3F3F8F5),
-        );
-      case AyahCardStyle.night:
-        return const _CardTheme(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF0B0F14), Color(0xFF1B2430)],
+        ),
+        if (translation != null && translation!.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(top: size * 0.4 * 0.65),
+            child: FractionallySizedBox(
+              widthFactor: 0.86,
+              child: Text(
+                translation!,
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: size * 0.4,
+                  height: 1.55,
+                  fontWeight: FontWeight.w400,
+                  color: ink.muted,
+                ),
+              ),
+            ),
           ),
-          text: Color(0xFFEDF1F5),
-          accent: Color(0xFF7FD8B6),
-          muted: Color(0xB3EDF1F5),
-        );
-      case AyahCardStyle.parchment:
-        return const _CardTheme(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [Color(0xFFF6ECD8), Color(0xFFE6D2AE)],
+        if (style.showOrnament && !minimal)
+          Padding(
+            padding: EdgeInsets.only(top: size * 0.55 * 0.5),
+            child: const ShareOrnament(width: 300),
           ),
-          text: Color(0xFF3E3016),
-          accent: Color(0xFF8A5A17),
-          muted: Color(0xB33E3016),
-        );
-    }
+        if (style.showSource && !bottom)
+          Padding(
+            padding: EdgeInsets.only(top: size * 0.4 * 0.5),
+            child: ShareSourceLine(
+              'سورة $_surah · $rangeLabel',
+              size: (size * 0.4).clamp(27.0, 60.0),
+            ),
+          ),
+      ],
+    );
   }
 }
 
-class _CardTheme {
-  const _CardTheme({
-    required this.gradient,
-    required this.text,
-    required this.accent,
-    required this.muted,
-  });
-
-  final LinearGradient gradient;
-  final Color text;
-  final Color accent;
-  final Color muted;
-}
-
-/// Builds the image and opens the share sheet.
+/// Sharing a verse as plain text.
 class AyahSharing {
   AyahSharing._();
 
-  /// Share the verse as plain text.
   static Future<void> shareText(QuranVerse verse) async {
     final text =
         '${verse.text}\n\n﴿ سورة ${verse.surahNameAr} — الآية '
         '${verse.numberInSurah} ﴾';
     await SharePlus.instance.share(ShareParams(text: text));
-  }
-
-  /// Render the verse card and share it as a PNG.
-  static Future<bool> shareImage({
-    required QuranVerse verse,
-    required AyahCardStyle style,
-    ReaderFont font = ReaderFont.amiriQuran,
-    Size? targetSize,
-  }) async {
-    try {
-      final controller = ScreenshotController();
-      final bytes = await controller.captureFromWidget(
-        AyahShareCard(verse: verse, style: style, fontFamily: font.family),
-        delay: const Duration(milliseconds: 120),
-        targetSize:
-            targetSize ??
-            const Size(AyahShareCard.cardSize, AyahShareCard.cardSize),
-        pixelRatio: 1,
-      );
-
-      await _shareBytes(bytes, verse);
-      return true;
-    } catch (e, stack) {
-      AppLogger.error('Failed to share verse image', e, stack);
-      return false;
-    }
-  }
-
-  static Future<void> _shareBytes(Uint8List bytes, QuranVerse verse) async {
-    final fileName = 'ayah_${verse.surahNumber}_${verse.numberInSurah}.png';
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile.fromData(bytes, mimeType: 'image/png', name: fileName)],
-        fileNameOverrides: [fileName],
-      ),
-    );
   }
 }

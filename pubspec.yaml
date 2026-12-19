@@ -74,6 +74,7 @@ flutter:
     - assets/data/
     - assets/images/
     - assets/images/cards/
+    - assets/images/share/
     - assets/icons/
     - assets/audio/
     - assets/video/
