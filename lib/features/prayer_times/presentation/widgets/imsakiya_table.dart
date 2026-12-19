@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -9,13 +8,13 @@ import '../../../../core/services/notification_scheduler.dart';
 import '../../../../core/services/prayer_calculation_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
-import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/widgets/app_cards.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_overlays.dart';
 import '../../../../shared/providers/app_providers.dart';
+import '../pages/imsakiya_share_page.dart';
 import 'imsakiya_poster.dart';
 
 /// The Ramadan timetable: imsak, fajr, and iftar for every day of the month.
@@ -95,7 +94,6 @@ class ImsakiyaTable extends ConsumerWidget {
                             () => _shareImage(
                               context,
                               rows,
-                              languageCode,
                               ref.read(locationLabelProvider).value ?? '',
                             ),
                       ),
@@ -259,81 +257,52 @@ class ImsakiyaTable extends ConsumerWidget {
   String _weekdayName(BuildContext context, DateTime date) =>
       weekdayNames(context)[date.weekday % 7];
 
-  /// Render the poster off-screen and share it as an image.
-  Future<void> _shareImage(
+  /// Open the share studio: the month, ten-day cards, or today.
+  void _shareImage(
     BuildContext context,
     List<_ImsakiyaRow> rows,
-    String languageCode,
     String locationLabel,
-  ) async {
-    final preparing = context.tr('preparing_image');
-    final failed = context.tr('share_failed');
+  ) {
+    final arabicWeekdays = [
+      for (final key in const [
+        'weekday_sunday',
+        'weekday_monday',
+        'weekday_tuesday',
+        'weekday_wednesday',
+        'weekday_thursday',
+        'weekday_friday',
+        'weekday_saturday',
+      ])
+        AppLocalizations.translate('ar', key),
+    ];
+    final today = HijriService.fromGregorian(DateTime.now());
+    final isThisMonth = today.hYear == hijriYear && today.hMonth == hijriMonth;
 
-    final poster = ImsakiyaPoster(
-      hijriYear: hijriYear,
-      locationLabel:
-          locationLabel.isEmpty
-              ? context.tr('location_unknown')
-              : locationLabel,
-      labels: ImsakiyaPosterLabels(
-        title: context.tr('imsakiya'),
-        dayNumber: context.tr('ramadan_month'),
-        date: context.tr('gregorian'),
-        weekday: context.tr('weekday'),
-        imsak: context.tr('imsak'),
-        fajr: context.tr('fajr'),
-        iftar: context.tr('iftar'),
-        footer: context.tr('imsakiya_footer'),
-        appName: context.tr('app_title'),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder:
+            (_) => ImsakiyaSharePage(
+              hijriYear: hijriYear,
+              hijriMonth: hijriMonth,
+              today: isThisMonth ? today.hDay : null,
+              locationLabel:
+                  locationLabel.isEmpty
+                      ? AppLocalizations.translate('ar', 'location_unknown')
+                      : locationLabel,
+              entries: [
+                for (final row in rows)
+                  ImsakiyaEntry(
+                    hijriDay: row.hijriDay,
+                    gregorian: row.gregorian,
+                    weekday: arabicWeekdays[row.gregorian.weekday % 7],
+                    imsak: NotificationPlanner.formatClock(row.imsak, 'ar'),
+                    fajr: NotificationPlanner.formatClock(row.fajr, 'ar'),
+                    maghrib: NotificationPlanner.formatClock(row.maghrib, 'ar'),
+                  ),
+              ],
+            ),
       ),
-      entries: [
-        for (final row in rows)
-          ImsakiyaEntry(
-            hijriDay: row.hijriDay,
-            gregorian: row.gregorian,
-            weekday: _weekdayName(context, row.gregorian),
-            imsak: NotificationPlanner.formatClock(row.imsak, languageCode),
-            fajr: NotificationPlanner.formatClock(row.fajr, languageCode),
-            maghrib: NotificationPlanner.formatClock(row.maghrib, languageCode),
-          ),
-      ],
     );
-
-    final dismissPreparing = AppToast.show(
-      context,
-      preparing,
-      type: AppToastType.info,
-    );
-
-    try {
-      // Measured, not guessed: a guessed height clipped the last days of the
-      // month and left Flutter's overflow stripes across the image.
-      final bytes = await ScreenshotController().captureFromLongWidget(
-        poster,
-        delay: const Duration(milliseconds: 200),
-        pixelRatio: 1,
-        constraints: const BoxConstraints(
-          minWidth: ImsakiyaPoster.width,
-          maxWidth: ImsakiyaPoster.width,
-        ),
-      );
-
-      dismissPreparing();
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(bytes, mimeType: 'image/png', name: 'imsakiya.png'),
-          ],
-          fileNameOverrides: const ['imsakiya.png'],
-        ),
-      );
-    } catch (e, stack) {
-      AppLogger.error('Failed to render the imsakiya poster', e, stack);
-      dismissPreparing();
-      if (context.mounted) {
-        AppToast.show(context, failed, type: AppToastType.error);
-      }
-    }
   }
 
   Future<void> _share(
