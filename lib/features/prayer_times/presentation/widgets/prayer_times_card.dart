@@ -17,6 +17,7 @@ class PrayerRowData {
     required this.time,
     required this.icon,
     required this.state,
+    this.tag,
   });
 
   final String id;
@@ -24,6 +25,9 @@ class PrayerRowData {
   final String time;
   final IconData icon;
   final PrayerRowState state;
+
+  /// A seasonal note under the name — «إمساك», «الإفطار», «تكبير التشريق».
+  final String? tag;
 }
 
 /// The five times, written out in one flat card.
@@ -189,6 +193,31 @@ class _PrayerRow extends StatelessWidget {
                       color: nameColour,
                     ),
                   ),
+                  if (data.tag != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.gold.withValues(alpha: 0.22),
+                          borderRadius: AppRadii.pillAll,
+                        ),
+                        child: Text(
+                          data.tag!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption(
+                            context,
+                            fontSize: 11,
+                            height: 1.4,
+                            color: tokens.goldInk,
+                          ).copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
                   if (status != null)
                     Row(
                       mainAxisSize: MainAxisSize.min,

@@ -110,21 +110,25 @@ void main() {
   });
 
   group('Seasonal dressing', () {
-    test('changes the accent but never the identity', () {
+    test('repaints the atmosphere but never the identity', () {
       for (final event in SeasonalEvent.values) {
         for (final base in [AppTokens.light, AppTokens.dark]) {
           final dressed = SeasonalTheme.dress(base, event);
 
           expect(dressed.brand, base.brand, reason: '$event kept the brand');
-          expect(dressed.ground, base.ground, reason: '$event kept the ground');
-          expect(dressed.ink, base.ink, reason: '$event kept the ink');
+          expect(dressed.brandDeep, base.brandDeep);
+          expect(dressed.danger, base.danger);
+          expect(dressed.isDark, base.isDark);
 
           if (event != SeasonalEvent.none) {
+            expect(dressed.gold, isNot(base.gold), reason: '$event accent');
             expect(
-              dressed.gold,
-              isNot(base.gold),
-              reason: '$event should change the accent',
+              dressed.ground,
+              isNot(base.ground),
+              reason: '$event is an atmosphere, not a tint',
             );
+          } else {
+            expect(dressed.ground, base.ground);
           }
         }
       }
@@ -137,13 +141,60 @@ void main() {
           for (final stop in dressed.heroGradient) {
             expect(
               _contrast(dressed.onGold, stop),
-              greaterThan(3),
-              reason: '$event hero stop $stop',
+              greaterThan(4.5),
+              reason: '$event ${base.isDark ? 'dark' : 'light'} hero $stop',
             );
           }
         }
       }
     });
+
+    // The same rules the default themes meet, for every season and mode.
+    for (final event in SeasonalEvent.values) {
+      if (event == SeasonalEvent.none) {
+        continue;
+      }
+      for (final base in [AppTokens.light, AppTokens.dark]) {
+        final name = '${event.name} ${base.isDark ? 'dark' : 'light'}';
+        test('$name: text is readable on every surface', () {
+          final t = SeasonalTheme.dress(base, event);
+          for (final (surfaceName, surface) in [
+            ('ground', t.ground),
+            ('groundAlt', t.groundAlt),
+            ('surface', t.surface),
+            ('surfaceRaised', t.surfaceRaised),
+          ]) {
+            expect(_contrast(t.ink, surface), greaterThan(7), reason: 'ink $surfaceName');
+            expect(
+              _contrast(t.inkMuted, surface),
+              greaterThan(4.5),
+              reason: 'inkMuted $surfaceName',
+            );
+            expect(
+              _contrast(t.inkFaint, surface),
+              greaterThanOrEqualTo(4.5),
+              reason: 'inkFaint $surfaceName',
+            );
+            expect(
+              _contrast(t.goldInk, surface),
+              greaterThanOrEqualTo(4.5),
+              reason: 'goldInk $surfaceName',
+            );
+            expect(
+              _contrast(t.gold, surface),
+              greaterThanOrEqualTo(3),
+              reason: 'gold $surfaceName',
+            );
+          }
+          expect(_contrast(t.brand, t.ground), greaterThan(3), reason: 'brand');
+          expect(
+            _contrast(t.onGold, t.gold),
+            greaterThanOrEqualTo(4.5),
+            reason: 'onGold on gold',
+          );
+        });
+      }
+    }
   });
 
   group('Themes are built from tokens', () {
@@ -170,7 +221,15 @@ void main() {
       final offenders = <String>[];
       final allowed = {
         'lib/core/theme/design_tokens.dart',
-        'lib/core/services/seasonal_theme.dart',
+        // Seasonal palettes: the approved proposal's hex values, one object per
+        // season and mode (the tests below measure every pair).
+        'lib/core/theme/design_seasons.dart',
+        // Drawn illustration — a lantern's brass, a balloon, a palm — not
+        // interface colour, so it does not follow the tokens.
+        'lib/core/widgets/seasonal_ornaments.dart',
+        'lib/core/widgets/seasonal_banner_art.dart',
+        'lib/core/widgets/seasonal_banner.dart',
+        'lib/core/widgets/seasonal_decor.dart',
         // The reading themes are a deliberate, separate palette: paper, sepia
         // and night are reading surfaces, not app chrome.
         'lib/features/quran/presentation/providers/reader_settings_provider.dart',

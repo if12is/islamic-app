@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/seasonal_theme.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
@@ -28,6 +29,47 @@ import '../widgets/location_picker_sheet.dart';
 import '../widgets/prayer_day_hero.dart';
 import '../widgets/prayer_log_card.dart';
 import '../widgets/prayer_times_card.dart';
+
+/// A seasonal note for a prayer row, only while the theme is the calendar's own
+/// season (a pinned theme worn out of season must not say "iftar").
+extension _SeasonalPrayerTags on _PrayerTimesPageState {
+  String? _seasonalTag(BuildContext context, String prayerId) {
+    final state = ref.watch(seasonalStateProvider);
+    if (!state.counters) {
+      return null;
+    }
+    switch (state.event) {
+      case SeasonalEvent.ramadan:
+        return switch (prayerId) {
+          'fajr' => context.tr('seasonal_tag_imsak'),
+          'maghrib' => context.tr('seasonal_tag_iftar'),
+          'isha' => context.tr('seasonal_tag_tarawih'),
+          _ => null,
+        };
+      case SeasonalEvent.lastTenNights:
+        return switch (prayerId) {
+          'fajr' => context.tr('seasonal_tag_imsak'),
+          'maghrib' => context.tr('seasonal_tag_iftar'),
+          'isha' => context.tr('seasonal_tag_qiyam'),
+          _ => null,
+        };
+      case SeasonalEvent.eidAdha:
+        final p = state.phase;
+        final done =
+            appPreferences.getBool(
+              'seasonal_tashreeq_${p.hijriYear}_${p.hijriDay}_$prayerId',
+            ) ??
+            false;
+        return done
+            ? context.tr('seasonal_tag_tashreeq_done')
+            : context.tr('seasonal_tag_tashreeq');
+      case SeasonalEvent.eidFitr:
+      case SeasonalEvent.dhulHijjah:
+      case SeasonalEvent.none:
+        return null;
+    }
+  }
+}
 
 class PrayerTimesPage extends ConsumerStatefulWidget {
   const PrayerTimesPage({super.key});
@@ -204,6 +246,7 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
                         name: PrayerSlot.displayName(context, slot.prayer.name),
                         time: PrayerSlot.clock(context, slot.time),
                         icon: PrayerSlot.iconFor(slot.prayer.name),
+                        tag: _seasonalTag(context, slot.id),
                         state:
                             day.current?.id == slot.id
                                 ? PrayerRowState.current

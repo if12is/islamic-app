@@ -13,11 +13,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/distribution.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/services/hijri_service.dart';
 import '../../../../core/services/notification_router.dart';
 import '../../../../core/services/notification_scheduler.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/play_update_service.dart';
+import '../../../../core/services/seasonal_settings.dart';
 import '../../../../core/services/seasonal_theme.dart';
 import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -63,7 +63,8 @@ import '../../../../core/widgets/app_shell_scope.dart';
 import '../../../../core/widgets/now_playing_strip.dart';
 import '../widgets/shell_search_sheet.dart';
 import '../widgets/shell_tab_bar.dart';
-import '../widgets/ramadan_card.dart';
+import '../widgets/seasonal_cards.dart';
+import '../widgets/seasonal_prompt.dart';
 
 // --- MAIN PAGE (CONTROLS NAV) ---
 
@@ -376,8 +377,12 @@ class _HomeDashboard extends ConsumerWidget {
 
                         const LocationGuessBanner(),
 
+                        const SeasonalPromptHost(),
                         const _SeasonalHeader(),
-                        const StaggeredEntrance(index: 1, child: RamadanCard()),
+                        const StaggeredEntrance(
+                          index: 1,
+                          child: SeasonalCardsSection(),
+                        ),
                         const StaggeredEntrance(
                           index: 1,
                           child: _LastReadHero(),
@@ -734,35 +739,30 @@ class _ErrorState extends StatelessWidget {
   }
 }
 
-/// Ramadan and the Eids dress the top of the dashboard.
+/// A season dresses the top of the dashboard: the banner, and — when the theme
+/// was pinned by hand — a quiet chip that says so and unpins in one tap.
 class _SeasonalHeader extends ConsumerWidget {
   const _SeasonalHeader();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final season = ref.watch(seasonalEventProvider);
-    final override = ref.watch(seasonalOverrideProvider);
-    if (season == SeasonalEvent.none) {
+    final state = ref.watch(seasonalStateProvider);
+    if (!state.active) {
       return const SizedBox.shrink();
     }
-
-    final offset = ref.watch(prayerCalculationSettingsProvider).hijriOffsetDays;
-    final hijri = HijriService.fromGregorian(
-      DateTime.now(),
-      offsetDays: offset,
-    );
-    final isRamadan = HijriService.isRamadan(hijri.hMonth);
 
     return StaggeredEntrance(
       index: 1,
       child: Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (override != null) _previewStrip(context, ref),
+            if (state.pinnedByUser) _pinnedChip(context, ref, state),
             SeasonalBanner(
-              event: season,
-              hijriDay: isRamadan ? hijri.hDay : null,
+              event: state.event,
+              phase: state.phase,
+              offSeason: state.offSeason,
             ),
           ],
         ),
@@ -770,40 +770,52 @@ class _SeasonalHeader extends ConsumerWidget {
     );
   }
 
-  /// A forced season is easy to forget and would ship as a bug, so it says so
-  /// on the home screen and offers the way back in the same tap.
-  Widget _previewStrip(BuildContext context, WidgetRef ref) {
+  /// "Pinned: Ramadan ✕" — a theme worn by choice, never by accident.
+  Widget _pinnedChip(BuildContext context, WidgetRef ref, SeasonalState state) {
     final tokens = context.tokens;
+    final name = context.tr(SeasonalTheme.nameKey(state.event));
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.md,
-        AppSpacing.xs,
-        AppSpacing.xs,
-        AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: tokens.danger.withValues(alpha: 0.12),
-        borderRadius: AppRadii.smAll,
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.visibility_outlined, size: 15, color: tokens.danger),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              context.tr('seasonal_preview_active'),
-              style: AppTextStyles.caption(context, color: tokens.danger),
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Semantics(
+          button: true,
+          label: context.tr('seasonal_unpin'),
+          child: GestureDetector(
+            onTap:
+                () => ref
+                    .read(seasonalSettingsProvider.notifier)
+                    .setMode(SeasonalMode.auto),
+            child: Container(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
+              decoration: BoxDecoration(
+                color: tokens.gold.withValues(alpha: 0.18),
+                borderRadius: AppRadii.pillAll,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.push_pin_rounded, size: 14, color: tokens.goldInk),
+                  const SizedBox(width: 6),
+                  Text(
+                    context
+                        .tr('seasonal_status_pinned')
+                        .replaceAll('{name}', name),
+                    style: AppTextStyles.caption(
+                      context,
+                      fontSize: 12,
+                      height: 1.4,
+                      color: tokens.goldInk,
+                    ).copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(Icons.close_rounded, size: 15, color: tokens.goldInk),
+                ],
+              ),
             ),
           ),
-          AppGlassButton(
-            label: context.tr('seasonal_preview_exit'),
-            style: AppButtonStyle.quiet,
-            onPressed:
-                () => ref.read(seasonalOverrideProvider.notifier).set(null),
-          ),
-        ],
+        ),
       ),
     );
   }

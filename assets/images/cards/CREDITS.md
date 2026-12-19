@@ -17,7 +17,9 @@ Settings -> Photo credits (`lib/core/widgets/photo_credits.dart`).
 | `ramadan.webp` | Ramadan banner | Lanterns Illuminated (cropped) | Basmala Ahmed Abd0 | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Lanterns_Illuminated.jpg |
 | `night.webp` | Last-ten-nights banner | Stars and Milky Way over Åbyfjorden 2 (cropped) | W.carter | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Stars_and_Milky_Way_over_%C3%85byfjorden_2.jpg |
 | `eid.webp` | Eid al-Fitr banner | Crescent moon 2025 (re-framed on a wider dark canvas; the original background is a flat dark sky) | gjdonatiello | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Crescent_moon_2025.jpg |
-| `dunes.webp` | Eid al-Adha banner | Muscat desert sunset (Unsplash) - originally https://unsplash.com/photos/12IHVEFRacQ | Giorgio Parravicini | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Muscat_desert_sunset_(Unsplash).jpg |
+| `dunes.webp` | Banners of the first ten of Dhul-Hijjah, the Day of Arafah and Eid al-Adha | Muscat desert sunset (Unsplash) - originally https://unsplash.com/photos/12IHVEFRacQ | Giorgio Parravicini | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Muscat_desert_sunset_(Unsplash).jpg |
+
+On the four seasonal banners (`ramadan`, `night`, `eid`, `dunes`) the picture is shown under a tint in the season's colours with ornaments drawn over it (see `lib/core/widgets/seasonal_banner.dart`); the files themselves are unchanged.
 
 CC0 files need no credit; they are listed anyway. The two CC BY files
 (`dusk.webp`, `ayah.webp`) must keep their credit - the in-app list does.

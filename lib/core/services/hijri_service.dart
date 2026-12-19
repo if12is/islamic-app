@@ -7,6 +7,7 @@ class HijriEvent {
     required this.month,
     required this.day,
     this.isFasting = false,
+    this.contested = false,
   });
 
   /// Localization key for the event name.
@@ -17,6 +18,12 @@ class HijriEvent {
 
   /// Whether the day is commonly fasted, so the UI can mark it.
   final bool isFasting;
+
+  /// Scholars differ on the date, or on whether the night is marked at all
+  /// (Mawlid, the Isra' and Mi'raj, mid-Sha'ban). The calendar still lists it
+  /// as information, with a «مختلف فيه» note — it gets no decoration and no
+  /// reminder anywhere in the app.
+  final bool contested;
 }
 
 /// Hijri conversions and the events the calendar highlights.
@@ -44,9 +51,9 @@ class HijriService {
   static const List<HijriEvent> events = [
     HijriEvent(key: 'event_islamic_new_year', month: 1, day: 1),
     HijriEvent(key: 'event_ashura', month: 1, day: 10, isFasting: true),
-    HijriEvent(key: 'event_mawlid', month: 3, day: 12),
-    HijriEvent(key: 'event_isra_miraj', month: 7, day: 27),
-    HijriEvent(key: 'event_mid_shaban', month: 8, day: 15),
+    HijriEvent(key: 'event_mawlid', month: 3, day: 12, contested: true),
+    HijriEvent(key: 'event_isra_miraj', month: 7, day: 27, contested: true),
+    HijriEvent(key: 'event_mid_shaban', month: 8, day: 15, contested: true),
     HijriEvent(key: 'event_ramadan_start', month: 9, day: 1, isFasting: true),
     // The 27th is the most likely night in the reports, not a certainty; the
     // wording in the UI says so, and every odd night of the last ten is
@@ -140,4 +147,37 @@ class HijriService {
   /// The odd nights of the last ten — where Laylat al-Qadr is sought.
   static bool isOddNightOfLastTen(int month, int day) =>
       isLastTenOfRamadan(month, day) && day.isOdd;
+
+  /// The Day of Arafah, 9 Dhul-Hijjah.
+  static bool isArafah(int month, int day) => month == 12 && day == 9;
+
+  /// The days of Tashreeq, 11-13 Dhul-Hijjah.
+  static bool isTashreeq(int month, int day) =>
+      month == 12 && day >= 11 && day <= 13;
+
+  /// The white days, 13-15 of any month.
+  static bool isWhiteDay(int day) => day >= 13 && day <= 15;
+
+  /// Whole days from [from] (a Gregorian day) to the next occurrence of the
+  /// Hijri [month]/[day], counted on the user's calendar. Zero means today.
+  static int daysUntil(
+    DateTime from,
+    int month,
+    int day, {
+    int offsetDays = 0,
+  }) {
+    final today = DateTime(from.year, from.month, from.day);
+    final hijri = fromGregorian(today, offsetDays: offsetDays);
+    var year = hijri.hYear;
+    var target = toGregorian(year, month, day, offsetDays: offsetDays);
+    if (target.isBefore(today)) {
+      year += 1;
+      target = toGregorian(year, month, day, offsetDays: offsetDays);
+    }
+    return DateTime.utc(
+      target.year,
+      target.month,
+      target.day,
+    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  }
 }

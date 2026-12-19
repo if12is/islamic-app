@@ -257,7 +257,15 @@ void main() {
           for (final event in SeasonalEvent.values)
             if (event != SeasonalEvent.none) ...[
               const SizedBox(height: 16),
-              SeasonalBanner(event: event, hijriDay: 21),
+              SeasonalBanner(
+                event: event,
+                phase: const SeasonalPhase(
+                  hijriYear: 1448,
+                  hijriMonth: 9,
+                  hijriDay: 21,
+                  oddNight: true,
+                ),
+              ),
             ],
         ],
       ),
@@ -305,7 +313,14 @@ void main() {
           Scaffold(
             body: Padding(
               padding: const EdgeInsets.all(20),
-              child: SeasonalBanner(event: SeasonalEvent.ramadan, hijriDay: 3),
+              child: SeasonalBanner(
+                event: SeasonalEvent.ramadan,
+                phase: const SeasonalPhase(
+                  hijriYear: 1448,
+                  hijriMonth: 9,
+                  hijriDay: 3,
+                ),
+              ),
             ),
           ),
           bundle: _BrokenBundle(),

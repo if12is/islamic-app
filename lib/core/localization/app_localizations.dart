@@ -31,15 +31,15 @@ class AppLocalizations {
       'last_read_position': 'Verse {verse} of {total} · page {page}',
       'season_ramadan_greeting': 'Ramadan Kareem',
       'season_ramadan_subtitle':
-          'A month of Quran — your wird, the timetable, and the nights are all here.',
+          'The month of the Quran — your wird,\nyour times and your night prayer, in one place.',
       'season_last_ten_greeting': 'The last ten nights',
       'season_last_ten_subtitle':
-          'Laylat al-Qadr is sought in the odd nights — strive in all of them.',
+          'Seek Laylat al-Qadr in the odd nights —\nmost likely the night of the 27th.',
       'season_eid_fitr_greeting': 'Eid Mubarak',
-      'season_eid_fitr_subtitle': 'May Allah accept from us and from you.',
+      'season_eid_fitr_subtitle': 'May Allah accept from us\nand from you.',
       'season_eid_adha_greeting': 'Eid Adha Mubarak',
       'season_eid_adha_subtitle':
-          'The days of Tashreeq: remembrance, takbir, and gratitude.',
+          'The days of Tashreeq:\nremembrance, takbir and gratitude.',
       'qibla_no_sensor': 'This device has no compass sensor.',
       'qibla_calibrate':
           'Compass accuracy is low — move the phone in a figure of eight.',
@@ -176,18 +176,6 @@ class AppLocalizations {
           'Every piece of the design system on one screen. Switch mood and season here to check a pairing in seconds instead of on the day it ships.',
       'design_gallery_glass':
           'Glass needs something scrolling underneath it, or it is just a grey rectangle.',
-      'seasonal_preview': 'Preview seasons',
-      'seasonal_preview_desc':
-          'Wear any season on any day to check its colours, banner and opening before it arrives. The app stays dressed for it until you switch back to automatic.',
-      'seasonal_preview_auto': 'Automatic (by the Hijri date)',
-      'seasonal_preview_auto_none':
-          'No season today — the app wears its usual colours.',
-      'seasonal_preview_has_intro': 'Has an opening film',
-      'seasonal_preview_no_intro': 'No opening film yet',
-      'seasonal_preview_play': 'Play the opening',
-      'seasonal_preview_live': 'Live preview',
-      'seasonal_preview_active': 'Season preview is on',
-      'seasonal_preview_exit': 'Back to automatic',
       'delivery_title': 'Will the adhan actually arrive?',
       'delivery_subtitle':
           'The settings above say what should happen. This says what the system will really allow while your phone is asleep.',
@@ -1566,14 +1554,14 @@ class AppLocalizations {
       'last_read_position': 'الآية {verse} من {total} · صفحة {page}',
       'season_ramadan_greeting': 'رمضان كريم',
       'season_ramadan_subtitle':
-          'شهر القرآن — وردك ومواقيتك وقيامك في مكان واحد.',
+          'شهر القرآن — وردك ومواقيتك\nوقيامك في مكان واحد.',
       'season_last_ten_greeting': 'العشر الأواخر',
       'season_last_ten_subtitle':
-          'ليلة القدر تُلتمس في الأوتار — فاجتهد في العشر كلها.',
+          'تحرّوا ليلة القدر في الليالي الوترية\nوالأرجح ليلة ٢٧.',
       'season_eid_fitr_greeting': 'عيد فطر مبارك',
-      'season_eid_fitr_subtitle': 'تقبّل الله منا ومنكم صالح الأعمال.',
+      'season_eid_fitr_subtitle': 'تقبّل الله منا ومنكم\nصالح الأعمال.',
       'season_eid_adha_greeting': 'عيد أضحى مبارك',
-      'season_eid_adha_subtitle': 'أيام التشريق: ذكرٌ وتكبيرٌ وشكر.',
+      'season_eid_adha_subtitle': 'أيام التشريق:\nذكرٌ وتكبيرٌ وشكر.',
       'qibla_no_sensor': 'لا توجد بوصلة في هذا الجهاز.',
       'qibla_calibrate': 'دقة البوصلة منخفضة — حرّك الهاتف على شكل رقم ٨.',
       'location_settings': 'الموقع',
@@ -1665,17 +1653,6 @@ class AppLocalizations {
           'كل قطع نظام التصميم في شاشة واحدة. بدّل المزاج والموسم من هنا لتكتشف أي تنافر في ثوانٍ بدل يوم الإطلاق.',
       'design_gallery_glass':
           'الزجاج يحتاج محتوى يمرّ تحته، وإلا فهو مستطيل رمادي.',
-      'seasonal_preview': 'معاينة المواسم',
-      'seasonal_preview_desc':
-          'جرّب أي موسم في أي يوم لترى ألوانه ولافتته ومقدمته قبل أن يأتي. يبقى التطبيق بزيّ الموسم حتى تعود للوضع التلقائي.',
-      'seasonal_preview_auto': 'تلقائي (حسب التاريخ الهجري)',
-      'seasonal_preview_auto_none': 'لا موسم اليوم — التطبيق بألوانه المعتادة.',
-      'seasonal_preview_has_intro': 'له مقدمة مصوّرة',
-      'seasonal_preview_no_intro': 'لا توجد مقدمة بعد',
-      'seasonal_preview_play': 'شغّل المقدمة',
-      'seasonal_preview_live': 'معاينة حيّة',
-      'seasonal_preview_active': 'وضع معاينة المواسم مفعَّل',
-      'seasonal_preview_exit': 'عودة للتلقائي',
       'delivery_title': 'هل يصل الأذان فعلاً؟',
       'delivery_subtitle':
           'الإعدادات فوق تقول ما ينبغي أن يحدث. هذا يقول ما سيسمح به النظام فعلاً والهاتف نائم.',
