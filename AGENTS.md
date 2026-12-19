@@ -444,6 +444,18 @@ commit. `test/whats_new_test.dart` checks the shape.
 
 The default `GITHUB_TOKEN` cannot write repository secrets. The **Signing key** workflow needs `SIGNING_KEY_ADMIN_TOKEN` (PAT with Secrets: Read and write), or run `./scripts/mint-signing-key.sh` locally.
 
+## Google Play edition
+
+Same code, second build: `.github/workflows/play-store.yml` builds an `.aab` on every push to
+`master` and uploads it to Play when the `PLAY_SERVICE_ACCOUNT_JSON` secret exists (track from
+the `PLAY_TRACK` variable, default `internal`). The Play edition is built with
+`FAJR_STORE=play` (Gradle merges `android/app/src/playStore/AndroidManifest.xml`, which removes
+`REQUEST_INSTALL_PACKAGES`, `USE_EXACT_ALARM`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and the
+OTA provider) and `--dart-define=STORE=play` (`AppDistribution.isPlayStore`: updates through
+`PlayUpdateService` / Play In-App Updates, never GitHub). Never add a GitHub self-update path or
+a restricted permission to the Play edition. Console steps and policy answers:
+`store/GOOGLE_PLAY.md`. Privacy policy: `docs/privacy.html` — keep it true when features change.
+
 ## Do not
 
 - Do not change `origin` to another GitHub user.

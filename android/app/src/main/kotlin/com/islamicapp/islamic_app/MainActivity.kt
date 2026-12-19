@@ -1,5 +1,6 @@
 package com.islamicapp.islamic_app
 
+import android.Manifest
 import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -172,8 +173,22 @@ class MainActivity : AudioServiceActivity() {
         return power.isIgnoringBatteryOptimizations(packageName)
     }
 
+    private fun declaresPermission(permission: String): Boolean = try {
+        packageManager
+            .getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions
+            ?.contains(permission) == true
+    } catch (error: Exception) {
+        false
+    }
+
     private fun requestIgnoreBatteryOptimizations(): Boolean {
         if (isIgnoringBatteryOptimizations()) return true
+        // The Google Play build does not declare the permission behind the
+        // direct dialog (Play restricts it), so it goes to the list instead.
+        if (!declaresPermission(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)) {
+            return openIntent(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
         return try {
             startActivity(
                 Intent(

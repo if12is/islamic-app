@@ -6,6 +6,8 @@
 library;
 
 const Map<String, String> kEnMisc = {
+  'app_update_play_desc': 'Updates arrive through Google Play.',
+  'app_update_play_latest': 'You have the latest version.',
   'display_font_title': 'Title font',
   'display_font_desc': 'The font of headings and Surah names.',
   'display_font_el_messiri': 'El Messiri',
@@ -45,6 +47,8 @@ const Map<String, String> kEnMisc = {
 };
 
 const Map<String, String> kArMisc = {
+  'app_update_play_desc': 'تصلك التحديثات عبر Google Play.',
+  'app_update_play_latest': 'لديك أحدث إصدار.',
   'display_font_title': 'خط العناوين',
   'display_font_desc': 'خط العناوين وأسماء السور.',
   'display_font_el_messiri': 'المسيري',

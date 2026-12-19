@@ -60,6 +60,7 @@ dependencies:
   webview_flutter: ^4.14.1
   webview_flutter_android: ^4.14.0
   liquid_glass_widgets: ^1.23.0
+  in_app_update: ^5.0.0
 
 dev_dependencies:
   flutter_test:
