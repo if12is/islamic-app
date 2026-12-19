@@ -9,6 +9,7 @@ import '../../../../core/widgets/fajr_mark.dart';
 import '../../../../core/widgets/motif_icon.dart';
 import '../../../../core/widgets/seasonal_art.dart';
 import '../../domain/azkar_share_copy.dart';
+import '../../domain/azkar_share_set.dart';
 
 /// One exported picture of the short morning or evening adhkar.
 ///
@@ -18,9 +19,9 @@ import '../../domain/azkar_share_copy.dart';
 enum AzkarShareDesign { mist, garden, night, parchment }
 
 class AzkarShareCard extends StatelessWidget {
-  const AzkarShareCard({super.key, required this.period, required this.design});
+  const AzkarShareCard({super.key, required this.set, required this.design});
 
-  final AzkarSharePeriod period;
+  final AzkarShareSet set;
   final AzkarShareDesign design;
 
   /// A phone status is taller than it is wide.
@@ -29,8 +30,11 @@ class AzkarShareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = AzkarShareCopy.title(period);
-    final lines = AzkarShareCopy.lines(period);
+    final title = set.title;
+    final lines = [
+      for (final item in set.items)
+        AzkarShareLine(text: item.text, count: item.count),
+    ];
     return switch (design) {
       AzkarShareDesign.mist => _MistCard(title: title, lines: lines),
       AzkarShareDesign.garden => _GardenCard(title: title, lines: lines),

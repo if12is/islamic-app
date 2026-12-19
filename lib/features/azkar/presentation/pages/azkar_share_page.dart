@@ -14,15 +14,16 @@ import '../../../../core/utils/app_logger.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
-import '../../domain/azkar_share_copy.dart';
+import '../../domain/azkar_share_set.dart';
 import '../widgets/azkar_motion.dart';
 import '../widgets/azkar_share_card.dart';
 
 /// Pick a design, see the card, then share or save the PNG.
 class AzkarSharePage extends StatefulWidget {
-  const AzkarSharePage({super.key, required this.period});
+  const AzkarSharePage({super.key, required this.set});
 
-  final AzkarSharePeriod period;
+  /// What goes on the card: a title and the lines, in order.
+  final AzkarShareSet set;
 
   @override
   State<AzkarSharePage> createState() => _AzkarSharePageState();
@@ -62,8 +63,8 @@ class _AzkarSharePageState extends State<AzkarSharePage>
   }
 
   String get _fileName {
-    final period = widget.period.name;
-    return 'azkar_${period}_${_design.name}.png';
+    final kind = widget.set.period?.name ?? 'dua';
+    return 'azkar_${kind}_${_design.name}.png';
   }
 
   Future<void> _share() async {
@@ -273,7 +274,7 @@ class _AzkarSharePageState extends State<AzkarSharePage>
                           child: RepaintBoundary(
                             key: _boundaryKey,
                             child: AzkarShareCard(
-                              period: widget.period,
+                              set: widget.set,
                               design: _design,
                             ),
                           ),

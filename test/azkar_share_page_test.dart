@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:islamic_app/core/theme/design_tokens.dart';
 import 'package:islamic_app/features/azkar/domain/azkar_share_copy.dart';
+import 'package:islamic_app/features/azkar/domain/azkar_share_set.dart';
 import 'package:islamic_app/features/azkar/presentation/pages/azkar_share_page.dart';
 
 void main() {
@@ -31,7 +32,9 @@ void main() {
               ).copyWith(textScaler: const TextScaler.linear(1.3)),
               child: child!,
             ),
-        home: const AzkarSharePage(period: AzkarSharePeriod.morning),
+        home: AzkarSharePage(
+          set: AzkarShareSet.period(AzkarSharePeriod.morning),
+        ),
       ),
     );
     await tester.pump();

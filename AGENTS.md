@@ -276,6 +276,18 @@ of an ayah, and a repeated ending (like "الناس" in An-Nas) can be matched t
 Only hifz slips are detected, not tajweed, and the screen says so. Never use the 0.x models (NPL-1.2,
 non-commercial). Web / desktop have no WebView here, so the page shows "unavailable" there.
 
+### Dua library and shareable cards
+
+`assets/data/duas.json` is the dua library behind **مكتبة الأدعية** (Azkar tab → `DuaShareLibraryPage`). It stores
+*ids and shelves*, not copies: `hisn:<chapter>:<item>` points into `azkar.json` (text and count come from there),
+`quran:<surah>:<from>[-<to>]` is only a verse range plus optional word offsets (`startWord`/`endWord`; the words are read from
+`QuranLocalService`, never retyped), and `sunnah:<slug>` carries the few authentic duas the Hisn does not have, with
+a collection+number reference and a `grade` of `sahih`/`hasan`. `DuaCatalog.build` (pure Dart) merges the three and adds the
+whole morning/evening chapters as shelves; `test/dua_catalog_test.dart` fails on a missing reference, a dangling id or a Quran
+range that does not resolve. Add a dua only after confirming wording, number and grade on a source page.
+The reader's own morning/evening card is a list of ids (`ShareSetStore`, key `azkar_share_set_<period>`, carried by the backup's
+`azkar_` prefix); no entry means the built-in `AzkarShareSet.period(...)`. `AzkarShareComposePage` edits and shares it.
+
 ### Quran data
 
 `QuranLocalService` is the single entry point: text, surah/juz/page indexes, hizb quarters,

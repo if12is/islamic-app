@@ -1,0 +1,890 @@
+{
+ "version": 1,
+ "categories": [
+  {
+   "id": "rizq",
+   "ar": "رزق",
+   "en": "Provision (rizq)",
+   "descAr": "أدعية لسعة الرزق والبركة فيه",
+   "descEn": "Duas for provision and blessing in it",
+   "titleAr": "دعاء للرزق"
+  },
+  {
+   "id": "ease",
+   "ar": "تيسير الأمور وتفريج الهم والكرب",
+   "en": "Ease, relief from worry and distress",
+   "descAr": "لتيسير الحال وكشف الهم والضيق",
+   "descEn": "For easing your affairs and lifting worry and distress",
+   "titleAr": "دعاء لتيسير الأمور"
+  },
+  {
+   "id": "debt",
+   "ar": "الدين",
+   "en": "Debt",
+   "descAr": "لقضاء الدين والاستغناء بالحلال",
+   "descEn": "For settling debt and being content with the lawful",
+   "titleAr": "دعاء لقضاء الدين"
+  },
+  {
+   "id": "istighfar",
+   "ar": "الاستغفار",
+   "en": "Seeking forgiveness",
+   "descAr": "صيغ الاستغفار والتوبة",
+   "descEn": "Forms of istighfar and repentance",
+   "titleAr": "الاستغفار"
+  },
+  {
+   "id": "sabr",
+   "ar": "الصبر والرضا",
+   "en": "Patience and contentment",
+   "descAr": "عند المصيبة والابتلاء",
+   "descEn": "For hardship and trial",
+   "titleAr": "دعاء الصبر والرضا"
+  },
+  {
+   "id": "shifa",
+   "ar": "الشفاء",
+   "en": "Healing",
+   "descAr": "للمريض ولمن يعوده",
+   "descEn": "For the sick and those who visit them",
+   "titleAr": "دعاء الشفاء"
+  },
+  {
+   "id": "parents",
+   "ar": "الوالدين",
+   "en": "Parents",
+   "descAr": "برّ الوالدين حيّين وميّتين",
+   "descEn": "For your parents, living and passed away",
+   "titleAr": "دعاء للوالدين"
+  },
+  {
+   "id": "offspring",
+   "ar": "الذرية",
+   "en": "Children",
+   "descAr": "صلاح الذرية وحفظها",
+   "descEn": "For righteous children and their protection",
+   "titleAr": "دعاء للذرية"
+  },
+  {
+   "id": "guidance",
+   "ar": "الهداية والثبات",
+   "en": "Guidance and steadfastness",
+   "descAr": "سؤال الهدى وثبات القلب",
+   "descEn": "Asking for guidance and a steady heart",
+   "titleAr": "دعاء الهداية والثبات"
+  },
+  {
+   "id": "family",
+   "ar": "الزواج والأهل",
+   "en": "Marriage and family",
+   "descAr": "للزوجين والبيت",
+   "descEn": "For the couple and the home",
+   "titleAr": "دعاء للزوجين والأهل"
+  },
+  {
+   "id": "travel",
+   "ar": "السفر",
+   "en": "Travel",
+   "descAr": "قبل السفر وفي أثنائه وعند الوداع",
+   "descEn": "Before, during and at the farewell of a journey",
+   "titleAr": "دعاء السفر"
+  },
+  {
+   "id": "knowledge",
+   "ar": "العلم",
+   "en": "Knowledge",
+   "descAr": "لطلب العلم النافع",
+   "descEn": "For beneficial knowledge",
+   "titleAr": "دعاء طلب العلم"
+  },
+  {
+   "id": "quran_jawami",
+   "ar": "أدعية جامعة من القرآن",
+   "en": "Comprehensive duas from the Quran",
+   "descAr": "أدعية الأنبياء والصالحين في القرآن",
+   "descEn": "Duas of the prophets and the righteous in the Quran",
+   "titleAr": "أدعية من القرآن الكريم"
+  },
+  {
+   "id": "sunnah_jawami",
+   "ar": "أدعية جامعة من السنة",
+   "en": "Comprehensive duas from the Sunnah",
+   "descAr": "جوامع الدعاء النبوي",
+   "descEn": "The prophetic duas that gather every good",
+   "titleAr": "أدعية من السنة النبوية"
+  }
+ ],
+ "items": [
+  {
+   "id": "hisn:hisn_40:1",
+   "categories": [
+    "rizq",
+    "debt"
+   ],
+   "reference": "سنن الترمذي ٣٥٦٣ · حسن",
+   "grade": "hasan"
+  },
+  {
+   "id": "hisn:morning:27",
+   "categories": [
+    "rizq",
+    "knowledge"
+   ],
+   "reference": "سنن ابن ماجه ٩٢٥ · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:sleep:9",
+   "categories": [
+    "debt",
+    "rizq"
+   ],
+   "reference": "صحيح مسلم ٢٧١٣",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:worry:2",
+   "categories": [
+    "ease",
+    "debt"
+   ],
+   "reference": "صحيح البخاري ٦٣٦٩",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_90:1",
+   "categories": [
+    "debt"
+   ],
+   "reference": "رواه النسائي · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_70:1",
+   "categories": [
+    "rizq"
+   ],
+   "reference": "صحيح مسلم ٢٠٤٢",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:worry:1",
+   "categories": [
+    "ease"
+   ],
+   "reference": "رواه أحمد · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:distress:1",
+   "categories": [
+    "ease"
+   ],
+   "reference": "متفق عليه (البخاري ٦٣٤٦، مسلم ٢٧٣٠)",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:distress:2",
+   "categories": [
+    "ease"
+   ],
+   "reference": "سنن أبي داود ٥٠٩٠ · حسن",
+   "grade": "hasan"
+  },
+  {
+   "id": "hisn:distress:3",
+   "categories": [
+    "ease",
+    "istighfar",
+    "sunnah_jawami"
+   ],
+   "reference": "سنن الترمذي ٣٥٠٥ · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_42:1",
+   "categories": [
+    "ease"
+   ],
+   "reference": "رواه ابن حبان ٩٧٤ · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:morning:18",
+   "categories": [
+    "ease"
+   ],
+   "reference": "سنن الترمذي ٣٥٢٤ (أوله) · حسن",
+   "grade": "hasan"
+  },
+  {
+   "id": "hisn:hisn_36:3",
+   "categories": [
+    "ease",
+    "sabr"
+   ],
+   "reference": "صحيح البخاري ٤٥٦٣",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_52:1",
+   "categories": [
+    "sabr"
+   ],
+   "reference": "صحيح مسلم ٩١٨",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:morning:6",
+   "categories": [
+    "istighfar",
+    "sunnah_jawami"
+   ],
+   "reference": "صحيح البخاري ٦٣٠٦",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_25:3",
+   "categories": [
+    "istighfar"
+   ],
+   "reference": "متفق عليه (البخاري ومسلم)",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_133:8",
+   "categories": [
+    "shifa"
+   ],
+   "reference": "متفق عليه (البخاري ٥٦٧٥، مسلم ٢١٩١)",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_48:2",
+   "categories": [
+    "shifa"
+   ],
+   "reference": "رواه أبو داود والترمذي · حسن",
+   "grade": "hasan"
+  },
+  {
+   "id": "hisn:hisn_133:6",
+   "categories": [
+    "shifa"
+   ],
+   "reference": "صحيح مسلم ٢٢٠٢",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_133:5",
+   "categories": [
+    "shifa"
+   ],
+   "reference": "رواه مسلم",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_47:1",
+   "categories": [
+    "offspring"
+   ],
+   "reference": "صحيح البخاري ٣٣٧١",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_54:1",
+   "categories": [
+    "parents"
+   ],
+   "reference": "صحيح مسلم ٩٦٣",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_78:1",
+   "categories": [
+    "family"
+   ],
+   "reference": "سنن أبي داود ٢١٣٠ · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_80:1",
+   "categories": [
+    "family",
+    "offspring"
+   ],
+   "reference": "متفق عليه (البخاري ١٤١، مسلم ١٤٣٤)",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_95:1",
+   "categories": [
+    "travel"
+   ],
+   "reference": "صحيح مسلم ١٣٤٢",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_100:1",
+   "categories": [
+    "travel"
+   ],
+   "reference": "رواه أبو داود والترمذي · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_100:2",
+   "categories": [
+    "travel"
+   ],
+   "reference": "سنن الترمذي ٣٤٤٤ · حسن",
+   "grade": "hasan"
+  },
+  {
+   "id": "hisn:hisn_99:1",
+   "categories": [
+    "travel"
+   ],
+   "reference": "سنن ابن ماجه ٢٨٢٥ · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_103:1",
+   "categories": [
+    "travel"
+   ],
+   "reference": "صحيح مسلم ٢٧٠٨",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_25:5",
+   "categories": [
+    "guidance",
+    "sunnah_jawami"
+   ],
+   "reference": "سنن أبي داود ١٥٢٢ · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "hisn:hisn_129:10",
+   "categories": [
+    "sunnah_jawami",
+    "rizq",
+    "guidance",
+    "istighfar"
+   ],
+   "reference": "صحيح مسلم ٢٦٩٧",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:muslim-2720",
+   "categories": [
+    "ease",
+    "sunnah_jawami"
+   ],
+   "textAr": "اللَّهُمَّ أَصْلِحْ لِي دِينِيَ الَّذِي هُوَ عِصْمَةُ أَمْرِي، وَأَصْلِحْ لِي دُنْيَايَ الَّتِي فِيهَا مَعَاشِي، وَأَصْلِحْ لِي آخِرَتِي الَّتِي فِيهَا مَعَادِي، وَاجْعَلِ الْحَيَاةَ زِيَادَةً لِي فِي كُلِّ خَيْرٍ، وَاجْعَلِ الْمَوْتَ رَاحَةً لِي مِنْ كُلِّ شَرٍّ.",
+   "count": 1,
+   "reference": "صحيح مسلم ٢٧٢٠",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:muslim-2721",
+   "categories": [
+    "rizq",
+    "guidance",
+    "sunnah_jawami"
+   ],
+   "textAr": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى.",
+   "count": 1,
+   "reference": "صحيح مسلم ٢٧٢١",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:ibnmajah-3846",
+   "categories": [
+    "sunnah_jawami"
+   ],
+   "textAr": "اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنَ الْخَيْرِ كُلِّهِ، عَاجِلِهِ وَآجِلِهِ، مَا عَلِمْتُ مِنْهُ وَمَا لَمْ أَعْلَمْ، وَأَعُوذُ بِكَ مِنَ الشَّرِّ كُلِّهِ، عَاجِلِهِ وَآجِلِهِ، مَا عَلِمْتُ مِنْهُ وَمَا لَمْ أَعْلَمْ.",
+   "count": 1,
+   "reference": "سنن ابن ماجه ٣٨٤٦ · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:abudawud-1544",
+   "categories": [
+    "rizq"
+   ],
+   "textAr": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْفَقْرِ وَالْقِلَّةِ وَالذِّلَّةِ، وَأَعُوذُ بِكَ مِنْ أَنْ أَظْلِمَ أَوْ أُظْلَمَ.",
+   "count": 1,
+   "reference": "سنن أبي داود ١٥٤٤ · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:tirmidhi-3513",
+   "categories": [
+    "istighfar",
+    "sunnah_jawami"
+   ],
+   "textAr": "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي.",
+   "count": 1,
+   "reference": "سنن الترمذي ٣٥١٣ · حسن صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:abudawud-1516",
+   "categories": [
+    "istighfar"
+   ],
+   "textAr": "رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ.",
+   "count": 1,
+   "reference": "سنن أبي داود ١٥١٦ · صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:muslim-2654",
+   "categories": [
+    "guidance"
+   ],
+   "textAr": "اللَّهُمَّ مُصَرِّفَ الْقُلُوبِ، صَرِّفْ قُلُوبَنَا عَلَى طَاعَتِكَ.",
+   "count": 1,
+   "reference": "صحيح مسلم ٢٦٥٤",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:tirmidhi-3522",
+   "categories": [
+    "guidance"
+   ],
+   "textAr": "يَا مُقَلِّبَ الْقُلُوبِ، ثَبِّتْ قَلْبِي عَلَى دِينِكَ.",
+   "count": 1,
+   "reference": "سنن الترمذي ٣٥٢٢ · حسن",
+   "grade": "hasan"
+  },
+  {
+   "id": "sunnah:muslim-2725",
+   "categories": [
+    "guidance",
+    "ease"
+   ],
+   "textAr": "اللَّهُمَّ اهْدِنِي وَسَدِّدْنِي، وَاذْكُرْ بِالْهُدَى هِدَايَتَكَ الطَّرِيقَ، وَالسَّدَادِ سَدَادَ السَّهْمِ.",
+   "count": 1,
+   "reference": "صحيح مسلم ٢٧٢٥",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:muslim-2722-taqwa",
+   "categories": [
+    "guidance",
+    "sunnah_jawami"
+   ],
+   "textAr": "اللَّهُمَّ آتِ نَفْسِي تَقْوَاهَا، وَزَكِّهَا أَنْتَ خَيْرُ مَنْ زَكَّاهَا، أَنْتَ وَلِيُّهَا وَمَوْلَاهَا.",
+   "count": 1,
+   "reference": "صحيح مسلم ٢٧٢٢",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:muslim-2722-ilm",
+   "categories": [
+    "knowledge"
+   ],
+   "textAr": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عِلْمٍ لَا يَنْفَعُ، وَمِنْ قَلْبٍ لَا يَخْشَعُ، وَمِنْ نَفْسٍ لَا تَشْبَعُ، وَمِنْ دَعْوَةٍ لَا يُسْتَجَابُ لَهَا.",
+   "count": 1,
+   "reference": "صحيح مسلم ٢٧٢٢",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:thabat-shaddad",
+   "categories": [
+    "guidance",
+    "sunnah_jawami"
+   ],
+   "textAr": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الثَّبَاتَ فِي الْأَمْرِ، وَالْعَزِيمَةَ عَلَى الرُّشْدِ، وَأَسْأَلُكَ شُكْرَ نِعْمَتِكَ، وَحُسْنَ عِبَادَتِكَ، وَأَسْأَلُكَ قَلْبًا سَلِيمًا، وَلِسَانًا صَادِقًا، وَأَسْأَلُكَ مِنْ خَيْرِ مَا تَعْلَمُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا تَعْلَمُ، وَأَسْتَغْفِرُكَ لِمَا تَعْلَمُ، إِنَّكَ أَنْتَ عَلَّامُ الْغُيُوبِ.",
+   "count": 1,
+   "reference": "رواه الترمذي، وصححه الألباني (الصحيحة ٣٢٢٨)",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:tirmidhi-3551",
+   "categories": [
+    "ease",
+    "guidance"
+   ],
+   "textAr": "رَبِّ أَعِنِّي وَلَا تُعِنْ عَلَيَّ، وَانْصُرْنِي وَلَا تَنْصُرْ عَلَيَّ، وَامْكُرْ لِي وَلَا تَمْكُرْ عَلَيَّ، وَاهْدِنِي وَيَسِّرِ الْهُدَى لِي، وَانْصُرْنِي عَلَى مَنْ بَغَى عَلَيَّ.",
+   "count": 1,
+   "reference": "سنن الترمذي ٣٥٥١ · حسن صحيح",
+   "grade": "sahih"
+  },
+  {
+   "id": "sunnah:bukhari-6334",
+   "categories": [
+    "rizq",
+    "offspring"
+   ],
+   "textAr": "اللَّهُمَّ أَكْثِرْ مَالَهُ وَوَلَدَهُ، وَبَارِكْ لَهُ فِيمَا أَعْطَيْتَهُ.",
+   "count": 1,
+   "reference": "صحيح البخاري ٦٣٣٤",
+   "grade": "sahih"
+  },
+  {
+   "id": "quran:2:201",
+   "categories": [
+    "quran_jawami"
+   ],
+   "surah": 2,
+   "from": 201,
+   "to": 201,
+   "startWord": 3
+  },
+  {
+   "id": "quran:2:127",
+   "categories": [
+    "quran_jawami"
+   ],
+   "surah": 2,
+   "from": 127,
+   "to": 127,
+   "startWord": 7
+  },
+  {
+   "id": "quran:2:128",
+   "categories": [
+    "offspring",
+    "guidance",
+    "istighfar"
+   ],
+   "surah": 2,
+   "from": 128,
+   "to": 128
+  },
+  {
+   "id": "quran:2:250",
+   "categories": [
+    "sabr"
+   ],
+   "surah": 2,
+   "from": 250,
+   "to": 250,
+   "startWord": 5
+  },
+  {
+   "id": "quran:2:286",
+   "categories": [
+    "sabr",
+    "quran_jawami",
+    "istighfar"
+   ],
+   "surah": 2,
+   "from": 286,
+   "to": 286,
+   "startWord": 14
+  },
+  {
+   "id": "quran:3:8",
+   "categories": [
+    "guidance",
+    "quran_jawami"
+   ],
+   "surah": 3,
+   "from": 8,
+   "to": 8
+  },
+  {
+   "id": "quran:3:38",
+   "categories": [
+    "offspring"
+   ],
+   "surah": 3,
+   "from": 38,
+   "to": 38,
+   "startWord": 6
+  },
+  {
+   "id": "quran:3:147",
+   "categories": [
+    "istighfar",
+    "sabr"
+   ],
+   "surah": 3,
+   "from": 147,
+   "to": 147,
+   "startWord": 6
+  },
+  {
+   "id": "quran:3:173",
+   "categories": [
+    "ease",
+    "sabr"
+   ],
+   "surah": 3,
+   "from": 173,
+   "to": 173,
+   "startWord": 13
+  },
+  {
+   "id": "quran:3:193-194",
+   "categories": [
+    "guidance",
+    "istighfar",
+    "quran_jawami"
+   ],
+   "surah": 3,
+   "from": 193,
+   "to": 194,
+   "startWord": 0
+  },
+  {
+   "id": "quran:5:114",
+   "categories": [
+    "rizq"
+   ],
+   "surah": 5,
+   "from": 114,
+   "to": 114,
+   "startWord": 4
+  },
+  {
+   "id": "quran:7:23",
+   "categories": [
+    "istighfar",
+    "quran_jawami"
+   ],
+   "surah": 7,
+   "from": 23,
+   "to": 23,
+   "startWord": 1
+  },
+  {
+   "id": "quran:7:126",
+   "categories": [
+    "sabr"
+   ],
+   "surah": 7,
+   "from": 126,
+   "to": 126,
+   "startWord": 7
+  },
+  {
+   "id": "quran:9:129",
+   "categories": [
+    "ease"
+   ],
+   "surah": 9,
+   "from": 129,
+   "to": 129,
+   "startWord": 3
+  },
+  {
+   "id": "quran:12:101",
+   "categories": [
+    "quran_jawami"
+   ],
+   "surah": 12,
+   "from": 101,
+   "to": 101,
+   "startWord": 0
+  },
+  {
+   "id": "quran:14:40-41",
+   "categories": [
+    "offspring",
+    "parents",
+    "family"
+   ],
+   "surah": 14,
+   "from": 40,
+   "to": 41
+  },
+  {
+   "id": "quran:17:24",
+   "categories": [
+    "parents"
+   ],
+   "surah": 17,
+   "from": 24,
+   "to": 24,
+   "startWord": 7
+  },
+  {
+   "id": "quran:17:80",
+   "categories": [
+    "travel",
+    "ease"
+   ],
+   "surah": 17,
+   "from": 80,
+   "to": 80,
+   "startWord": 1
+  },
+  {
+   "id": "quran:18:10",
+   "categories": [
+    "ease",
+    "guidance"
+   ],
+   "surah": 18,
+   "from": 10,
+   "to": 10,
+   "startWord": 6
+  },
+  {
+   "id": "quran:20:25-28",
+   "categories": [
+    "ease",
+    "knowledge"
+   ],
+   "surah": 20,
+   "from": 25,
+   "to": 28
+  },
+  {
+   "id": "quran:20:114",
+   "categories": [
+    "knowledge"
+   ],
+   "surah": 20,
+   "from": 114,
+   "to": 114,
+   "startWord": 16
+  },
+  {
+   "id": "quran:21:83",
+   "categories": [
+    "shifa",
+    "sabr",
+    "ease"
+   ],
+   "surah": 21,
+   "from": 83,
+   "to": 83,
+   "startWord": 4
+  },
+  {
+   "id": "quran:21:89",
+   "categories": [
+    "offspring"
+   ],
+   "surah": 21,
+   "from": 89,
+   "to": 89,
+   "startWord": 4
+  },
+  {
+   "id": "quran:23:29",
+   "categories": [
+    "travel"
+   ],
+   "surah": 23,
+   "from": 29,
+   "to": 29,
+   "startWord": 1
+  },
+  {
+   "id": "quran:23:118",
+   "categories": [
+    "istighfar",
+    "quran_jawami"
+   ],
+   "surah": 23,
+   "from": 118,
+   "to": 118,
+   "startWord": 1
+  },
+  {
+   "id": "quran:25:74",
+   "categories": [
+    "family",
+    "offspring"
+   ],
+   "surah": 25,
+   "from": 74,
+   "to": 74,
+   "startWord": 2
+  },
+  {
+   "id": "quran:26:83-85",
+   "categories": [
+    "guidance",
+    "quran_jawami"
+   ],
+   "surah": 26,
+   "from": 83,
+   "to": 85
+  },
+  {
+   "id": "quran:27:19",
+   "categories": [
+    "parents",
+    "quran_jawami"
+   ],
+   "surah": 27,
+   "from": 19,
+   "to": 19,
+   "startWord": 5
+  },
+  {
+   "id": "quran:28:16",
+   "categories": [
+    "istighfar"
+   ],
+   "surah": 28,
+   "from": 16,
+   "to": 16,
+   "startWord": 1,
+   "endWord": 7
+  },
+  {
+   "id": "quran:28:24",
+   "categories": [
+    "rizq",
+    "ease"
+   ],
+   "surah": 28,
+   "from": 24,
+   "to": 24,
+   "startWord": 7
+  },
+  {
+   "id": "quran:46:15",
+   "categories": [
+    "parents",
+    "offspring",
+    "family"
+   ],
+   "surah": 46,
+   "from": 15,
+   "to": 15,
+   "startWord": 24
+  },
+  {
+   "id": "quran:59:10",
+   "categories": [
+    "istighfar",
+    "quran_jawami"
+   ],
+   "surah": 59,
+   "from": 10,
+   "to": 10,
+   "startWord": 5
+  },
+  {
+   "id": "quran:66:8",
+   "categories": [
+    "quran_jawami"
+   ],
+   "surah": 66,
+   "from": 8,
+   "to": 8,
+   "startWord": 36
+  },
+  {
+   "id": "quran:71:28",
+   "categories": [
+    "parents",
+    "istighfar"
+   ],
+   "surah": 71,
+   "from": 28,
+   "to": 28
+  }
+ ]
+}
