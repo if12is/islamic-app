@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../localization/app_localizations.dart';
+import '../share/share_photos.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/design_tokens.dart';
 import 'app_overlays.dart';
@@ -165,6 +166,34 @@ class _CreditsList extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        // The backgrounds offered when sharing a verse, a dhikr, the imsakiya
+        // or a video. Mirrors assets/images/share/CREDITS.md;
+        // test/share_system_test.dart keeps the three in step.
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: Text(
+            context.tr('photo_credits_share'),
+            style: AppTextStyles.display(
+              context,
+              fontSize: 17,
+              color: tokens.ink,
+            ),
+          ),
+        ),
+        for (final photo in SharePhotos.all)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  '${photo.code} · ${photo.en} — ${photo.author} · ${photo.licence}',
+                  style: AppTextStyles.caption(context, color: tokens.inkMuted),
+                ),
+              ),
             ),
           ),
       ],

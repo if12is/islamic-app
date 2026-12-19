@@ -192,6 +192,9 @@ void main() {
         // wall should not depend on which theme the app was in that day.
         'lib/features/prayer_times/presentation/widgets/monthly_timetable_poster.dart',
         'lib/core/theme/design_colors.dart',
+        // The inks, grounds and patterns of the share cards: export colours,
+        // fixed to the picture someone sends rather than to the app's theme.
+        'lib/core/share/share_palette.dart',
       };
 
       for (final entity in Directory('lib').listSync(recursive: true)) {
