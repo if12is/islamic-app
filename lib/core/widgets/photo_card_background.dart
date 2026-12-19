@@ -82,6 +82,7 @@ class PhotoCardBackground extends StatelessWidget {
     this.borderRadius = AppRadii.lgAll,
     this.fallback,
     this.scrimStrength,
+    this.withScrim = true,
   });
 
   final CardPhoto photo;
@@ -95,6 +96,10 @@ class PhotoCardBackground extends StatelessWidget {
   /// Overrides the photo's own scrim strength (0.8 - 1.2). Never go below what
   /// `test/photo_card_test.dart` measures as keeping text at 4.5:1.
   final double? scrimStrength;
+
+  /// False when the caller lays its own tint and scrim over the picture (the
+  /// seasonal banners do, in the season's colours).
+  final bool withScrim;
 
   /// Text on a photo. Always light: the scrim is always deep.
   static const Color ink = Colors.white;
@@ -233,6 +238,7 @@ class PhotoCardBackground extends StatelessWidget {
                 },
               ),
             ),
+          if (withScrim)
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -247,6 +253,7 @@ class PhotoCardBackground extends StatelessWidget {
               ),
             ),
           ),
+          if (withScrim)
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(

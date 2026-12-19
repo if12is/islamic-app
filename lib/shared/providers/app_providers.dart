@@ -14,7 +14,9 @@ import '../../core/services/notification_scheduler.dart';
 import '../../core/services/prayer_calculation_service.dart';
 import '../../core/services/location_service.dart';
 import '../../core/services/prayer_settings_store.dart';
+import '../../core/services/hijri_service.dart';
 import '../../core/services/seasonal_intro_service.dart';
+import '../../core/services/seasonal_settings.dart';
 import '../../core/services/seasonal_theme.dart';
 import '../../core/services/startup_sync_service.dart';
 import '../../core/utils/app_logger.dart';
@@ -501,53 +503,225 @@ class PrayerCalculationSettingsNotifier
       update(state.copyWith(minuteAdjustments: const {}));
 }
 
-/// A season pinned by hand for previewing, or null when the calendar decides.
+/// How the user chose the seasonal look (Settings → Seasonal look).
 ///
-/// Seasonal dressing only shows up a few days a year, which makes it the
-/// hardest part of the app to check before release. This lets it be worn on
-/// any day — and the home screen says loudly whenever it is on, so nobody
-/// ships with a forced season by accident.
-class SeasonalOverrideNotifier extends Notifier<SeasonalEvent?> {
-  static const String key = 'seasonal_preview_event';
-
+/// Automatic by default; the old preview pref migrates to "pinned" the first
+/// time this is read.
+class SeasonalSettingsNotifier extends Notifier<SeasonalSettings> {
   @override
-  SeasonalEvent? build() {
-    final stored = _globalPrefs.getString(key);
-    if (stored == null) {
-      return null;
-    }
-    for (final event in SeasonalEvent.values) {
-      if (event.name == stored) {
-        return event;
-      }
-    }
-    return null;
+  SeasonalSettings build() {
+    unawaited(SeasonalSettingsStore.migrate(_globalPrefs));
+    return SeasonalSettingsStore.read(_globalPrefs);
   }
 
-  Future<void> set(SeasonalEvent? event) async {
-    state = event;
-    if (event == null) {
-      await _globalPrefs.remove(key);
-    } else {
-      await _globalPrefs.setString(key, event.name);
+  Future<void> _save(SeasonalSettings next) async {
+    state = next;
+    await SeasonalSettingsStore.write(_globalPrefs, next);
+  }
+
+  Future<void> setMode(SeasonalMode mode) {
+    // Choosing "pinned" with nothing pinned yet pins what is worn now, or
+    // Ramadan, so the segment is never an empty promise.
+    var pinned = state.pinned;
+    if (mode == SeasonalMode.pinned && pinned == null) {
+      final worn = ref.read(seasonalStateProvider).event;
+      pinned = worn == SeasonalEvent.none ? SeasonalEvent.ramadan : worn;
     }
+    return _save(
+      state.copyWith(mode: mode, pinned: pinned, clearGuest: true),
+    );
+  }
+
+  Future<void> pin(SeasonalEvent event) => _save(
+    state.copyWith(
+      mode: SeasonalMode.pinned,
+      pinned: event,
+      clearGuest: true,
+    ),
+  );
+
+  /// The prompt's answer. [guest] true wears the real season until it ends.
+  Future<void> answerPrompt({
+    required SeasonalResolution calendar,
+    required bool guest,
+    required bool neverAsk,
+  }) => _save(
+    state.copyWith(
+      guest: guest ? calendar.event : null,
+      clearGuest: !guest,
+      promptHandledFor: SeasonalSettingsStore.promptKeyFor(calendar),
+      neverAsk: neverAsk,
+    ),
+  );
+
+  Future<void> setAnimate(bool value) => _save(state.copyWith(animate: value));
+
+  Future<void> setIntensity(SeasonalIntensity value) =>
+      _save(state.copyWith(intensity: value));
+
+  Future<void> setUdhiyah(bool value) => _save(state.copyWith(udhiyah: value));
+
+  Future<void> setChip(SeasonalChip chip, bool on) {
+    final next = {...state.chips};
+    if (on) {
+      next.add(chip);
+    } else {
+      next.remove(chip);
+    }
+    return _save(state.copyWith(chips: next));
   }
 }
 
-final seasonalOverrideProvider =
-    NotifierProvider<SeasonalOverrideNotifier, SeasonalEvent?>(
-      SeasonalOverrideNotifier.new,
+final seasonalSettingsProvider =
+    NotifierProvider<SeasonalSettingsNotifier, SeasonalSettings>(
+      SeasonalSettingsNotifier.new,
     );
 
-/// Which season the app should dress for, from the Hijri date.
-final seasonalEventProvider = Provider<SeasonalEvent>((ref) {
-  final override = ref.watch(seasonalOverrideProvider);
-  if (override != null) {
-    return override;
+/// The moment the seasons are resolved for. Overridden by tests and by the
+/// web harness to look at any date; production reads the real clock.
+final seasonalNowProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
+/// A once-a-minute tick, so a season turns over at the maghrib without the
+/// app being reopened. Dependents only rebuild when the *result* changes.
+class _SeasonalClock extends Notifier<DateTime> {
+  Timer? _timer;
+
+  @override
+  DateTime build() {
+    final now = ref.watch(seasonalNowProvider);
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      state = now();
+    });
+    ref.onDispose(() => _timer?.cancel());
+    return now();
+  }
+}
+
+final _seasonalClockProvider = NotifierProvider<_SeasonalClock, DateTime>(
+  _SeasonalClock.new,
+);
+
+/// The handful of local times the seasonal cards need: the night's limits for
+/// the last third, sunrise for the approximate Eid prayer, maghrib for iftar.
+class SeasonalDayTimes {
+  const SeasonalDayTimes({
+    required this.fajr,
+    required this.sunrise,
+    required this.maghrib,
+    required this.nextFajr,
+    required this.previousMaghrib,
+  });
+
+  final DateTime fajr;
+  final DateTime sunrise;
+  final DateTime maghrib;
+
+  /// Tomorrow's fajr, where tonight ends.
+  final DateTime nextFajr;
+
+  /// Yesterday's maghrib, where the night that began last evening started.
+  final DateTime previousMaghrib;
+
+  /// Start of the last third of the night [now] is in: the night runs from the
+  /// maghrib to the next fajr.
+  DateTime lastThirdStart(DateTime now) {
+    final begins = now.isBefore(fajr) ? previousMaghrib : maghrib;
+    final ends = now.isBefore(fajr) ? fajr : nextFajr;
+    return begins.add(
+      Duration(microseconds: (ends.difference(begins).inMicroseconds * 2) ~/ 3),
+    );
+  }
+}
+
+/// Today's prayer times at the user's place, or null before any location is
+/// known (the resolver then falls back to 18:00 for the maghrib).
+final seasonalDayTimesProvider = Provider<SeasonalDayTimes?>((ref) {
+  final now = ref.watch(_seasonalClockProvider);
+  final coordinates =
+      ref.watch(currentLocationCoordinatesProvider).value ??
+      savedUserCoordinates();
+  if (coordinates == null) {
+    return null;
   }
   final settings = ref.watch(prayerCalculationSettingsProvider);
-  return SeasonalTheme.detect(hijriOffsetDays: settings.hijriOffsetDays);
+  final method = ref.watch(prayerMethodProvider);
+  try {
+    ComputedPrayerDay day(int offset) => PrayerCalculationService.computeDay(
+      latitude: coordinates.latitude,
+      longitude: coordinates.longitude,
+      method: method,
+      date: DateTime(now.year, now.month, now.day + offset),
+      settings: settings,
+    );
+    final today = day(0);
+    return SeasonalDayTimes(
+      fajr: today.timeOf(PrayerIds.fajr)!,
+      sunrise: today.timeOf(PrayerIds.sunrise)!,
+      maghrib: today.timeOf(PrayerIds.maghrib)!,
+      nextFajr: day(1).timeOf(PrayerIds.fajr)!,
+      previousMaghrib: day(-1).timeOf(PrayerIds.maghrib)!,
+    );
+  } catch (e) {
+    AppLogger.warning('Seasonal prayer times unavailable: $e');
+    return null;
+  }
 });
+
+/// Today's maghrib, which is where the Hijri day turns over.
+final seasonalMaghribProvider = Provider<DateTime?>(
+  (ref) => ref.watch(seasonalDayTimesProvider.select((t) => t?.maghrib)),
+);
+
+/// What the Hijri calendar says, rolled over at the maghrib.
+final seasonalCalendarProvider = Provider<SeasonalResolution>((ref) {
+  final now = ref.watch(_seasonalClockProvider);
+  final maghrib = ref.watch(seasonalMaghribProvider);
+  final offset = ref.watch(
+    prayerCalculationSettingsProvider.select((s) => s.hijriOffsetDays),
+  );
+  return SeasonalResolver.resolve(
+    now: now,
+    maghrib: maghrib,
+    offsetDays: offset,
+  );
+});
+
+/// Today's Hijri date as the seasons read it (after the maghrib, tomorrow's).
+final seasonalHijriDateProvider = Provider<({int year, int month, int day})>((
+  ref,
+) {
+  final now = ref.watch(_seasonalClockProvider);
+  final maghrib = ref.watch(seasonalMaghribProvider);
+  final offset = ref.watch(
+    prayerCalculationSettingsProvider.select((s) => s.hijriOffsetDays),
+  );
+  final hijri = HijriService.fromGregorian(
+    SeasonalResolver.effectiveDay(now, maghrib: maghrib),
+    offsetDays: offset,
+  );
+  return (year: hijri.hYear, month: hijri.hMonth, day: hijri.hDay);
+});
+
+/// The moment the seasons are being resolved for (the real clock in the app).
+final seasonalMomentProvider = Provider<DateTime>(
+  (ref) => ref.watch(_seasonalClockProvider),
+);
+
+/// What the app wears: the calendar, the user's choice, and the precedence
+/// between them (off > guest visit > pinned > automatic).
+final seasonalStateProvider = Provider<SeasonalState>((ref) {
+  final settings = ref.watch(seasonalSettingsProvider);
+  final calendar = ref.watch(seasonalCalendarProvider);
+  return SeasonalSettingsStore.resolve(settings, calendar);
+});
+
+/// Which season the app should dress for.
+final seasonalEventProvider = Provider<SeasonalEvent>(
+  (ref) => ref.watch(seasonalStateProvider.select((s) => s.event)),
+);
 
 final prayerCalculationSettingsProvider = NotifierProvider<
   PrayerCalculationSettingsNotifier,

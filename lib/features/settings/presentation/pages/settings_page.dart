@@ -42,7 +42,9 @@ import '../widgets/profile_header.dart';
 import '../widgets/staggered_entrance.dart';
 import 'design_gallery_page.dart';
 import 'notification_center_page.dart';
-import 'seasonal_preview_page.dart';
+import '../../../../core/services/seasonal_settings.dart';
+import '../../../../core/services/seasonal_theme.dart';
+import 'seasonal_settings_page.dart';
 import 'storage_page.dart';
 import 'zakat_page.dart';
 
@@ -144,7 +146,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final notificationPrefs = ref.watch(notificationPreferencesProvider);
     final prayerMethod = ref.watch(prayerMethodProvider);
     final seasonalIntroEnabled = ref.watch(seasonalIntroEnabledProvider);
-    final seasonalOverride = ref.watch(seasonalOverrideProvider);
+    final seasonalState = ref.watch(seasonalStateProvider);
+    final seasonalMode = ref.watch(
+      seasonalSettingsProvider.select((s) => s.mode),
+    );
     final edition = ref.watch(
       readerSettingsProvider.select((settings) => settings.edition),
     );
@@ -273,6 +278,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             chevron: true,
             onTap: _openRiwayaSheet,
           ),
+          AppListTile(
+            icon: Icons.palette_rounded,
+            title: context.tr('seasonal_look_title'),
+            subtitle: switch (seasonalMode) {
+              SeasonalMode.auto => context.tr('seasonal_mode_auto'),
+              SeasonalMode.off => context.tr('seasonal_mode_off'),
+              SeasonalMode.pinned => context
+                  .tr('seasonal_status_pinned')
+                  .replaceAll(
+                    '{name}',
+                    context.tr(SeasonalTheme.nameKey(seasonalState.event)),
+                  ),
+            },
+            chevron: true,
+            onTap: () => _push(const SeasonalSettingsPage()),
+          ),
           AppSwitchTile(
             icon: Icons.movie_filter_rounded,
             title: context.tr('seasonal_intro'),
@@ -367,16 +388,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             subtitle: context.tr('design_gallery_desc'),
             chevron: true,
             onTap: () => _push(const DesignGalleryPage()),
-          ),
-          AppListTile(
-            icon: Icons.palette_rounded,
-            title: context.tr('seasonal_preview'),
-            subtitle:
-                seasonalOverride == null
-                    ? context.tr('seasonal_preview_auto')
-                    : context.tr('seasonal_preview_active'),
-            chevron: true,
-            onTap: () => _push(const SeasonalPreviewPage()),
           ),
         ],
       ),

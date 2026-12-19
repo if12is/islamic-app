@@ -1,0 +1,2544 @@
+{
+  "meta": {
+    "generated_for": "islamic-app seasonal themes PROPOSAL.md",
+    "method_limit": "UPDATE 2 (islamweb pass): www.islamweb.net became reachable with plain curl; the hadith library pages (https://www.islamweb.net/ar/library/content/<book>/<page>/) and fatwa pages (https://www.islamweb.net/ar/fatwa/<id>/) were fetched and parsed. library.islamweb.net was allowed by the proxy but its TLS certificate does not match the host name, so it was NOT used (no verification bypass). sunnah.com / dorar.net / shamela.ws were not used (not reachable / Cloudflare). Where `verified_page` is filled the URL was actually fetched and read; `text_check`/`grading_check` = 'page' means confirmed against that page. Items without it keep their earlier search-level status. NOTE: islamweb numbers al-Bukhari differently from Fath al-Bari/sunnah.com (offset grows from ~0 at hadith 38 to ~100+ later), and Muslim pages print a running number followed by the Abd al-Baqi number; Bukhari items were therefore matched by exact text + chapter, not by number. Earlier summary (search-level) content that was not re-checked is kept as is and labelled accordingly.",
+    "verdicts": [
+      "include",
+      "include-without-attribution",
+      "exclude"
+    ],
+    "quran_policy": "Quran items are references (surah:ayah) only.",
+    "verification_counts": {
+      "page-verified": 47,
+      "page-verified-partly": 16,
+      "n/a": 5
+    }
+  },
+  "items": [
+    {
+      "id": "ram_suhoor",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«تَسَحَّرُوا؛ فَإِنَّ فِي السَّحُورِ بَرَكَةً»",
+      "en": "Eat suhoor; there is blessing in suhoor.",
+      "source": "Bukhari 1923; Muslim 1095 (Anas)",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Agreed-upon; safe as is.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari and Muslim)",
+      "notes": "Parallel reports differ slightly in wording; the quoted wording is the common one. Page wording «تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً» in both. islamweb's Bukhari numbering differs from Fath/sunnah.com numbering (see JSON meta); Muslim 1095 matches the standard (Abd al-Baqi) number.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1827/",
+          "what": "صحيح البخاري - كتاب الصوم - باب بركة السحور من غير إيجاب- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1907/",
+          "what": "صحيح مسلم - كتاب الصيام - باب فضل السحور وتأكيد استحبابه واستحباب تأخيره وتعجيل الفطر- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://surahquran.com/Hadith-19054.html"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ram_hasten_iftar",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«لَا يَزَالُ النَّاسُ بِخَيْرٍ مَا عَجَّلُوا الْفِطْرَ»",
+      "en": "People remain in good as long as they hasten to break the fast.",
+      "source": "Bukhari 1957; Muslim 1098 (Sahl b. Sa'd)",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Agreed-upon. Not in the proposal; suggested as a fitting iftar-card line.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari and Muslim)",
+      "notes": "Full Bukhari wording continues «وَلَمْ يُؤَخِّرُوهُ تَأْخِيرَ الْمُشْرِكِينَ/أَهْلِ الْمَشْرِقِ» in some routes; use the short form only.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1860/",
+          "what": "صحيح البخاري - كتاب الصوم - باب تعجيل الإفطار- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1910/",
+          "what": "صحيح مسلم - كتاب الصيام - باب فضل السحور وتأكيد استحبابه واستحباب تأخيره وتعجيل الفطر- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/riyadussalihin:1233",
+        "https://hadeethenc.com/ar/browse/hadith/4438"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ram_iftar_foods",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«كَانَ النَّبِيُّ ﷺ يُفْطِرُ قَبْلَ أَنْ يُصَلِّيَ عَلَى رُطَبَاتٍ، فَإِنْ لَمْ تَكُنْ رُطَبَاتٌ فَتُمَيْرَاتٌ، فَإِنْ لَمْ تَكُنْ تُمَيْرَاتٌ حَسَا حَسَوَاتٍ مِنْ مَاءٍ»",
+      "en": "He used to break his fast before praying with fresh dates; if none, dried dates; if none, a few sips of water.",
+      "source": "Tirmidhi 696 (this exact wording, Anas); Abu Dawud 2356 has a different wording: «يُفْطِرُ عَلَى رُطَبَاتٍ قَبْلَ أَنْ يُصَلِّيَ، فَإِنْ لَمْ تَكُنْ رُطَبَاتٌ فَعَلَى تَمَرَاتٍ، فَإِنْ لَمْ تَكُنْ حَسَا حَسَوَاتٍ مِنْ مَاءٍ»",
+      "grading": [
+        "al-Albani: hasan sahih (Sahih Abi Dawud); isnad hasan (Silsila Sahiha)",
+        "al-Daraqutni: isnad sahih (as quoted on Dorar)",
+        "Tirmidhi: hasan gharib (recalled)",
+        "Tirmidhi: «حسن غريب» (read on the islamweb page)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic (hasan sahih). Proposal's 'hasan' is correct.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (Tirmidhi's own grade); Albani grades search-level",
+      "notes": "Tirmidhi's version reads «تُمَيْرَات/تَمَرَات» in different prints - confirm against the app's hadith DB. CORRECTION: the earlier text mixed the two wordings (used «تَمَرَات» as the third tier). Use Tirmidhi's «تُمَيْرَاتٌ» when citing Tirmidhi, or Abu Dawud's wording when citing Abu Dawud.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/632/",
+          "what": "سنن الترمذي - كتاب الصوم عن رسول الله صلى الله عليه وسلم - باب ما جاء ما يستحب عليه الإفطار- الجزء رقم3"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/2010/",
+          "what": "سنن أبي داود - كتاب الصوم - باب ما يفطر عليه- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/114947",
+        "https://dorar.net/h/8dWGq59D",
+        "https://islamqa.info/ar/answers/230906"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "ram_iftar_dua",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "dua",
+      "ar": "«ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ»",
+      "en": "The thirst is gone, the veins are moist, and the reward is established, if Allah wills.",
+      "source": "Abu Dawud 2357 (Ibn 'Umar); al-Nasa'i al-Kubra 3329; al-Hakim; al-Tabarani",
+      "grading": [
+        "al-Albani: hasan (Sahih Abi Dawud 2357)",
+        "Shu'ayb al-Arna'ut: isnad hasan",
+        "Ibn 'Uthaymin: isnad hasan (Majmu' al-Fatawa, as quoted on Dorar)",
+        "Abu Dawud: silent (= salih per his letter to Makkah)",
+        "islamweb fatwa 60453 (read): «ثبت في سنن أبي داود … وحسنه الشيخ الألباني»",
+        "islamweb fatwa 162607 (read) calls it «حديث صحيح رواه أبو داود» — loose wording; the explicit grader on the page is al-Albani: hasan"
+      ],
+      "verdict": "include",
+      "reason": "Contrary to the proposal ('disputed'), the recognised graders agree on hasan. Show with attribution + grade: «رواه أبو داود، وحسّنه الألباني». Do not call it sahih.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (al-Albani: hasan — islamweb fatwa 60453); Arna'ut / Ibn 'Uthaymin / al-Hakim not on islamweb pages (search-level)",
+      "notes": "The Suyuti 'sahih' claim seen on some sites was not verified - ignore. Say it AFTER breaking the fast (the report says 'when he broke his fast'). Page wording: «ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ» (islamweb prints «وَابْتَلَّتْ» with a pause-sukun). Narrator: Ibn 'Umar via Marwan b. Salim al-Muqaffa'. Fatwa 60453 adds a Shafi'i footnote (Hashiyat al-Jamal): it may refer specifically to breaking the fast on water.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/2011/",
+          "what": "سنن أبي داود - كتاب الصوم - باب القول عند الإفطار- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/60453/",
+          "what": "فتوى إسلام ويب: حديثذهب الظمأ وابتلت العروق"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/162607/",
+          "what": "فتوى إسلام ويب: دعاء الصائم عند الإفطار"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/187421/",
+          "what": "فتوى إسلام ويب: استحباب دعاء الصائم قبل الفطر وبعده"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/87925",
+        "https://dorar.net/h/4WpQaaGv",
+        "https://islamqa.info/ar/ref/93066"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "ram_lakasumtu",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "dua",
+      "ar": "«اللَّهُمَّ لَكَ صُمْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ»",
+      "en": "O Allah, for You I fasted and on Your provision I broke my fast.",
+      "source": "Abu Dawud 2358 (mursal of Mu'adh b. Zuhra); Abu Dawud, al-Marasil 203",
+      "grading": [
+        "al-Albani: da'if (Da'if Abi Dawud; Da'if al-Jami')",
+        "IslamQA: mursal = da'if",
+        "islamweb fatwa 187421 (read): Nihayat al-Muhtaj: «رواه أبو داود بإسناد حسن لكنه مرسل»",
+        "islamweb fatwa 162607 (read): «رواه أبو داود مرسلاً» and 'Abd al-Qadir al-Arna'ut: «له شواهد يقوى بها»"
+      ],
+      "verdict": "exclude",
+      "reason": "Mursal (page-confirmed). Some jurists (Shafi'i texts) still recommend it, and 'Abd al-Qadir al-Arna'ut says the shawahid strengthen it - so it is contested, not forged. Keep it out of the Prophetic iftar card; the iftar card shows only Abu Dawud 2357.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (mursal confirmed); al-Albani 'da'if' search-level",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/2012/",
+          "what": "سنن أبي داود - كتاب الصوم - باب القول عند الإفطار- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/187421/",
+          "what": "فتوى إسلام ويب: استحباب دعاء الصائم قبل الفطر وبعده"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/162607/",
+          "what": "فتوى إسلام ويب: دعاء الصائم عند الإفطار"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/abudawud:2358",
+        "https://islamqa.info/ar/ref/93066",
+        "https://islamqa.info/ar/answers/26879"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "ram_fasting_dua_claim",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«إِنَّ لِلصَّائِمِ عِنْدَ فِطْرِهِ لَدَعْوَةً مَا تُرَدُّ»",
+      "en": "The fasting person has, at the time of breaking fast, a supplication that is not rejected.",
+      "source": "Ibn Majah 1753 (Ibn 'Amr); related 'three whose dua is not rejected' Ibn Majah 1752",
+      "grading": [
+        "al-Albani: da'if (Da'if Ibn Majah; Da'if al-Targhib; Irwa')",
+        "Some editors (Dar al-Salam, an Ibn Hajar attribution) call it hasan - not verified",
+        "Hashiyat al-Sindi on Ibn Majah (islamweb 54/3241, read): «في الزوائد إسناده صحيح» (al-Busiri)",
+        "islamweb fatwa 162607 (read): Ibn Hajar graded hasan the report of Ibn 'Amr's own dua after breaking the fast (the dua «اللَّهُمَّ إِنِّي أَسْأَلُكَ بِرَحْمَتِكَ…»), not necessarily the 'dua not rejected' line",
+        "islamweb fatwa 176401 (read): the related «ثلاثة لا ترد دعوتهم: … الصائم حين يفطر / حتى يفطر» — «هذا اللفظ بروايتيه ضعيف كما ذكر الألباني»"
+      ],
+      "verdict": "exclude",
+      "reason": "Disputed (al-Busiri/Zawa'id: sahih isnad; al-Albani: da'if, search-level for 1753 itself, page-level for the 'three whose dua is not rejected' wordings). Not needed for the card - keep excluded; the general encouragement to supplicate while fasting can be shown without attribution.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (conflicting): see grading",
+      "notes": "Page wording confirmed: «إِنَّ لِلصَّائِمِ عِنْدَ فِطْرِهِ لَدَعْوَةً مَا تُرَدُّ». Correction to the earlier summary: Ibn Hajar's 'hasan' is for Ibn 'Amr's dua report, per islamweb.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1743/",
+          "what": "سنن ابن ماجه - كتاب الصيام - باب في الصائم لا ترد دعوته- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/54/3241/",
+          "what": "حاشية السندي على ابن ماجه - كتاب الصيام - باب في الصائم لا ترد دعوته- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/176401/",
+          "what": "فتوى إسلام ويب: إجابة دعوة الصائم حال صيامه أم عند إفطاره"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/162607/",
+          "what": "فتوى إسلام ويب: دعاء الصائم عند الإفطار"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/h/thQ31is1",
+        "https://dorar.net/h/JO3yw8R1",
+        "https://sunnah.com/urn/1271560"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ram_gates",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«إِذَا جَاءَ رَمَضَانُ فُتِّحَتْ أَبْوَابُ الْجَنَّةِ، وَغُلِّقَتْ أَبْوَابُ النَّارِ، وَصُفِّدَتِ الشَّيَاطِينُ»",
+      "en": "When Ramadan comes the gates of Paradise are opened, the gates of Hell are closed and the devils are chained.",
+      "source": "Muslim 1079 (Abu Hurayrah) - the page shows three routes: «إِذَا جَاءَ رَمَضَانُ فُتِّحَتْ أَبْوَابُ الْجَنَّةِ وَغُلِّقَتْ أَبْوَابُ النَّارِ وَصُفِّدَتِ الشَّيَاطِينُ» and «إِذَا كَانَ رَمَضَانُ فُتِّحَتْ أَبْوَابُ الرَّحْمَةِ وَغُلِّقَتْ أَبْوَابُ جَهَنَّمَ وَسُلْسِلَتِ الشَّيَاطِينُ»; Bukhari 1899 has «أَبْوَابُ السَّمَاءِ» (not fetched)",
+      "grading": [
+        "Muttafaq 'alayh (sahih)",
+        "al-Albani: sahih (Sahih al-Jami' 470)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic; quote the Muslim wording and cite Muslim, or the Bukhari wording and cite Bukhari - do not mix.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (inclusion in Sahih Muslim)",
+      "notes": "Do not add explanatory claims such as 'so no sins happen in Ramadan' (scholars explain only the rebellious devils are bound). The wording used in `ar` is verbatim Muslim 1079 (first route). Both Muslim routes can be cited; do not mix 'الجنة/النار' with 'الرحمة/جهنم' in one sentence.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1865/",
+          "what": "صحيح مسلم - كتاب الصيام - باب فضل شهر رمضان- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1866/",
+          "what": "صحيح مسلم - كتاب الصيام - باب فضل شهر رمضان- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/muslim:1079a",
+        "https://hadeethenc.com/ar/browse/hadith/10107",
+        "https://dorar.net/hadith/sharh/5542"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ram_siyam",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ»",
+      "en": "Whoever fasts Ramadan with faith and seeking reward, his previous sins are forgiven.",
+      "source": "Bukhari 38 (islamweb number 38 = standard number; chapter «صوم رمضان احتسابا من الإيمان»); Muslim 760 (Abu Hurayrah)",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Agreed-upon (numbers: Fath al-Bari numbering; verify against app DB).",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari)",
+      "notes": "Bukhari 1901 (used earlier) was not located on the page; 38 is verified. Muslim 760 verified on islamweb 1/1340.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/37/",
+          "what": "صحيح البخاري - كتاب الإيمان - باب صوم رمضان احتسابا من الإيمان- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1340/",
+          "what": "صحيح مسلم - كتاب صلاة المسافرين وقصرها - باب الترغيب في قيام رمضان وهو التراويح- الجزء رقم1"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/h/KDUVC2sJ?osoul=1",
+        "https://surahquran.com/Hadith-85935.html"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ram_qiyam",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«مَنْ قَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ»",
+      "en": "Whoever stands in prayer in Ramadan with faith and seeking reward, his previous sins are forgiven.",
+      "source": "Bukhari 37 (verified on page: chapter «تطوع قيام رمضان من الإيمان»); Muslim 759 (verified on page) - Abu Hurayrah",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Agreed-upon. Fits the tarawih check-in. Numbers 37/759 were not confirmed by a page (search showed Bukhari 35 for the Laylat al-Qadr sibling wording) - verify.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari and Muslim)",
+      "notes": "CLEARED: numbers 37 / 759 are now page-confirmed.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/36/",
+          "what": "صحيح البخاري - كتاب الإيمان - باب تطوع قيام رمضان من الإيمان- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1338/",
+          "what": "صحيح مسلم - كتاب صلاة المسافرين وقصرها - باب الترغيب في قيام رمضان وهو التراويح- الجزء رقم1"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://surahquran.com/Hadith-85935.html"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ram_tarawih_imam",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«إِنَّهُ مَنْ قَامَ مَعَ الْإِمَامِ حَتَّى يَنْصَرِفَ كُتِبَ لَهُ قِيَامُ لَيْلَةٍ»",
+      "en": "Whoever prays with the imam until he finishes is recorded as having prayed the whole night.",
+      "source": "Tirmidhi 806 (this wording: «إِنَّهُ مَنْ قَامَ مَعَ الْإِمَامِ حَتَّى يَنْصَرِفَ كُتِبَ لَهُ قِيَامُ لَيْلَةٍ»); Abu Dawud 1375 and al-Nasa'i 1364 read «إِنَّ الرَّجُلَ إِذَا صَلَّى مَعَ الْإِمَامِ حَتَّى يَنْصَرِفَ حُسِبَ لَهُ قِيَامُ لَيْلَةٍ» (Abu Dharr)",
+      "grading": [
+        "al-Albani: sahih (Sahih Abi Dawud; Sahih al-Jami' 2417)",
+        "Tirmidhi (read on page): «حديث حسن صحيح»"
+      ],
+      "verdict": "include",
+      "reason": "Authentic. Optional line for the tarawih check-in. Some prints read «إِنَّ الرَّجُلَ إِذَا صَلَّى مَعَ الْإِمَامِ حَتَّى يَنْصَرِفَ حُسِبَ لَهُ قِيَامُ لَيْلَةٍ»; either is fine - pick one and cite that print.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (Tirmidhi: hasan sahih); Albani sahih search-level",
+      "notes": "CORRECTION: the earlier source line attached the «كُتِبَ» wording to all three; per islamweb it is Tirmidhi's wording, while Abu Dawud/Nasa'i say «حُسِبَ».",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/734/",
+          "what": "سنن الترمذي - كتاب الصوم عن رسول الله صلى الله عليه وسلم - باب ما جاء في قيام شهر رمضان- الجزء رقم3"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/1167/",
+          "what": "سنن أبي داود - كتاب الصلاة - باب تفريع أبواب شهر رمضان - باب في قيام شهر رمضان- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/3/1347/",
+          "what": "سنن النسائي - كتاب السهو - باب ثواب من صلى مع الإمام حتى ينصرف- الجزء رقم3"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/137666",
+        "https://dorar.net/hadith/sharh/43151"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "ram_feed_fasting",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«مَنْ فَطَّرَ صَائِمًا كَانَ لَهُ مِثْلُ أَجْرِهِ، غَيْرَ أَنَّهُ لَا يَنْقُصُ مِنْ أَجْرِ الصَّائِمِ شَيْئًا»",
+      "en": "Whoever feeds a fasting person at iftar gets the same reward, without reducing the fasting person's reward.",
+      "source": "Tirmidhi 807; Ibn Majah 1746 (Zayd b. Khalid al-Juhani)",
+      "grading": [
+        "Tirmidhi: hasan sahih",
+        "al-Albani: sahih (Sahih al-Tirmidhi; Sahih Ibn Majah 1428)",
+        "Tirmidhi (read on page): «حديث حسن صحيح»"
+      ],
+      "verdict": "include",
+      "reason": "Authentic. Optional iftar-card line (not in the proposal).",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (Tirmidhi: hasan sahih); Albani sahih search-level",
+      "notes": "Tirmidhi 807 wording verified verbatim. Ibn Majah 1746 reads «مَنْ فَطَّرَ صَائِمًا كَانَ لَهُ مِثْلُ أَجْرِهِمْ …» (different tail).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/735/",
+          "what": "سنن الترمذي - كتاب الصوم عن رسول الله صلى الله عليه وسلم - باب ما جاء في فضل من فطر صائما- الجزء رقم3"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1736/",
+          "what": "سنن ابن ماجه - كتاب الصيام - باب في ثواب من فطر صائما- الجزء رقم1"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/42147",
+        "https://hadeethenc.com/ar/browse/hadith/6271"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "ram_first_mid_last",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "hadith",
+      "ar": "«أَوَّلُهُ رَحْمَةٌ، وَأَوْسَطُهُ مَغْفِرَةٌ، وَآخِرُهُ عِتْقٌ مِنَ النَّارِ»",
+      "en": "Its first is mercy, its middle forgiveness, its last freedom from the Fire.",
+      "source": "Ibn Khuzaymah, al-Bayhaqi, al-Tabarani (Salman, in the end-of-Sha'ban khutbah)",
+      "grading": [
+        "al-Albani: munkar (Silsila Da'ifa)",
+        "al-'Uqayli: no basis; others: batil/da'if jiddan",
+        "islamweb fatwa 25773 (read): «وضعف الحديث الشيخ الألباني في السلسلة الضعيفة، وقال: منكر … وضعفه في ضعيف الجامع»; also reported by Ibn Khuzaymah, al-Bayhaqi, 'Uqayli"
+      ],
+      "verdict": "exclude",
+      "reason": "Widely circulated but weak/munkar. Do NOT label Ramadan's thirds as 'mercy/forgiveness/freedom' in the banner, day tracker or daily-hadith list. A neutral label such as «الْعَشْرُ الْأَوَاخِرُ» is fine (that is a fact, not a hadith).",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "Page-confirmed weak. Same fatwa 39777 lists other weak Ramadan hadiths (e.g. «ستمائة ألف عتيق في كل ليلة» - Albani da'if).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/25773/",
+          "what": "فتوى إسلام ويب: رتبة حديث  وهو شهر أوله رحمة"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/39777/",
+          "what": "فتوى إسلام ويب: أحاديث ضعيفة في رمضان"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://islamqa.info/ar/answers/21364",
+        "https://kalemtayeb.com/foras/item/93440"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ram_quran_185",
+      "seasons": [
+        "ramadan",
+        "eid_fitr"
+      ],
+      "kind": "quran-ref",
+      "ar": "2:185",
+      "en": "The month of Ramadan in which the Qur'an was revealed … and that you magnify Allah for guiding you.",
+      "source": "Qur'an 2:185",
+      "grading": [
+        "n/a (Qur'an)"
+      ],
+      "verdict": "include",
+      "reason": "Quran reference only (surah:ayah) - text comes from the app's bundled Quran data. The proposal's share-card sample is the right ayah.",
+      "adjusted": false,
+      "text_check": "n/a",
+      "grading_check": "n/a",
+      "notes": "",
+      "verified_page": [],
+      "urls_search_surfaced": [],
+      "verification_status": "n/a"
+    },
+    {
+      "id": "ram_quran_183",
+      "seasons": [
+        "ramadan"
+      ],
+      "kind": "quran-ref",
+      "ar": "2:183",
+      "en": "Fasting prescribed.",
+      "source": "Qur'an 2:183",
+      "grading": [
+        "n/a (Qur'an)"
+      ],
+      "verdict": "include",
+      "reason": "Quran reference only (surah:ayah) - text comes from the app's bundled Quran data",
+      "adjusted": false,
+      "text_check": "n/a",
+      "grading_check": "n/a",
+      "notes": "",
+      "verified_page": [],
+      "urls_search_surfaced": [],
+      "verification_status": "n/a"
+    },
+    {
+      "id": "lt_last10",
+      "seasons": [
+        "last_ten"
+      ],
+      "kind": "hadith",
+      "ar": "«تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْعَشْرِ الْأَوَاخِرِ مِنْ رَمَضَانَ»",
+      "en": "Seek Laylat al-Qadr in the last ten nights of Ramadan.",
+      "source": "Bukhari 2020 ('A'ishah)",
+      "grading": [
+        "Sahih (Bukhari)"
+      ],
+      "verdict": "include",
+      "reason": "Proposal's Bukhari 2020 is the 'last ten' wording - correct. The 'odd nights' wording is Bukhari 2017 (next row).",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari)",
+      "notes": "Search snippet shows 2020 as the report where the Prophet ﷺ did i'tikaf and said this; 2017 is the odd-night report. Wording verified. Bukhari number 2020 (Fath numbering) is not printed by islamweb, whose Bukhari numbering is different (chapter «فضل ليلة القدر / تحري ليلة القدر»); text + chapter match.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1919/",
+          "what": "صحيح البخاري - كتاب فضل ليلة القدر - باب تحري ليلة القدر في الوتر من العشر الأواخر- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/23233",
+        "https://hadeethenc.com/ar/browse/hadith/4540"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "lt_odd",
+      "seasons": [
+        "last_ten"
+      ],
+      "kind": "hadith",
+      "ar": "«تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْوِتْرِ مِنَ الْعَشْرِ الْأَوَاخِرِ مِنْ رَمَضَانَ»",
+      "en": "Seek Laylat al-Qadr in the odd nights of the last ten of Ramadan.",
+      "source": "Bukhari 2017 ('A'ishah)",
+      "grading": [
+        "Sahih (Bukhari)"
+      ],
+      "verdict": "include",
+      "reason": "Use for the 'odd nights' card (proposal cited 'Bukhari/Muslim' loosely). Muslim's parallel number was not confirmed - cite Bukhari 2017 only.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari)",
+      "notes": "Wording «تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْوِتْرِ مِنَ الْعَشْرِ الْأَوَاخِرِ مِنْ رَمَضَانَ» verified in chapter «تحري ليلة القدر في الوتر من العشر الأواخر».",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1917/",
+          "what": "صحيح البخاري - كتاب فضل ليلة القدر - باب تحري ليلة القدر في الوتر من العشر الأواخر- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://surahquran.com/Hadith-19027.html",
+        "https://sunnah.com/riyadussalihin:1192",
+        "https://dorar.net/hadith/sharh/23233"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "lt_tighten",
+      "seasons": [
+        "last_ten"
+      ],
+      "kind": "hadith",
+      "ar": "«كَانَ النَّبِيُّ ﷺ إِذَا دَخَلَ الْعَشْرُ شَدَّ مِئْزَرَهُ، وَأَحْيَا لَيْلَهُ، وَأَيْقَظَ أَهْلَهُ»",
+      "en": "When the last ten began, he tightened his waist-wrapper, revived his night and woke his family.",
+      "source": "Bukhari 2024 ('A'ishah) - verified; Muslim 1174 reads «إِذَا دَخَلَ الْعَشْرُ أَحْيَا اللَّيْلَ وَأَيْقَظَ أَهْلَهُ وَجَدَّ وَشَدَّ الْمِئْزَرَ» (page); Abu Dawud 1376: «أَحْيَا اللَّيْلَ وَشَدَّ الْمِئْزَرَ وَأَيْقَظَ أَهْلَهُ»",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic. Quote the Bukhari wording when citing Bukhari.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (inclusion in the collections)",
+      "notes": "Three wordings differ in order; quote the one matching the cited collection.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1923/",
+          "what": ""
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/2080/",
+          "what": "صحيح مسلم - كتاب الاعتكاف - باب الاجتهاد في العشر الأواخر من شهر رمضان- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/1168/",
+          "what": "سنن أبي داود - كتاب الصلاة - باب تفريع أبواب شهر رمضان - باب في قيام شهر رمضان- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/11897",
+        "https://hadeethenc.com/ar/browse/hadith/4944"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "lt_itikaf",
+      "seasons": [
+        "last_ten"
+      ],
+      "kind": "hadith",
+      "ar": "«كَانَ النَّبِيُّ ﷺ يَعْتَكِفُ الْعَشْرَ الْأَوَاخِرَ مِنْ رَمَضَانَ حَتَّى تَوَفَّاهُ اللَّهُ، ثُمَّ اعْتَكَفَ أَزْوَاجُهُ مِنْ بَعْدِهِ»",
+      "en": "He used to do i'tikaf in the last ten of Ramadan until Allah took him; then his wives did i'tikaf after him.",
+      "source": "Bukhari 2026 ('A'ishah) - wording verified on page; Muslim 1172: «كَانَ رَسُولُ اللَّهِ ﷺ يَعْتَكِفُ الْعَشْرَ الْأَوَاخِرَ مِنْ رَمَضَانَ»",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic; supports the proposal's i'tikaf line.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari and Muslim)",
+      "notes": "CORRECTION: earlier wording had «فِي الْعَشْرِ الْأَوَاخِرِ»; the page reads «الْعَشْرَ الْأَوَاخِرَ» (direct object).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1925/",
+          "what": "صحيح البخاري - كتاب الاعتكاف - باب الاعتكاف في العشر الأواخر والاعتكاف في المساجد كلها- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/2076/",
+          "what": "صحيح مسلم - كتاب الاعتكاف - باب اعتكاف العشر الأواخر من رمضان- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/24355",
+        "https://sunnah.com/riyadussalihin/9"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "lt_qiyam_qadr",
+      "seasons": [
+        "last_ten"
+      ],
+      "kind": "hadith",
+      "ar": "«مَنْ قَامَ لَيْلَةَ الْقَدْرِ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ»",
+      "en": "Whoever stands (in prayer) on Laylat al-Qadr with faith and seeking reward is forgiven his previous sins.",
+      "source": "Bukhari 35 («مَنْ يَقُمْ لَيْلَةَ الْقَدْرِ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ» - number 35 verified, chapter «قيام ليلة القدر من الإيمان»); Bukhari 2014 (chapter «فضل ليلة القدر»); Muslim 760 - Abu Hurayrah",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic; numbering varies between prints (search showed 35 and 1901) - cite Bukhari 2014 and Muslim 760 and confirm against the app DB.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari and Muslim)",
+      "notes": "Number 35 is now page-confirmed (the earlier doubt about 35 vs 1901 is resolved: both exist; 35 is the exact Laylat al-Qadr wording).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/34/",
+          "what": "صحيح البخاري - كتاب الإيمان - باب قيام ليلة القدر من الإيمان- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1914/",
+          "what": "صحيح البخاري - كتاب فضل ليلة القدر - باب فضل ليلة القدر- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1340/",
+          "what": "صحيح مسلم - كتاب صلاة المسافرين وقصرها - باب الترغيب في قيام رمضان وهو التراويح- الجزء رقم1"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/h/KDUVC2sJ?osoul=1",
+        "https://hadeethenc.com/ar/browse/hadith/4202"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "lt_qadr_dua",
+      "seasons": [
+        "last_ten"
+      ],
+      "kind": "dua",
+      "ar": "«اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي»",
+      "en": "O Allah, You are Pardoning and love pardon, so pardon me.",
+      "source": "Tirmidhi 3513; Ibn Majah 3850; al-Nasa'i al-Kubra 10708; Ahmad 25384/26215 ('A'ishah, introduced by «قُولِي»)",
+      "grading": [
+        "al-Albani: sahih (Sahih Ibn Majah 3850; Sahih al-Tirmidhi 3513; Silsila Sahiha 3337)",
+        "Tirmidhi: hasan sahih",
+        "Shu'ayb al-Arna'ut: sahih (Musnad tahqiq)",
+        "al-Mundhiri: hasan; al-Wadi'i notes the Ibn Buraydah-'A'ishah hearing is questioned but apparent isnad hasan",
+        "Tirmidhi (page): «حديث حسن صحيح»",
+        "islamweb fatwa 216220 / 340561 (read): al-Albani, Silsila Sahiha: «وقع في سنن الترمذي بعد قوله عفو زيادة كريم، ولا أصل لها … مدرجة من بعض الناسخين أو الطابعين»"
+      ],
+      "verdict": "include",
+      "reason": "Authentic. USE EXACTLY THIS WORDING. Some prints of Tirmidhi add «عَفُوٌّ كَرِيمٌ» - the word «كَرِيمٌ» is not established (al-Albani: copyist addition; IslamQA 260806) - do not include it.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "Prefix «قُولِي» is the instruction to 'A'ishah; the app can show 'مِمَّا عَلَّمَهُ النبيُّ ﷺ لِعَائِشَةَ'. PAGE EVIDENCE: islamweb's own copy of Tirmidhi 3513 prints «عُفُوٌّ كَرِيمٌ تُحِبُّ الْعَفْوَ» (the interpolated word al-Albani flags), while Ibn Majah 3850 prints «اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي» - the wording to ship. Cite Ibn Majah 3850 (or Tirmidhi/Nasa'i per al-Albani) for this exact text.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/3841/",
+          "what": "سنن ابن ماجه - كتاب الدعاء - باب الدعاء بالعفو والعافية- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/3435/",
+          "what": "سنن الترمذي - كتاب الدعوات - باب منه- الجزء رقم5"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/216220/",
+          "what": "فتوى إسلام ويب: لفظ كريم في دعاء اللهم إنك عفو كريم تحب العفو فاعف عنا غير ثابت"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/340561/",
+          "what": "فتوى إسلام ويب: زيادة كلمة كريم في دعاء ليلة القدر لا تثبت عند الألباني"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/tirmidhi:3513",
+        "https://dorar.net/hadith/sharh/110411",
+        "https://islamqa.info/ar/answers/260806"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "lt_27",
+      "seasons": [
+        "last_ten"
+      ],
+      "kind": "ruling",
+      "ar": "«أَرْجَى لَيَالِي الْقَدْرِ عِنْدَ كَثِيرٍ مِنَ الْعُلَمَاءِ لَيْلَةُ سَبْعٍ وَعِشْرِينَ، وَلَا يُجْزَمُ بِذَلِكَ؛ وَتُطْلَبُ فِي أَوْتَارِ الْعَشْرِ الْأَوَاخِرِ»",
+      "en": "Many scholars consider the 27th the most hoped-for night, without certainty; it is sought in the odd nights of the last ten.",
+      "source": "Muslim 762 (Ubayy b. Ka'b; the page includes «وَإِنَّمَا شَكَّ شُعْبَةُ فِي هَذَا الْحَرْفِ»); islamweb fatwa 140547 (Ibn 'Uthaymin: «أرجى الليالي ليلة سبع وعشرين ولا تتعين فيها»); fatwa 41038 (al-Nawawi on Muslim; Ibn Hajar)",
+      "grading": [
+        "Muslim 762: sahih as Ubayy's report (not a Prophetic statement) - page",
+        "islamweb fatwa 41038 (read): al-Nawawi: «وأرجاها ليلة سبع وعشرين … وقال المحققون إنها تنتقل … وهذا أظهر»; Ibn Hajar: «وأرجحها أنها تنتقل»",
+        "islamweb fatwa 140547 (read): scholars differ widely; «لعل الراجح أنها تنتقل في ليالي العشر الأخير … وهي في ليلة سبع وعشرين أرجى ما تكون»"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "CORRECTION: the page does not support 'Ibn Hajar: most hoped per the majority'. It shows (a) the 27th as the most hoped night (Ibn 'Uthaymin, islamweb), (b) Ibn Hajar's preferred view is that the night MOVES across the last ten. Keep «الأرجح ليلة ٢٧» only as 'عند كثير من العلماء… ولا تتعين', plus the odd-nights line (owner chose both). Never attribute the 27th to the Prophet ﷺ.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (rulings quoted); Ibn Hajar attribution corrected",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1345/",
+          "what": "صحيح مسلم - كتاب صلاة المسافرين وقصرها - باب الترغيب في قيام رمضان وهو التراويح- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/140547/",
+          "what": "فتوى إسلام ويب: تحديد ليلة القدر ومتى تكون ليلة سابع وعشرين"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/41038/",
+          "what": "فتوى إسلام ويب: ليلة القدر تنتقل في العشر الأواخر من رمضان"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/25415",
+        "https://sunnah.com/muslim/6/214",
+        "https://dorar.net/h/MXz9LPYO"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "lt_last_third",
+      "seasons": [
+        "last_ten"
+      ],
+      "kind": "hadith",
+      "ar": "«يَنْزِلُ رَبُّنَا تَبَارَكَ وَتَعَالَى كُلَّ لَيْلَةٍ إِلَى السَّمَاءِ الدُّنْيَا حِينَ يَبْقَى ثُلُثُ اللَّيْلِ الْآخِرُ، يَقُولُ: مَنْ يَدْعُونِي فَأَسْتَجِيبَ لَهُ، مَنْ يَسْأَلُنِي فَأُعْطِيَهُ، مَنْ يَسْتَغْفِرُنِي فَأَغْفِرَ لَهُ»",
+      "en": "Our Lord descends every night to the lowest heaven when the last third of the night remains. He says: who calls on Me that I may answer him; who asks Me that I may give him; who seeks My forgiveness that I may forgive him.",
+      "source": "Bukhari 1145; Muslim 758 (Abu Hurayrah)",
+      "grading": [
+        "Muttafaq 'alayh (sahih)",
+        "al-Albani: mutawatir (as quoted on Dorar)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic. Show verbatim only (no paraphrase of the 'descent'); the computed last-third time is arithmetic, not a ruling. Some sites show a variant 'when a third of the first night passes' - ignore.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari)",
+      "notes": "Wording now verbatim from the Bukhari page (single «يَقُولُ» without «فَ», no questions marks in the text).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1093/",
+          "what": "صحيح البخاري - كتاب التهجد - باب الدعاء في الصلاة من آخر الليل- الجزء رقم1"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/80180",
+        "https://hadeethenc.com/ar/browse/hadith/65721"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "zf_before_prayer",
+      "seasons": [
+        "last_ten",
+        "eid_fitr"
+      ],
+      "kind": "hadith",
+      "ar": "«أَمَرَ رَسُولُ اللَّهِ ﷺ بِزَكَاةِ الْفِطْرِ أَنْ تُؤَدَّى قَبْلَ خُرُوجِ النَّاسِ إِلَى الصَّلَاةِ»",
+      "en": "The Messenger ﷺ commanded that zakat al-Fitr be paid before people go out to the (Eid) prayer.",
+      "source": "Muslim 986 (verified wording: «أَمَرَ بِزَكَاةِ الْفِطْرِ أَنْ تُؤَدَّى قَبْلَ خُرُوجِ النَّاسِ إِلَى الصَّلَاةِ»); Bukhari 1503: «أَمَرَ بِزَكَاةِ الْفِطْرِ قَبْلَ خُرُوجِ النَّاسِ إِلَى الصَّلَاةِ» (Ibn 'Umar)",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic; supports 'due before the Eid prayer'.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari and Muslim)",
+      "notes": "The `ar` wording is Muslim's; Bukhari's omits «أَنْ تُؤَدَّى». Fatwa 187293 (Kashshaf al-Qina') and 26574 confirm the ruling.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1717/",
+          "what": "صحيح مسلم - كتاب الزكاة - باب الأمر بإخراج زكاة الفطر قبل الصلاة- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1440/",
+          "what": "صحيح البخاري - كتاب الزكاة - أبواب صدقة الفطر - باب الصدقة قبل العيد- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/187293/",
+          "what": "فتوى إسلام ويب: وقت إخراج صدقة الفطر"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/26574/",
+          "what": "فتوى إسلام ويب: حكم تعجيل زكاة الفطر عن وقتها"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/4401",
+        "https://hadeethenc.com/ar/browse/hadith/4520"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "zf_purity",
+      "seasons": [
+        "last_ten",
+        "eid_fitr"
+      ],
+      "kind": "hadith",
+      "ar": "«فَرَضَ رَسُولُ اللَّهِ ﷺ زَكَاةَ الْفِطْرِ طُهْرَةً لِلصَّائِمِ مِنَ اللَّغْوِ وَالرَّفَثِ، وَطُعْمَةً لِلْمَسَاكِينِ؛ فَمَنْ أَدَّاهَا قَبْلَ الصَّلَاةِ فَهِيَ زَكَاةٌ مَقْبُولَةٌ، وَمَنْ أَدَّاهَا بَعْدَ الصَّلَاةِ فَهِيَ صَدَقَةٌ مِنَ الصَّدَقَاتِ»",
+      "en": "He made zakat al-Fitr a purification for the fasting person from idle talk and obscenity and food for the poor; accepted if paid before the prayer, otherwise ordinary charity.",
+      "source": "Abu Dawud 1609; Ibn Majah 1827 (Ibn 'Abbas)",
+      "grading": [
+        "al-Albani: hasan (Sahih Abi Dawud 1609)",
+        "Ibn al-Mulaqqin: sahih (al-Badr al-Munir)",
+        "Ibn Hajar: hasan (as quoted on Dorar - not page-verified)",
+        "Ibn Qudamah: isnad hasan (as quoted)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic (hasan). Safe to show with the grade.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "partly page: wording only; Albani/Ibn Hajar search-level",
+      "notes": "Abu Dawud 1609 reads «…وَطُعْمَةً لِلْمَسَاكِينِ، مَنْ أَدَّاهَا قَبْلَ الصَّلَاةِ …» (no «فَ»); Ibn Majah 1827 has «فَمَنْ» as used in `ar`.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/1372/",
+          "what": "سنن أبي داود - كتاب الزكاة - باب زكاة الفطر- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1817/",
+          "what": "سنن ابن ماجه - كتاب الزكاة - باب صدقة الفطر- الجزء رقم1"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/30498",
+        "https://hadeethenc.com/ar/browse/hadith/65602"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "zf_early",
+      "seasons": [
+        "last_ten",
+        "eid_fitr"
+      ],
+      "kind": "ruling",
+      "ar": "«وَكَانُوا يُعْطُونَ قَبْلَ الْفِطْرِ بِيَوْمٍ أَوْ يَوْمَيْنِ» (عَنْ أَصْحَابِ النَّبِيِّ ﷺ)",
+      "en": "They (the Companions) used to give it one or two days before the Eid.",
+      "source": "Bukhari (Ibn 'Umar: «وَكَانُوا يُعْطُونَ قَبْلَ الْفِطْرِ بِيَوْمٍ أَوْ يَوْمَيْنِ» - quoted in islamweb fatwa 26574 and verified on the Bukhari page); Malik, al-Muwatta' via fatwa 305146 (Ibn 'Umar used to send it 2-3 days before)",
+      "grading": [
+        "Sahih (Bukhari) as a Companions' report",
+        "islamweb fatwa 26574 (read): Malik and Ahmad (best-known): 1-2 days before; al-Shafi'i: from the start of Ramadan; Abu Hanifa: even before Ramadan — preferred: 28th of Ramadan onwards",
+        "islamweb fatwa 576 (read): due from sunset of the last day of Ramadan until the prayer; 1-2 days earlier permitted"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Show as 'the Companions used to…', not as a Prophetic saying. Proposal's 'may be paid 1-2 days early' is the safe common ruling (some schools allow earlier). Number 1511 not confirmed by a page.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "Number 1511 not printed by islamweb's Bukhari numbering; text and chapter verified.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1442/",
+          "what": "صحيح البخاري - كتاب الزكاة - أبواب صدقة الفطر - باب صدقة الفطر على الحر والمملوك- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/26574/",
+          "what": "فتوى إسلام ويب: حكم تعجيل زكاة الفطر عن وقتها"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/576/",
+          "what": "فتوى إسلام ويب: يجوز إخراج زكاة الفطر قبل العيد بحيث تصل إلى الفقراء"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/305146/",
+          "what": "فتوى إسلام ويب: الوقت المجزئ في إخراج زكاة الفطر"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/4401",
+        "https://hadeethenc.com/ar/browse/hadith/4520?note=1"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "lt_quran_97",
+      "seasons": [
+        "last_ten"
+      ],
+      "kind": "quran-ref",
+      "ar": "97:1-5",
+      "en": "Surat al-Qadr.",
+      "source": "Qur'an 97",
+      "grading": [
+        "n/a (Qur'an)"
+      ],
+      "verdict": "include",
+      "reason": "Quran reference only (surah:ayah) - text comes from the app's bundled Quran data",
+      "adjusted": false,
+      "text_check": "n/a",
+      "grading_check": "n/a",
+      "notes": "",
+      "verified_page": [],
+      "urls_search_surfaced": [],
+      "verification_status": "n/a"
+    },
+    {
+      "id": "ef_takbir_ibnmasud",
+      "seasons": [
+        "eid_fitr",
+        "dhul_hijjah",
+        "eid_adha"
+      ],
+      "kind": "athar",
+      "ar": "«اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، لَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، وَلِلَّهِ الْحَمْدُ»",
+      "en": "Allah is greatest, Allah is greatest; there is no god but Allah; Allah is greatest, Allah is greatest, and to Allah belongs praise.",
+      "source": "Ibn Abi Shayba, al-Musannaf, Kitab Salat al-'Idayn: chapter «كيف يكبر يوم عرفة» (2) and (4) [first takbir twice] and chapter «التكبير من أي يوم هو إلى أي ساعة» (3) [first takbir three times] - read on islamweb; Ibn Hajar (Fath, quoted in fatwa 44130): «جاء ذلك عن عمر وعن ابن مسعود»",
+      "grading": [
+        "Companion report (mawquf) - wording read on the Musannaf page",
+        "islamweb fatwa 44130 / 130945 (read): «التكبير ثلاثاً ثابت عن السلف كما ثبتت عنهم تثنيته» (reported by al-Bayhaqi, Ibn Abi Shayba, al-Daraqutni, 'Abd al-Razzaq)",
+        "Zayla'i / Haythami / Albani on this exact form: search-level only"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "RECOMMENDED primary takbir for the app. Present as «ثَبَتَ عَنِ ابْنِ مَسْعُودٍ وَغَيْرِهِ مِنَ السَّلَفِ»; do not call it a hadith of the Prophet ﷺ. The first takbir is thrice in some narrations, twice in others - either is accepted (IslamQA 158543); choose the twice version above for brevity.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (reports); no explicit grade on islamweb pages",
+      "notes": "Exact Musannaf wording: «اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ لَا إِلَهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ وَلِلَّهِ الْحَمْدُ» (twice-first) and the same with a thrice-first «اللَّهُ أَكْبَرُ ×٣». The `ar` is the twice-first form. Ibn al-Qayyim (quoted in fatwa 130945): the form attributed to the Prophet ﷺ «وَهَذَا وَإِنْ كَانَ لَا يَصِحُّ إِسْنَادُهُ فَالْعَمَلُ عَلَيْهِ» - so never attribute the wording to the Prophet.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/10/616/",
+          "what": "مصنف ابن أبي شيبة - كتاب الصلاة - كتاب صلاة العيدين - التكبير من أي يوم هو إلى أي ساعة- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/10/617/",
+          "what": "مصنف ابن أبي شيبة - كتاب الصلاة - كتاب صلاة العيدين - كيف يكبر يوم عرفة- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/44130/",
+          "what": "فتوى إسلام ويب: صيغة التكبير في العيدين"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/130945/",
+          "what": "فتوى إسلام ويب: صيغ التكبير لصلاة العيد"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://islamqa.info/ar/158543",
+        "https://dorar.net/feqhia/1775",
+        "https://dorar.net/h/1KWfjrih"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_takbir_salman",
+      "seasons": [
+        "eid_fitr",
+        "dhul_hijjah",
+        "eid_adha"
+      ],
+      "kind": "athar",
+      "ar": "«اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ كَبِيرًا»",
+      "en": "Allah is greatest, Allah is greatest, Allah is greatest - greatly.",
+      "source": "'Abd al-Razzaq, al-Musannaf (from Salman, mawquf) - as quoted by Ibn Hajar; hadith number not verified",
+      "grading": [
+        "Ibn Hajar, Fath al-Bari (read in islamweb fatwa 44130 and 130945): «وأما صيغة التكبير فأصح ما ورد فيه ما أخرجه عبد الرزاق بسند صحيح عن سلمان قال: كبروا الله: الله أكبر الله أكبر الله أكبر كبيرا»"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Valid alternative (and the form Ibn Hajar singled out). Attribute to Salman, not the Prophet ﷺ.",
+      "adjusted": false,
+      "text_check": "page (as quoted by Ibn Hajar); Musannaf/'Abd al-Razzaq page not fetched",
+      "grading_check": "page",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/44130/",
+          "what": "فتوى إسلام ويب: صيغة التكبير في العيدين"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/130945/",
+          "what": "فتوى إسلام ويب: صيغ التكبير لصلاة العيد"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://surahquran.com/Hadith-118526.html",
+        "https://islamqa.info/ar/158543",
+        "https://shamela.ws/book/261/5908"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_takbir_ibnabbas",
+      "seasons": [
+        "eid_fitr",
+        "dhul_hijjah",
+        "eid_adha"
+      ],
+      "kind": "athar",
+      "ar": "«اللَّهُ أَكْبَرُ كَبِيرًا، اللَّهُ أَكْبَرُ كَبِيرًا، اللَّهُ أَكْبَرُ وَأَجَلُّ، اللَّهُ أَكْبَرُ وَلِلَّهِ الْحَمْدُ»",
+      "en": "Allah is greatest, greatly (x2); Allah is greatest and most majestic; Allah is greatest and to Allah belongs praise.",
+      "source": "Ibn Abi Shayba, al-Musannaf, «التكبير من أي يوم…» (16) and «كيف يكبر يوم عرفة» (6) - from 'Ikrimah, Ibn 'Abbas (read on islamweb)",
+      "grading": [
+        "Companion report - read on page; no grade printed. (Search-level only: al-Albani sahih isnad in Irwa' 3/126.)"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Wording variant not reconciled without the page - show only if the owner wants a third form; otherwise omit. Never as a Prophetic hadith.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (report only)",
+      "notes": "RESOLVED: the page wording is «اللَّهُ أَكْبَرُ كَبِيرًا، اللَّهُ أَكْبَرُ كَبِيرًا، اللَّهُ أَكْبَرُ وَأَجَلُّ، اللَّهُ أَكْبَرُ وَلِلَّهِ الْحَمْدُ» exactly as in `ar`; the «عَلَى مَا هَدَانَا» variant is a different report. Fatwa 130945 (read): three-fold takbir is also reported from Jabir and Ibn 'Abbas.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/10/616/",
+          "what": "مصنف ابن أبي شيبة - كتاب الصلاة - كتاب صلاة العيدين - التكبير من أي يوم هو إلى أي ساعة- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/10/617/",
+          "what": "مصنف ابن أبي شيبة - كتاب الصلاة - كتاب صلاة العيدين - كيف يكبر يوم عرفة- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/130945/",
+          "what": "فتوى إسلام ويب: صيغ التكبير لصلاة العيد"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://islamqa.info/ar/158543",
+        "https://dorar.net/h/blAzrF44",
+        "https://dorar.net/feqhia/1775"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_takbir_timing",
+      "seasons": [
+        "eid_fitr"
+      ],
+      "kind": "ruling",
+      "ar": "«يُسَنُّ التَّكْبِيرُ مِنْ غُرُوبِ شَمْسِ لَيْلَةِ الْعِيدِ إِلَى أَنْ يَبْدَأَ الْإِمَامُ صَلَاةَ الْعِيدِ»",
+      "en": "Takbir is sunnah from sunset on the eve of Eid until the imam begins the Eid prayer.",
+      "source": "Basis: Qur'an 2:185; practice of Ibn 'Umar (al-Albani, Irwa' 650 - Nafi' report: he would go out to the prayer-ground takbir-ing until the imam came)",
+      "grading": [
+        "islamweb fatwa 6594 (read): Ibn 'Abbas: «حَقٌّ عَلَى الْمُسْلِمِينَ إِذَا رَأَوْا هِلَالَ شَوَّالٍ أَنْ يُكَبِّرُوا»; the takbir of Fitr is general (not after-prayer); ends when the imam comes out / begins the prayer (Shafi'i, preferred in the fatwa); a Hanbali view runs to the end of the sermon",
+        "Hanafi/Maliki 'from leaving for the musalla' - search-level only (Dar al-Ifta)"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Keep the proposal's «من ليلة العيد حتى الصلاة» but phrase as 'يُسَنُّ عِنْدَ كَثِيرٍ مِنَ الْعُلَمَاءِ' and add a one-line note that the start differs by school. Do not present as a single agreed ruling.",
+      "adjusted": true,
+      "text_check": "n/a (ruling)",
+      "grading_check": "page (partial)",
+      "notes": "Kept as a ruling with a note that the start/end differ by school.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/6594/",
+          "what": "فتوى إسلام ويب: وقت ابتداء وانتهاء التكبير في عيدي الفطر والأضحى"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/101030/",
+          "what": "فتوى إسلام ويب: التكبير في العيدين أنواعه وصيغه"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://islamqa.info/ar/answers/48969",
+        "https://dorar.net/feqhia/1773",
+        "https://www.dar-alifta.org/ar/fatwa/details/14998"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "ef_dates",
+      "seasons": [
+        "eid_fitr"
+      ],
+      "kind": "hadith",
+      "ar": "«كَانَ رَسُولُ اللَّهِ ﷺ لَا يَغْدُو يَوْمَ الْفِطْرِ حَتَّى يَأْكُلَ تَمَرَاتٍ»",
+      "en": "On the day of Fitr he would not go out until he had eaten some dates.",
+      "source": "Bukhari 953 (Anas); the addition «وَيَأْكُلُهُنَّ وِتْرًا» is a mu'allaq note by Murajja' b. Rajā' in Bukhari",
+      "grading": [
+        "Sahih (Bukhari); the 'odd number' wording is mu'allaq in Bukhari (Ahmad has it connected)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic. If 'وِتْرًا' (odd number) is shown, cite it as Bukhari mu'allaq / Ahmad rather than plain Bukhari.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari)",
+      "notes": "Page: «كَانَ رَسُولُ اللَّهِ ﷺ لَا يَغْدُو يَوْمَ الْفِطْرِ حَتَّى يَأْكُلَ تَمَرَاتٍ» and, immediately after, «وَقَالَ مُرَجَّأُ بْنُ رَجَاءٍ … وَيَأْكُلُهُنَّ وِتْرًا» (mu'allaq) - confirmed.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/914/",
+          "what": "صحيح البخاري - كتاب العيدين - باب الأكل يوم الفطر قبل الخروج- الجزء رقم1"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/8",
+        "https://sunnah.com/bukhari/13/5",
+        "https://hadeethenc.com/ar/browse/hadith/65481"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_eat_before_pray",
+      "seasons": [
+        "eid_fitr",
+        "eid_adha"
+      ],
+      "kind": "hadith",
+      "ar": "«كَانَ رَسُولُ اللَّهِ ﷺ لَا يَخْرُجُ يَوْمَ الْفِطْرِ حَتَّى يَطْعَمَ، وَلَا يَطْعَمُ يَوْمَ الْأَضْحَى حَتَّى يُصَلِّيَ»",
+      "en": "He would not go out on Fitr until he ate, and would not eat on Adha until he prayed.",
+      "source": "Tirmidhi 542; Ibn Majah 1756; Ahmad 22983 (Buraydah)",
+      "grading": [
+        "al-Albani: sahih (Sahih al-Tirmidhi 542)",
+        "Ibn al-Qattan: sahih; Ibn al-Mulaqqin: hasan sahih",
+        "Tirmidhi: gharib",
+        "Tirmidhi (read on page): «حديث بريدة بن حصيب الأسلمي حديث غريب»",
+        "Tirmidhi on the page quotes Muhammad (al-Bukhari): «لا أعرف لثواب بن عتبة غير هذا الحديث» - a reason some graders hesitate"
+      ],
+      "verdict": "include",
+      "reason": "Authentic; also covers the Adha 'eat after the prayer' line. The proposal's Fitr 'dates before leaving' is fine; this is the Adha counterpart.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (Tirmidhi's own comment); Albani sahih search-level",
+      "notes": "Ibn Majah 1756 (page) reads «كَانَ لَا يَخْرُجُ يَوْمَ الْفِطْرِ حَتَّى يَأْكُلَ وَكَانَ لَا يَأْكُلُ يَوْمَ النَّحْرِ حَتَّى يَرْجِعَ» (different tail).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/497/",
+          "what": "سنن الترمذي - أبواب العيدين عن رسول الله صلى الله عليه وسلم - باب ما جاء في الأكل يوم الفطر قبل الخروج- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1746/",
+          "what": "سنن ابن ماجه - كتاب الصيام - باب في الأكل يوم الفطر قبل أن يخرج- الجزء رقم1"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/73614",
+        "https://en.tohed.com/hadith/tirmidhi/542"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "ef_route",
+      "seasons": [
+        "eid_fitr",
+        "eid_adha"
+      ],
+      "kind": "hadith",
+      "ar": "«كَانَ النَّبِيُّ ﷺ إِذَا كَانَ يَوْمُ عِيدٍ خَالَفَ الطَّرِيقَ»",
+      "en": "On the day of Eid he would take a different road (back).",
+      "source": "Bukhari 986 (Jabir); Riyad al-Salihin 718",
+      "grading": [
+        "Sahih (Bukhari - 'Jabir's report is more authentic' than Abu Hurayra's)",
+        "Recommended in all four schools (as relayed by Dorar fiqh)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari)",
+      "notes": "Fatwa 128032 (read) quotes the same Bukhari wording from Jabir.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/947/",
+          "what": "صحيح البخاري - كتاب العيدين - باب من خالف الطريق إذا رجع يوم العيد- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/128032/",
+          "what": "فتوى إسلام ويب: السنن المستحبة قبل أداء صلاة العيد وبعدها"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/4499",
+        "https://sunnah.com/riyadussalihin:718",
+        "https://dorar.net/feqhia/1732"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_greeting",
+      "seasons": [
+        "eid_fitr",
+        "eid_adha"
+      ],
+      "kind": "athar",
+      "ar": "«تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ»",
+      "en": "May Allah accept from us and from you.",
+      "source": "Companions' greeting reported by Jubayr b. Nufayr; al-Muhamili, Salat al-'Idayn (cited in al-Albani, Tamam al-Minna p.354)",
+      "grading": [
+        "Ibn Hajar, Fath al-Bari: «بإسناد حسن عن جبير بن نفير: كان أصحاب رسول الله صلى الله عليه وسلم إذا التقوا يوم العيد يقول بعضهم لبعض: تقبل منا ومنك» (read in islamweb fatwa 20065)",
+        "Ahmad: the isnad of the Abu Umamah report is jayyid (read in fatwa 6747); Malik: «لا أعرفه ولا أنكره» (search-level)",
+        "al-Albani's grade for the Jubayr report: search-level only"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Present as 'a greeting reported from the Companions', not a Prophetic hadith.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "RESOLVED: Ibn Hajar's «isnad hasan» is now page-confirmed. The wording on the page is «تقبل منا ومنك»; the form «تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ» is from the Abu Umamah report (fatwa 6747).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/20065/",
+          "what": "فتوى إسلام ويب: تهنئة العيد الشرعية، والسنة في قول المعزي"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/6747/",
+          "what": "فتوى إسلام ويب: صيغة التهنئة بالعيد ومايقوم مقامها"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/209178"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_ghusl_marfu",
+      "seasons": [
+        "eid_fitr",
+        "eid_adha"
+      ],
+      "kind": "hadith",
+      "ar": "«كَانَ رَسُولُ اللَّهِ ﷺ يَغْتَسِلُ يَوْمَ الْفِطْرِ وَيَوْمَ الْأَضْحَى»",
+      "en": "The Prophet ﷺ used to bathe on the day of Fitr and the day of Adha.",
+      "source": "Ibn Majah 1315 (Ibn 'Abbas)",
+      "grading": [
+        "al-Nawawi, al-Majmu' (islamweb 14/2770, read): «روى ابن ماجه عن ابن عباس … وأسانيد الجميع ضعيفة باطلة إلا أثر ابن عمر»",
+        "al-Albani 'da'if jiddan': search-level only"
+      ],
+      "verdict": "exclude",
+      "reason": "Weak - do not attribute ghusl to the Prophet ﷺ. Use the Ibn 'Umar report (next row).",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (Nawawi on the page)",
+      "notes": "Wording verified: «كَانَ رَسُولُ اللَّهِ ﷺ يَغْتَسِلُ يَوْمَ الْفِطْرِ وَيَوْمَ الْأَضْحَى».",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1305/",
+          "what": "سنن ابن ماجه - كتاب إقامة الصلاة والسنة فيها - باب ما جاء في الاغتسال في العيدين- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/14/2770/",
+          "what": "المجموع شرح المهذب - كتاب الصلاة - باب صلاة العيدين - الاغتسال قبل صلاة العيد- الجزء رقم5"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/ibnmajah:1315",
+        "https://dorar.net/hadith/sharh/209330"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_ghusl_athar",
+      "seasons": [
+        "eid_fitr",
+        "eid_adha"
+      ],
+      "kind": "athar",
+      "ar": "«كَانَ ابْنُ عُمَرَ يَغْتَسِلُ يَوْمَ الْفِطْرِ قَبْلَ أَنْ يَغْدُوَ إِلَى الْمُصَلَّى»",
+      "en": "Ibn 'Umar used to bathe on Fitr before going out to the prayer-ground.",
+      "source": "Malik, al-Muwatta' (from Nafi'); also 'Ali (al-Shafi'i)",
+      "grading": [
+        "al-Nawawi, al-Majmu' (read): «أن ابن عمر كان يغتسل يوم الفطر قبل أن يغدو … فصحيح رواه مالك في الموطأ عن نافع، ورواه الشافعي وغيره عن مالك عن نافع»; the 'Ali athar (al-Shafi'i, al-Bayhaqi) is weak",
+        "islamweb fatwa 128032 (read): al-Nawawi: ghusl on the two Eids is recommended without dispute; the reliance is Ibn 'Umar's athar and analogy with Friday"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Show as 'the sunnah of ghusl for Eid is established from Ibn 'Umar and 'Ali'. Muwatta' number not verified.",
+      "adjusted": true,
+      "text_check": "page (as quoted by al-Nawawi); Muwatta' page not fetched",
+      "grading_check": "page",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/14/2770/",
+          "what": "المجموع شرح المهذب - كتاب الصلاة - باب صلاة العيدين - الاغتسال قبل صلاة العيد- الجزء رقم5"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/128032/",
+          "what": "فتوى إسلام ويب: السنن المستحبة قبل أداء صلاة العيد وبعدها"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/ibnmajah:1315",
+        "https://dorar.net/hadith/sharh/209330"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_clothes",
+      "seasons": [
+        "eid_fitr",
+        "eid_adha"
+      ],
+      "kind": "athar",
+      "ar": "«كَانَ ابْنُ عُمَرَ يَلْبَسُ فِي الْعِيدَيْنِ أَحْسَنَ ثِيَابِهِ»",
+      "en": "Ibn 'Umar used to wear his best clothes on the two Eids.",
+      "source": "al-Bayhaqi (via Ibn Rajab, Fath al-Bari 302/1521); al-Bukhari (Umar's jubba, via fatwa 20398)",
+      "grading": [
+        "Ibn Rajab, Fath al-Bari (islamweb 302/1521, read): «وخرج البيهقي بإسناد صحيح عن نافع أن ابن عمر كان يلبس في العيدين أحسن ثيابه»; Malik: «سمعت أهل العلم يستحبون الزينة والطيب في كل عيد»",
+        "islamweb fatwa 20398 (read): Bukhari - 'Umar offered the brocade jubba «ابتع هذه تجمل بها للعيد والوفود» (the Prophet ﷺ did not reject adornment itself)"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Recommendation agreed across the four schools, but only the Ibn 'Umar practice is solid. Phrase: «يُسْتَحَبُّ التَّجَمُّلُ لِلْعِيدِ» - no Prophetic attribution.",
+      "adjusted": true,
+      "text_check": "page (as quoted by Ibn Rajab)",
+      "grading_check": "page",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/302/1521/",
+          "what": "فتح الباري لابن رجب - كتاب العيدين - باب في العيدين والتجمل فيهما- الجزء رقم6"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/20398/",
+          "what": "فتوى إسلام ويب: اللباس المسنون أيام العيد"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/209103",
+        "https://dorar.net/feqhia/1764"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_prayer_time",
+      "seasons": [
+        "eid_fitr",
+        "eid_adha"
+      ],
+      "kind": "ruling",
+      "ar": "«وَقْتُ صَلَاةِ الْعِيدِ يَبْدَأُ بِارْتِفَاعِ الشَّمْسِ قَدْرَ رُمْحٍ بَعْدَ الشُّرُوقِ، وَيَنْتَهِي بِالزَّوَالِ»",
+      "en": "The Eid prayer time begins when the sun has risen about a spear's length after sunrise and ends at zawal.",
+      "source": "Majority of jurists; Dar al-Ifta (Egypt) fatwa 18444; al-Shafi'i: from sunrise, best after it rises a spear's length",
+      "grading": [
+        "islamweb fatwa 80340 (read): «ويبتدئ وقتها عند جمهور الفقهاء من الحنفية والمالكية والحنابلة من حين ارتفاع الشمس قدر رمح … ويمتد إلى ابتداء الزوال»; the Shafi'is: from sunrise to zawal; best time at a spear's length",
+        "'About 15 minutes': not on these pages (a search-level approximation; one source says 10-15 minutes)"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Keep the proposal's «≈ بعد الشروق بـ١٥ دقيقة — اتبع مسجدك» as an approximation. Do not call 15 min a ruling.",
+      "adjusted": true,
+      "text_check": "n/a (ruling)",
+      "grading_check": "page",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/80340/",
+          "what": "فتوى إسلام ويب: صلاة العيد وقتها وصور قضائها"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/21793/",
+          "what": "فتوى إسلام ويب: وقت صلاة العـيدين"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://www.dar-alifta.org/ar/fatwa/details/18444",
+        "https://dorar.net/feqhia/1716"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "ef_no_fast_eid",
+      "seasons": [
+        "eid_fitr",
+        "eid_adha"
+      ],
+      "kind": "hadith",
+      "ar": "«نَهَى النَّبِيُّ ﷺ عَنْ صَوْمِ يَوْمِ الْفِطْرِ وَيَوْمِ النَّحْرِ»",
+      "en": "The Prophet ﷺ forbade fasting on the day of Fitr and the day of Nahr.",
+      "source": "Bukhari 1991 (Abu Sa'id: «نَهَى النَّبِيُّ ﷺ عَنْ صَوْمِ يَوْمِ الْفِطْرِ وَالنَّحْرِ …» - verified); Muslim 1138 is Abu Hurayrah's: «نَهَى عَنْ صِيَامِ يَوْمَيْنِ يَوْمِ الْأَضْحَى وَيَوْمِ الْفِطْرِ» (verified); Abu Sa'id's Muslim number not verified",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic; fasting on the two Eid days is prohibited. Numbering differs by edition (827/1138) - confirm against the app DB.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari and Muslim)",
+      "notes": "CORRECTION: Muslim 1138 on islamweb is Abu Hurayrah's report, not Abu Sa'id's. Fatwa 58702 (read) also lists the Tashreeq prohibitions.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1894/",
+          "what": "صحيح البخاري - كتاب الصوم - باب صوم يوم الفطر- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1993/",
+          "what": "صحيح مسلم - كتاب الصيام - باب النهي عن صوم يوم الفطر ويوم الأضحى- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/58702/",
+          "what": "فتوى إسلام ويب: من صام قضاء في الأيام المنهي عنها"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/h/Sy5T6Lft",
+        "https://dorar.net/feqhia/1777",
+        "https://surahquran.com/Hadith-10782.html"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ef_six_shawwal",
+      "seasons": [
+        "eid_fitr",
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«مَنْ صَامَ رَمَضَانَ ثُمَّ أَتْبَعَهُ سِتًّا مِنْ شَوَّالٍ كَانَ كَصِيَامِ الدَّهْرِ»",
+      "en": "Whoever fasts Ramadan then follows it with six days of Shawwal, it is as if he fasted the whole year.",
+      "source": "Muslim 1164 (Abu Ayyub al-Ansari)",
+      "grading": [
+        "Sahih (Muslim)"
+      ],
+      "verdict": "include",
+      "reason": "VERIFIED - the 'verify' flag in the proposal can be cleared. Six days need not be consecutive; a make-up of Ramadan should come first (jurists' view, not hadith text).",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (inclusion in Sahih Muslim)",
+      "notes": "Verbatim on the page (chapter «استحباب صوم ستة أيام من شوال إتباعا لرمضان», Abu Ayyub). Fatwa 41356 / 513181 (search results) discuss making up Ramadan first - majority permits starting the six before qada (islamweb's preferred view per the search summary).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/2056/",
+          "what": "صحيح مسلم - كتاب الصيام - باب استحباب صوم ستة أيام من شوال إتباعا لرمضان- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/41356/",
+          "what": "فتوى إسلام ويب: حكم البداءة بصيام الست من شوال قبل القضاء"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/20795",
+        "https://hadeethenc.com/ar/browse/hadith/65523",
+        "https://islamqa.info/ar/answers/337787"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_best_days",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "hadith",
+      "ar": "«مَا الْعَمَلُ فِي أَيَّامٍ أَفْضَلَ مِنْهَا فِي هَذِهِ؟ قَالُوا: وَلَا الْجِهَادُ؟ قَالَ: وَلَا الْجِهَادُ، إِلَّا رَجُلٌ خَرَجَ يُخَاطِرُ بِنَفْسِهِ وَمَالِهِ فَلَمْ يَرْجِعْ بِشَيْءٍ»",
+      "en": "No deed on other days is better than in these (ten days) - not even jihad, except a man who went out risking his life and wealth and returned with nothing.",
+      "source": "Bukhari 969 (Fath numbering; islamweb shows it as 926, chapter «فضل العمل في أيام التشريق»); Abu Dawud 2438 (Ibn 'Abbas: «مَا مِنْ أَيَّامٍ الْعَمَلُ الصَّالِحُ فِيهَا أَحَبُّ إِلَى اللَّهِ مِنْ هَذِهِ الْأَيَّامِ - يَعْنِي أَيَّامَ الْعَشْرِ …»); Tirmidhi 757",
+      "grading": [
+        "Sahih (Bukhari)",
+        "Tirmidhi on the page: «حديث ابن عباس حديث حسن صحيح غريب»"
+      ],
+      "verdict": "include",
+      "reason": "VERIFIED - 'verify' flag can be cleared. Quote one wording and cite the matching collection (Bukhari wording above, or the Abu Dawud/Tirmidhi wording for the shorter line).",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (Tirmidhi: hasan sahih gharib) + inclusion in al-Bukhari",
+      "notes": "Bukhari wording verified verbatim.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/930/",
+          "what": "صحيح البخاري - كتاب العيدين - باب فضل العمل في أيام التشريق- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/2083/",
+          "what": "سنن أبي داود - كتاب الصوم - باب في صوم العشر- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/688/",
+          "what": "سنن الترمذي - كتاب الصوم عن رسول الله صلى الله عليه وسلم - باب ما جاء في العمل في أيام العشر- الجزء رقم3"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/119897",
+        "https://hadeethenc.com/ar/browse/hadith/6255",
+        "https://dorar.net/hadith/sharh/5573"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_maaloomat",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "athar",
+      "ar": "«وَقَالَ ابْنُ عَبَّاسٍ: ﴿وَاذْكُرُوا اللَّهَ فِي أَيَّامٍ مَعْلُومَاتٍ﴾ أَيَّامُ الْعَشْرِ، وَالْأَيَّامُ الْمَعْدُودَاتُ أَيَّامُ التَّشْرِيقِ»",
+      "en": "The 'known days' are the ten days.",
+      "source": "Bukhari, mu'allaq at the start of «باب فضل العمل في أيام التشريق»; (the app should show only the tafsir statement and reference the ayah as 22:28 / 2:203)",
+      "grading": [
+        "Mu'allaq (Bukhari)"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Fine as a tafsir note; label it 'عَنِ ابْنِ عَبَّاسٍ'. The ayah text itself comes from app data.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (mu'allaq in al-Bukhari)",
+      "notes": "CORRECTION: the Bukhari page quotes Ibn 'Abbas as «وَاذْكُرُوا اللَّهَ فِي أَيَّامٍ مَعْلُومَاتٍ: أَيَّامُ الْعَشْرِ» (the 'known days' = the ten; 'counted days' = Tashreeq). The Qur'an words must still come from app data - use the reference, not this inline ayah. Fatwa 6594 repeats the explanation (al-Qurtubi).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/930/",
+          "what": "صحيح البخاري - كتاب العيدين - باب فضل العمل في أيام التشريق- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/6594/",
+          "what": "فتوى إسلام ويب: وقت ابتداء وانتهاء التكبير في عيدي الفطر والأضحى"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://alsunna.net/hadith/970",
+        "https://dorar.net/hadith/sharh/217537"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_takbir_markets",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "athar",
+      "ar": "«كَانَ ابْنُ عُمَرَ وَأَبُو هُرَيْرَةَ يَخْرُجَانِ إِلَى السُّوقِ فِي أَيَّامِ الْعَشْرِ يُكَبِّرَانِ، وَيُكَبِّرُ النَّاسُ بِتَكْبِيرِهِمَا»",
+      "en": "Ibn 'Umar and Abu Hurayra would go out to the market in the ten days making takbir, and the people made takbir with them.",
+      "source": "Bukhari, mu'allaq (before hadith 969)",
+      "grading": [
+        "Mu'allaq (Bukhari); connected elsewhere (per Fath al-Bari - not confirmed)"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Basis for takbir mutlaq (general takbir) in the first ten. Present as the Companions' practice. This replaces Ahmad 5446 (next row) as the evidence line.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (mu'allaq in al-Bukhari)",
+      "notes": "Verbatim: «وَكَانَ ابْنُ عُمَرَ وَأَبُو هُرَيْرَةَ يَخْرُجَانِ إِلَى السُّوقِ فِي أَيَّامِ الْعَشْرِ يُكَبِّرَانِ وَيُكَبِّرُ النَّاسُ بِتَكْبِيرِهِمَا»; the same page adds «وَكَبَّرَ مُحَمَّدُ بْنُ عَلِيٍّ خَلْفَ النَّافِلَةِ». Nayl al-Awtar (47/1109) also cites it.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/930/",
+          "what": "صحيح البخاري - كتاب العيدين - باب فضل العمل في أيام التشريق- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/47/1109/",
+          "what": "نيل الأوطار - كتاب العيدين - باب الحث على الذكر والطاعة في أيام العشر وأيام التشريق- الجزء رقم3"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://alsunna.net/hadith/970",
+        "https://dorar.net/hadith/sharh/217537",
+        "https://hadithprophet.com/hadith-31869.html"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_ahmad5446",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "hadith",
+      "ar": "«مَا مِنْ أَيَّامٍ أَعْظَمُ عِنْدَ اللَّهِ، وَلَا أَحَبُّ إِلَيْهِ الْعَمَلُ فِيهِنَّ، مِنْ هَذِهِ الْأَيَّامِ الْعَشْرِ، فَأَكْثِرُوا فِيهِنَّ مِنَ التَّهْلِيلِ وَالتَّكْبِيرِ وَالتَّحْمِيدِ»",
+      "en": "No days are greater to Allah or deeds more beloved in them than these ten, so increase tahlil, takbir and tahmid in them.",
+      "source": "Ahmad 5446 (Ibn 'Umar)",
+      "grading": [
+        "Ahmad Shakir: isnad sahih; Shu'ayb al-Arna'ut: sahih (as quoted on Dorar)",
+        "al-Albani: i'lal of the Ibn 'Umar route - idtirab of al-Harith al-Basri (Tamam al-Minna 352); the Ibn 'Abbas route da'if (Da'if al-Targhib 733)"
+      ],
+      "verdict": "exclude",
+      "reason": "Graders disagree (Arna'ut/Shakir sahih vs Albani weakening). Not needed: Bukhari 969 + the Companions' takbir (previous row) + Qur'an 22:28 already carry the message. Exclude as a Prophetic line.",
+      "adjusted": false,
+      "text_check": "page (Nayl al-Awtar prints the wording)",
+      "grading_check": "search-level (conflicting) - not on islamweb pages",
+      "notes": "Nayl al-Awtar (islamweb 47/1109, read) prints «ما من أيام أعظم عند الله سبحانه ولا أحب إليه من العمل فيهن من هذه الأيام العشر، فأكثروا فيهن من التهليل والتكبير والتحميد» (Ahmad). Its notes also say the Tirmidhi (Abu Hurayrah) addition «يعدل صيام كل يوم منها بصيام سنة…» has a weak isnad, and so does the Ibn 'Abbas route. No explicit grade for Ahmad's Ibn 'Umar route was found on islamweb.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/47/1109/",
+          "what": "نيل الأوطار - كتاب العيدين - باب الحث على الذكر والطاعة في أيام العشر وأيام التشريق- الجزء رقم3"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/145004",
+        "https://dorar.net/h/StHeTv1N",
+        "https://abuaminaelias.com/dailyhadithonline/2012/09/09/these-are-best-ten-days/"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "dh_aisha_no_ten",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "hadith",
+      "ar": "«مَا رَأَيْتُ رَسُولَ اللَّهِ ﷺ صَائِمًا فِي الْعَشْرِ قَطُّ»",
+      "en": "I never saw the Messenger ﷺ fasting during the (first) ten.",
+      "source": "Muslim 1176; Abu Dawud 2439 ('A'ishah)",
+      "grading": [
+        "Sahih (Muslim)",
+        "al-Albani: sahih (Sahih Abi Dawud 2439)",
+        "Ibn Baz: the Hafsa report of him never leaving fasting the ten has idtirab; 'A'ishah's is more authentic, but not-fasting does not negate the virtue",
+        "islamweb fatwa 7166 (read): al-Nawawi on Muslim: «هذا الحديث مما يوهم كراهة صوم العشر… فليس في صوم هذه التسعة كراهة، بل هي مستحبة استحبابا شديدا، لا سيما التاسع منها»",
+        "islamweb fatwa 3482 (read): Hafsa: «أربع لم يكن يدعهن … صيام يوم عاشوراء والعشر وثلاثة أيام من كل شهر والركعتين قبل الغداة» (Ahmad, al-Nasa'i, Ibn Hibban who graded it sahih) - a report that supports fasting the nine; scholars reconcile (he fasted most days / not seen by 'A'ishah)"
+      ],
+      "verdict": "include",
+      "reason": "VERIFIED, but the proposal's caution can be relaxed: islamweb/al-Nawawi treat fasting the nine days as strongly recommended (esp. Arafah). Safe wording: «يُسْتَحَبُّ الْإِكْثَارُ مِنَ الصَّالِحَاتِ وَمِنْهَا صِيَامُ التِّسْعِ، لَا سِيَّمَا عَرَفَةُ». The 'I never saw him fast the ten' hadith is sahih and need not be shown.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "Page 4:2084 is Abu Dawud 2439 (chapter «في فطر العشر»); wording verified (the page reads «صَائِمًا الْعَشْرَ قَطُّ»).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/2082/",
+          "what": "صحيح مسلم - كتاب الاعتكاف - باب صوم عشر ذي الحجة- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/2084/",
+          "what": "سنن أبي داود - كتاب الصوم - باب في فطر العشر- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/7166/",
+          "what": "فتوى إسلام ويب: استحباب صيام تسع ذي الحجة"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/3482/",
+          "what": "فتوى إسلام ويب: يستحب صيام أيام عشر ذي الحجة"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/h/ykAVVG9I",
+        "https://binbaz.org.sa/fatwas/12791"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_ten_day_year",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "hadith",
+      "ar": "«مَا مِنْ أَيَّامٍ أَحَبُّ إِلَى اللَّهِ أَنْ يُتَعَبَّدَ لَهُ فِيهَا مِنْ عَشْرِ ذِي الْحِجَّةِ، يَعْدِلُ صِيَامُ كُلِّ يَوْمٍ مِنْهَا بِصِيَامِ سَنَةٍ، وَقِيَامُ كُلِّ لَيْلَةٍ مِنْهَا بِقِيَامِ لَيْلَةِ الْقَدْرِ»",
+      "en": "No days are more beloved to Allah for worship than the ten of Dhul-Hijjah; fasting each day equals a year's fasting and standing each night equals the Night of Qadr.",
+      "source": "Tirmidhi 758 (Abu Hurayrah)",
+      "grading": [
+        "Tirmidhi (read on page): «حديث غريب لا نعرفه إلا من حديث مسعود بن واصل عن النهاس»; he asked Muhammad (al-Bukhari) who knew it only as a mursal of Sa'id b. al-Musayyab; Yahya b. Sa'id criticised al-Nahhas b. Qahm for his memory",
+        "Nayl al-Awtar (islamweb 47/1109, read): «لكن إسناده ضعيف، وكذا إسناد حديث ابن عباس»"
+      ],
+      "verdict": "exclude",
+      "reason": "NEW ITEM (not in the proposal; commonly circulated). Weak (page-confirmed): do not use «صيام كل يوم منها بصيام سنة» in the Dhul-Hijjah cards.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/689/",
+          "what": "سنن الترمذي - كتاب الصوم عن رسول الله صلى الله عليه وسلم - باب ما جاء في العمل في أيام العشر- الجزء رقم3"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/47/1109/",
+          "what": "نيل الأوطار - كتاب العيدين - باب الحث على الذكر والطاعة في أيام العشر وأيام التشريق- الجزء رقم3"
+        }
+      ],
+      "urls_search_surfaced": [],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_arafah_fast",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "hadith",
+      "ar": "«صِيَامُ يَوْمِ عَرَفَةَ، أَحْتَسِبُ عَلَى اللَّهِ أَنْ يُكَفِّرَ السَّنَةَ الَّتِي قَبْلَهُ وَالسَّنَةَ الَّتِي بَعْدَهُ»",
+      "en": "Fasting the day of Arafah - I hope from Allah that it expiates the year before it and the year after it.",
+      "source": "Muslim 1162; Tirmidhi 749; Ibn Majah 1730; Abu Dawud 2425 (Abu Qatadah)",
+      "grading": [
+        "Sahih (Muslim)",
+        "Tirmidhi: hasan; al-Albani: sahih",
+        "Tirmidhi (read on page): «حديث أبي قتادة حديث حسن، وقد استحب أهل العلم صيام يوم عرفة إلا بعرفة»",
+        "islamweb fatwa 27542 (read): sunnah for the non-pilgrim; for the pilgrim standing at Arafah the better course is to break the fast (Shafi'i, jumhur) - Ahmad: «إن قدر أن يصوم صام»"
+      ],
+      "verdict": "include",
+      "reason": "Authentic (Muslim has both this wording and «يُكَفِّرُ السَّنَةَ الْمَاضِيَةَ وَالْبَاقِيَةَ»). Add «لِغَيْرِ الْحَاجِّ»: pilgrims standing at Arafah are not encouraged to fast (jurists; ruling not verified on a page). The proposal's sentence is correct.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "Ibn Majah 1730 wording: «صِيَامُ يَوْمِ عَرَفَةَ إِنِّي أَحْتَسِبُ عَلَى اللَّهِ أَنْ يُكَفِّرَ السَّنَةَ الَّتِي قَبْلَهُ وَالَّتِي بَعْدَهُ». The pilgrim exception is now page-confirmed.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/2048/",
+          "what": "صحيح مسلم - كتاب الصيام - باب استحباب صيام ثلاثة أيام من كل شهر وصوم يوم عرفة وعاشوراء والاثنين والخميس- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/680/",
+          "what": "سنن الترمذي - كتاب الصوم عن رسول الله صلى الله عليه وسلم - باب ما جاء في فضل صوم يوم عرفة- الجزء رقم3"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1720/",
+          "what": "سنن ابن ماجه - كتاب الصيام - باب صيام يوم عرفة- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/27542/",
+          "what": "فتوى إسلام ويب: حول صيام يوم عرفة"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/39989",
+        "https://hadithanswers.com/the-virtue-of-fasting-on-the-day-of-arafah-is-authentic/"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_arafah_dua",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "dua",
+      "ar": "«خَيْرُ الدُّعَاءِ دُعَاءُ يَوْمِ عَرَفَةَ، وَخَيْرُ مَا قُلْتُ أَنَا وَالنَّبِيُّونَ مِنْ قَبْلِي: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ»",
+      "en": "The best supplication is the supplication of the day of Arafah; the best of what I and the prophets before me said: there is no god but Allah alone, with no partner; His is the dominion and His the praise, and He is able to do all things.",
+      "source": "Tirmidhi 3585 ('Amr b. Shu'ayb from his father from his grandfather); Malik, al-Muwatta' (mursal, Talha b. 'Ubaydillah b. Kurayz - not verified)",
+      "grading": [
+        "Tirmidhi (read on page): «حديث غريب من هذا الوجه وحماد بن أبي حميد هو محمد بن أبي حميد وهو ضعيف عند أهل الحديث»",
+        "islamweb fatwa 94564 (read): «والحديث حسنه الألباني»; and al-Nawawi (al-Majmu'): «وإسناد هذين الحديثين ضعيف، لكن معناهما صحيح، وأحاديث الفضائل يعمل فيها بالأضعف»",
+        "al-Muwatta' mursal (read in fatwa 94564): Talha b. 'Ubaydillah b. Kurayz: «أَفْضَلُ الدُّعَاءِ دُعَاءُ يَوْمِ عَرَفَةَ، وَأَفْضَلُ مَا قُلْتُ أَنَا وَالنَّبِيُّونَ مِنْ قَبْلِي: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ»"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "DOWNGRADED from 'include' (page evidence): Tirmidhi himself calls it gharib with a weak narrator (Hammad b. Abi Humayd); al-Albani grades it hasan; al-Nawawi says the isnad is weak but the meaning is sound; a mursal version is in the Muwatta'. Show the tahlil dhikr as the recommended Arafah dhikr, labelled «وَرَدَ فِي الْحَدِيثِ (حَسَّنَهُ الْأَلْبَانِيُّ، وَضَعَّفَ إِسْنَادَهُ التِّرْمِذِيُّ وَالنَّوَوِيُّ)» or without attribution; do not write «قال النبي ﷺ» unqualified.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/3509/",
+          "what": "سنن الترمذي - كتاب الدعوات - باب في دعاء يوم عرفة- الجزء رقم5"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/94564/",
+          "what": "فتوى إسلام ويب: الذكر والدعاء في يوم عرفة"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/228043/",
+          "what": "فتوى إسلام ويب: الدعاء يوم عرفة مرجو الإجابة"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/h/HQtOomfH",
+        "https://sunnah.com/tirmidhi/48/216",
+        "https://sunnah.com/hisn:237"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_arafah_freed",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "hadith",
+      "ar": "«مَا مِنْ يَوْمٍ أَكْثَرَ مِنْ أَنْ يُعْتِقَ اللَّهُ فِيهِ عَبْدًا مِنَ النَّارِ مِنْ يَوْمِ عَرَفَةَ»",
+      "en": "There is no day on which Allah frees more servants from the Fire than the day of Arafah.",
+      "source": "Muslim 1348 ('A'ishah)",
+      "grading": [
+        "Sahih (Muslim)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic; optional Arafah-card line (not in proposal).",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in Sahih Muslim)",
+      "notes": "Verbatim on the page (chapter «فضل الحج والعمرة ويوم عرفة»); the page continues «وَإِنَّهُ لَيَدْنُو ثُمَّ يُبَاهِي بِهِمُ الْمَلَائِكَةَ فَيَقُولُ مَا أَرَادَ هَؤُلَاءِ».",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/2474/",
+          "what": "صحيح مسلم - كتاب الحج - باب في فضل الحج والعمرة ويوم عرفة- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/muslim:1348",
+        "https://dorar.net/hadith/sharh/22008"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_udhiyah_hair",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "hadith",
+      "ar": "«إِذَا رَأَيْتُمْ هِلَالَ ذِي الْحِجَّةِ، وَأَرَادَ أَحَدُكُمْ أَنْ يُضَحِّيَ، فَلْيُمْسِكْ عَنْ شَعْرِهِ وَأَظْفَارِهِ»",
+      "en": "When you see the new moon of Dhul-Hijjah and one of you intends to sacrifice, let him refrain from (cutting) his hair and nails.",
+      "source": "Muslim 1977 (Umm Salamah)",
+      "grading": [
+        "Sahih (Muslim) - the exact wording «إِذَا رَأَيْتُمْ هِلَالَ ذِي الْحِجَّةِ وَأَرَادَ أَحَدُكُمْ أَنْ يُضَحِّيَ فَلْيُمْسِكْ عَنْ شَعْرِهِ وَأَظْفَارِهِ» is in Muslim 1977 (Umm Salamah, via Sa'id b. al-Musayyab) on the page; another route: «مَنْ كَانَ لَهُ ذِبْحٌ يَذْبَحُهُ فَإِذَا أُهِلَّ هِلَالُ ذِي الْحِجَّةِ فَلَا يَأْخُذَنَّ مِنْ شَعْرِهِ وَلَا مِنْ أَظْفَارِهِ شَيْئًا حَتَّى يُضَحِّيَ»",
+        "islamweb fatwa 129499 (read): Abu Hanifa: permitted (not haram, not makruh); al-Shafi'i: makruh (tanzih), also a report from Malik; Ahmad & Ishaq: haram (and Ibn al-Musayyab per one report)",
+        "islamweb fatwa 189073 (read): the restriction is for the one who sacrifices, not the household for whom it is sacrificed (the preferred view)",
+        "Ibn Hazm 'obligatory': search-level only"
+      ],
+      "verdict": "include",
+      "reason": "Hadith VERIFIED. Keep the proposal's opt-in toggle and show the difference (prohibited vs recommended vs permitted). Do not write «يَحْرُمُ» as the single ruling. Madhhab attributions come from search summaries - have the reviewer confirm.",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "CLEARED: wording and number verified; madhhab positions are now page-confirmed (Hanafi, Shafi'i, Hanbali) - the Maliki position is reported as split.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/3727/",
+          "what": "صحيح مسلم - كتاب الأضاحي - باب نهي من دخل عليه عشر ذي الحجة وهو مريد التضحية أن يأخذ من شعره أو أظفاره شيئا- الجزء رقم3"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/129499/",
+          "what": "فتوى إسلام ويب: أقوال العلماء في نهي المضحي عن قص شعره وظفره إذا دخل العشر"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/129770/",
+          "what": "فتوى إسلام ويب: حكم حلق المضحي شعره في العشر الأول من ذي الحجة"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/14522/",
+          "what": "فتوى إسلام ويب: أقوال العلماء في الأخذ من الأظافر والبشرة لمريد الأضحية"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/189073/",
+          "what": "فتوى إسلام ويب: حكم الأخذ من الشعر والأظفار لمن يضحَى عنه"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://surahquran.com/Hadith-17441.html",
+        "https://islamonline.net/36629",
+        "https://www.dar-alifta.org/ar/fatwa/details/20695",
+        "https://islamqa.org/hanafi/islamicportal/118045/qurbani-and-cutting-hair-and-nails/"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "dh_takbir_muqayyad",
+      "seasons": [
+        "dhul_hijjah",
+        "eid_adha"
+      ],
+      "kind": "ruling",
+      "ar": "«التَّكْبِيرُ الْمُقَيَّدُ عَقِبَ الصَّلَوَاتِ الْمَفْرُوضَةِ مِنْ فَجْرِ يَوْمِ عَرَفَةَ إِلَى عَصْرِ آخِرِ أَيَّامِ التَّشْرِيقِ»",
+      "en": "Takbir after each obligatory prayer from Fajr of Arafah to Asr of the last day of Tashreeq.",
+      "source": "Ibn Abi Shayba, al-Musannaf, «التكبير من أي يوم هو إلى أي ساعة» (islamweb 10/616): 'Ali: from Fajr of Arafah to Asr of the last day of Tashreeq (1-2); Ibn Mas'ud: from Fajr of Arafah to Asr of the day of Nahr (3-4); 'Umar: from Fajr of Arafah to Zuhr of the last Tashreeq day (5); Zayd b. Thabit, Ibn 'Abbas (9), Ibn 'Umar, Sa'id b. Jubayr: from Zuhr of Nahr; Ibn 'Abbas (16): Fajr of Arafah to the end of Tashreeq",
+      "grading": [
+        "Companion reports differ (page)",
+        "islamweb fatwa 183751 (read): non-pilgrim from Fajr of Arafah to Asr of the last Tashreeq day (the most commonly preferred); the pilgrim — Hanbali: from Zuhr of Nahr; the Shafi'i (Ibn Hajar al-Haytami): non-pilgrim from Fajr of Arafah, pilgrim from Zuhr of Nahr; Malik/Shafi'i (as reported by Ibn Qudamah): from Zuhr of Nahr to Fajr of the 3rd Tashreeq day"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "CORRECTION: the Musannaf page shows Ibn Mas'ud ending at Asr of the day of Nahr (not the last Tashreeq day), so 'Ali + Ibn 'Abbas are the Companion basis for «إلى عصر آخر أيام التشريق». Keep the proposal's «من فجر ٩ إلى عصر ١٣ لغير الحاج», phrased «عِنْدَ كَثِيرٍ مِنَ الْعُلَمَاءِ» and with a note that the Companions' reports and the schools differ.",
+      "adjusted": true,
+      "text_check": "n/a (ruling) / reports read on page",
+      "grading_check": "page (partial)",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/10/616/",
+          "what": "مصنف ابن أبي شيبة - كتاب الصلاة - كتاب صلاة العيدين - التكبير من أي يوم هو إلى أي ساعة- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/10/617/",
+          "what": "مصنف ابن أبي شيبة - كتاب الصلاة - كتاب صلاة العيدين - كيف يكبر يوم عرفة- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/183751/",
+          "what": "فتوى إسلام ويب: وقت التكبير المقيد للمحرم وغيره"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/6594/",
+          "what": "فتوى إسلام ويب: وقت ابتداء وانتهاء التكبير في عيدي الفطر والأضحى"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/feqhia/1771",
+        "https://shamela.ws/book/261/5907",
+        "https://usul.ai/t/rulings-on-the-two-eids-and-the-eclipse/17"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "dh_arafah_date",
+      "seasons": [
+        "dhul_hijjah"
+      ],
+      "kind": "ruling",
+      "ar": "«يَوْمُ عَرَفَةَ: التَّاسِعُ مِنْ ذِي الْحِجَّةِ بِحَسَبِ تَقْوِيمِ بَلَدِكَ، وَفِي الْمَسْأَلَةِ خِلَافٌ»",
+      "en": "The day of Arafah is the 9th of Dhul-Hijjah by your country's calendar; scholars differ.",
+      "source": "Fatwa discussion (IslamQA 40720 / 140011; al-Ain)",
+      "grading": [
+        "islamweb fatwa 58560 (read): «تصوم يوم عرفة وتضحي يوم العيد باعتبار رؤية البلد الذي أنت مقيم فيه»; proof «الصوم يوم تصومون والفطر يوم تفطرون والأضحى يوم تضحون» (Abu Dawud)",
+        "islamweb fatwa 103355 (read): «العبرة برؤية هلال ذي الحجة في بلادكم … واختلاف المطالع معتبر، فليس عليكم اتباع رؤية السعودية»",
+        "islamweb fatwa 58562 (read): many jurists do not consider the difference of horizons; whoever fasts with Makkah is not rebuked"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Matches the owner's decision (per-country, not Makkah-only). Keep the settings choice; show the note. Fatwa texts should be confirmed by the reviewer.",
+      "adjusted": true,
+      "text_check": "n/a (ruling)",
+      "grading_check": "page",
+      "notes": "Matches the owner's decision (per country). The fatwas of Ibn 'Uthaymin / the Permanent Committee themselves were not read.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/58560/",
+          "what": "فتوى إسلام ويب: يصام عرفة حسب رؤية البلد الذي يقيم فيه الصائم"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/103355/",
+          "what": "فتوى إسلام ويب: العبرة في صوم عرفة برؤية هلال ذي الحجة في بلادكم"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/2536/",
+          "what": "فتوى إسلام ويب: اختلاف المطالع له اعتباره"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/58562/",
+          "what": "فتوى إسلام ويب: الاختلاف في يوم عرفة والأضحى"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/197103/",
+          "what": "فتوى إسلام ويب: حكم صيام عرفة إذا خالف البلد رؤية أهل مكة"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://islamqa.info/ar/answers/40720",
+        "https://islamqa.info/ar/answers/140011",
+        "https://al-ain.com/article/countries-disagree-crescent-moon-dhu-hijjah"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "dh_quran_22_28",
+      "seasons": [
+        "dhul_hijjah",
+        "eid_adha"
+      ],
+      "kind": "quran-ref",
+      "ar": "22:28",
+      "en": "Remembering Allah's name on the known days; eat from the sacrificial animals and feed the poor.",
+      "source": "Qur'an 22:28",
+      "grading": [
+        "n/a (Qur'an)"
+      ],
+      "verdict": "include",
+      "reason": "Quran reference only (surah:ayah) - text comes from the app's bundled Quran data",
+      "adjusted": false,
+      "text_check": "n/a",
+      "grading_check": "n/a",
+      "notes": "",
+      "verified_page": [],
+      "urls_search_surfaced": [],
+      "verification_status": "n/a"
+    },
+    {
+      "id": "dh_quran_2_203",
+      "seasons": [
+        "dhul_hijjah",
+        "eid_adha"
+      ],
+      "kind": "quran-ref",
+      "ar": "2:203",
+      "en": "Remember Allah during the numbered days.",
+      "source": "Qur'an 2:203",
+      "grading": [
+        "n/a (Qur'an)"
+      ],
+      "verdict": "include",
+      "reason": "Quran reference only (surah:ayah) - text comes from the app's bundled Quran data",
+      "adjusted": false,
+      "text_check": "n/a",
+      "grading_check": "n/a",
+      "notes": "",
+      "verified_page": [],
+      "urls_search_surfaced": [],
+      "verification_status": "n/a"
+    },
+    {
+      "id": "ea_sacrifice_after",
+      "seasons": [
+        "eid_adha"
+      ],
+      "kind": "hadith",
+      "ar": "«إِنَّ أَوَّلَ مَا نَبْدَأُ بِهِ مِنْ يَوْمِنَا هَذَا أَنْ نُصَلِّيَ ثُمَّ نَرْجِعَ فَنَنْحَرَ، فَمَنْ فَعَلَ هَذَا فَقَدْ أَصَابَ سُنَّتَنَا»",
+      "en": "The first thing we begin with on this day is to pray, then return and sacrifice; whoever does so has followed our sunnah.",
+      "source": "Bukhari (chapter «الذبح بعد الصلاة»; Fath no. 5560 - islamweb prints 5344) and Muslim 1961 (al-Bara' b. 'Azib)",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic. Wording differs between the Bukhari routes («نَبْدَأُ بِهِ فِي» / «نَبْدَأُ مِنْ») - quote the one in the print you cite.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari and Muslim)",
+      "notes": "CORRECTION: the Bukhari page reads «مِنْ يَوْمِنَا هَذَا … فَمَنْ فَعَلَ هَذَا» (not «بِهِ فِي … فَمَنْ فَعَلَ»); the page continues «وَمَنْ نَحَرَ فَإِنَّمَا هُوَ لَحْمٌ يُقَدِّمُهُ لِأَهْلِهِ لَيْسَ مِنَ النُّسُكِ فِي شَيْءٍ».",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/5344/",
+          "what": "صحيح البخاري - الأضاحي - باب الذبح بعد الصلاة- الجزء رقم5"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/3701/",
+          "what": "صحيح مسلم - كتاب الأضاحي - باب وقت الأضحية- الجزء رقم3"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/6049",
+        "https://hadithprophet.com/hadith-36087.html"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ea_tashreeq_sacrifice",
+      "seasons": [
+        "eid_adha"
+      ],
+      "kind": "ruling",
+      "ar": "«وَقْتُ الذَّبْحِ يَوْمُ النَّحْرِ بَعْدَ الصَّلَاةِ، وَيَمْتَدُّ عِنْدَ كَثِيرٍ مِنَ الْعُلَمَاءِ إِلَى آخِرِ أَيَّامِ التَّشْرِيقِ»",
+      "en": "Sacrifice time: Nahr day after the prayer, extending (for many scholars) to the last Tashreeq day.",
+      "source": "Ahmad 16751 («كُلُّ أَيَّامِ التَّشْرِيقِ ذَبْحٌ», Jubayr b. Mut'im); Ibn Hibban 3854; al-Bazzar 3444",
+      "grading": [
+        "islamweb fatwa 43777 (read): preferred - from after the Eid prayer to sunset of the 13th; cites Ahmad & al-Daraqutni «كل أيام التشريق ذبح»; 4 days",
+        "islamweb fatwa 129774 (read): al-Nawawi, al-Majmu': the Shafi'is (and 'Ali, Jubayr b. Mut'im, Ibn 'Abbas, 'Ata', al-Hasan, 'Umar b. 'Abd al-'Aziz, Makhul, Dawud): Nahr + 3 Tashreeq days; Malik, Abu Hanifa and Ahmad: Nahr + 2 days",
+        "Arna'ut «sahih li-ghayrih» / Albani's grade for Ahmad 16751: search-level only"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "CORRECTION to the school attribution: islamweb (al-Nawawi) says Hanafi/Maliki/Hanbali = Nahr + 2 days, Shafi'i = Nahr + 3; the earlier note had it reversed. Keep the proposal's «يمتد عند كثير من العلماء إلى آخر التشريق».",
+      "adjusted": true,
+      "text_check": "n/a (ruling)",
+      "grading_check": "page",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/43777/",
+          "what": "فتوى إسلام ويب: الوقت المتاح لذبح الأضاحي"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/129774/",
+          "what": "فتوى إسلام ويب: أيام نحر الأضحية"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/58951/",
+          "what": "فتوى إسلام ويب: وقت التضحية بدءاً وانتهاءً"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/h/XgiQwhmj",
+        "https://surahquran.com/Hadith-102605.html"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "ea_eid_days",
+      "seasons": [
+        "dhul_hijjah",
+        "eid_adha"
+      ],
+      "kind": "hadith",
+      "ar": "«يَوْمُ عَرَفَةَ وَيَوْمُ النَّحْرِ وَأَيَّامُ التَّشْرِيقِ عِيدُنَا أَهْلَ الْإِسْلَامِ، وَهِيَ أَيَّامُ أَكْلٍ وَشُرْبٍ»",
+      "en": "The day of Arafah, the day of Nahr and the days of Tashreeq are our Eid, the people of Islam, and they are days of eating and drinking.",
+      "source": "Abu Dawud 2419; Tirmidhi 773; al-Nasa'i 3004; Ahmad 17379 ('Uqbah b. 'Amir)",
+      "grading": [
+        "al-Albani: sahih (Sahih Abi Dawud; Sahih al-Nasa'i)",
+        "Tirmidhi: hasan sahih",
+        "Tirmidhi (read on page): «وحديث عقبة بن عامر حديث حسن صحيح، والعمل على هذا عند أهل العلم»"
+      ],
+      "verdict": "include",
+      "reason": "Authentic. CAUTION: «أَيَّامُ أَكْلٍ وَشُرْبٍ» does not cancel the Arafah fast for non-pilgrims (a specific hadith permits it) - do not tell users 'no fasting on Arafah'. Some Dorar titles add 'يوم الفطر' - not in the Abu Dawud/Tirmidhi wording.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (Tirmidhi) / inclusion",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/2067/",
+          "what": "سنن أبي داود - كتاب الصوم - باب صيام أيام التشريق- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/704/",
+          "what": "سنن الترمذي - كتاب الصوم عن رسول الله صلى الله عليه وسلم - باب ما جاء في كراهية الصوم في أيام التشريق- الجزء رقم3"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/3/2954/",
+          "what": "سنن النسائي - كتاب مناسك الحج - النهي عن صوم يوم عرفة- الجزء رقم5"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/67474",
+        "https://dorar.net/hadith/sharh/30645",
+        "https://surahquran.com/Hadith-46678.html"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ea_tashreeq_dhikr",
+      "seasons": [
+        "eid_adha"
+      ],
+      "kind": "hadith",
+      "ar": "«أَيَّامُ التَّشْرِيقِ أَيَّامُ أَكْلٍ وَشُرْبٍ وَذِكْرٍ لِلَّهِ»",
+      "en": "The days of Tashreeq are days of eating, drinking and remembering Allah.",
+      "source": "Muslim 1141 (Nubayshah al-Hudhali; the «وَذِكْرٍ لِلَّهِ» addition is in Muslim's second route 1141b); Ahmad; al-Nasa'i al-Kubra",
+      "grading": [
+        "Sahih (Muslim)"
+      ],
+      "verdict": "include",
+      "reason": "VERIFIED - matches the proposal's «أيام أكل وشرب وذكر لله».",
+      "adjusted": false,
+      "text_check": "page",
+      "grading_check": "page (inclusion in Sahih Muslim)",
+      "notes": "Muslim 1141 (Nubayshah al-Hudhali): first route «أَيَّامُ التَّشْرِيقِ أَيَّامُ أَكْلٍ وَشُرْبٍ»; the following route on the same page adds «وَذِكْرٍ لِلَّهِ» («زاد فيه: وذكر لله»). Chapter «تحريم صوم أيام التشريق وبيان أنها أيام أكل وشرب وذكر لله».",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1998/",
+          "what": "صحيح مسلم - كتاب الصيام - باب تحريم صوم أيام التشريق- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/muslim:1141",
+        "https://sunnah.com/muslim:1141b",
+        "https://dorar.net/hadith/sharh/21647"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "ea_no_fast_tashreeq",
+      "seasons": [
+        "eid_adha"
+      ],
+      "kind": "ruling",
+      "ar": "«لَمْ يُرَخَّصْ فِي أَيَّامِ التَّشْرِيقِ أَنْ يُصَمْنَ إِلَّا لِمَنْ لَمْ يَجِدِ الْهَدْيَ»",
+      "en": "No concession was given to fast the days of Tashreeq except for one who found no sacrificial animal (Hajj tamattu'/qiran).",
+      "source": "Bukhari 1997 and 1998 ('A'ishah and Ibn 'Umar; numbering differs between sources)",
+      "grading": [
+        "Sahih (Bukhari)",
+        "Fasting on Tashreeq is prohibited otherwise (Muslim 1141 context; IslamWeb fatwa)",
+        "islamweb fatwa 18245 (read): al-Nawawi: the exception for the one who found no hady is the preferred view; Abu Hanifa and one Shafi'i position: no fasting in any case; Ibn al-Mundhir: some Companions allowed it for everyone"
+      ],
+      "verdict": "include",
+      "reason": "Authentic. The proposal's 'no-fasting note' is right; add that the single exception concerns pilgrims lacking the hady. Mon/Thu fasting resumes after the 13th - that is arithmetic, no text needed.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "Bukhari wording verified: «لَمْ يُرَخَّصْ فِي أَيَّامِ التَّشْرِيقِ أَنْ يُصَمْنَ إِلَّا لِمَنْ لَمْ يَجِدِ الْهَدْيَ» (Ibn 'Umar and 'A'ishah). Fatwa 58702 also quotes Ka'b b. Malik / Sa'd (Ahmad, Muslim).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1898/",
+          "what": "صحيح البخاري - كتاب الصوم - باب صيام أيام التشريق- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/18245/",
+          "what": "فتوى إسلام ويب: أقوال أهل العلم في حكم صيام أيام التشريق"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/58702/",
+          "what": "فتوى إسلام ويب: من صام قضاء في الأيام المنهي عنها"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://hadeethenc.com/ar/browse/hadith/65518",
+        "https://islamqa.info/ar/answers/42106",
+        "https://binbaz.org.sa/fatwas/8634"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "opt_shaban_aisha",
+      "seasons": [
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«كَانَ رَسُولُ اللَّهِ ﷺ يَصُومُ حَتَّى نَقُولَ لَا يُفْطِرُ، وَيُفْطِرُ حَتَّى نَقُولَ لَا يَصُومُ، فَمَا رَأَيْتُ رَسُولَ اللَّهِ ﷺ اسْتَكْمَلَ صِيَامَ شَهْرٍ إِلَّا رَمَضَانَ، وَمَا رَأَيْتُهُ أَكْثَرَ صِيَامًا مِنْهُ فِي شَعْبَانَ»",
+      "en": "He fasted until we said he would not break; … I never saw him complete a month's fast except Ramadan, nor fast more in any month than in Sha'ban.",
+      "source": "Bukhari (chapter «صوم شعبان»; Fath 1969 - islamweb prints 1868); Muslim 1156: «لَمْ يَكُنْ رَسُولُ اللَّهِ ﷺ فِي الشَّهْرِ مِنَ السَّنَةِ أَكْثَرَ صِيَامًا مِنْهُ فِي شَعْبَانَ»",
+      "grading": [
+        "Muttafaq 'alayh (sahih)"
+      ],
+      "verdict": "include",
+      "reason": "VERIFIED. 'Most of Sha'ban, not all' is the right reading (another 'A'ishah report: «إِلَّا قَلِيلًا»). Wording differs slightly between Bukhari and Muslim.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in al-Bukhari and Muslim)",
+      "notes": "CORRECTION: removed the extra «فِي شَهْرٍ» of the earlier wording; this is the Bukhari wording verbatim.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/0/1872/",
+          "what": "صحيح البخاري - كتاب الصوم - باب صوم شعبان- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/2030/",
+          "what": "صحيح مسلم - كتاب الصيام - باب صيام النبي صلى الله عليه وسلم في غير رمضان واستحباب أن لا يخلي شهرا عن صوم- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://hadeethenc.com/ar/browse/hadith/65517",
+        "https://hadithunlocked.com/bukhari:1969"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "opt_shaban_usama",
+      "seasons": [
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«ذَلِكَ شَهْرٌ يَغْفُلُ النَّاسُ عَنْهُ بَيْنَ رَجَبٍ وَرَمَضَانَ، وَهُوَ شَهْرٌ تُرْفَعُ فِيهِ الْأَعْمَالُ إِلَى رَبِّ الْعَالَمِينَ، فَأُحِبُّ أَنْ يُرْفَعَ عَمَلِي وَأَنَا صَائِمٌ»",
+      "en": "That is a month people neglect, between Rajab and Ramadan; deeds are raised in it to the Lord of the worlds, and I love my deed to be raised while I fast.",
+      "source": "al-Nasa'i 2357 (Usamah b. Zayd)",
+      "grading": [
+        "al-Albani: hasan (Sahih al-Nasa'i 2356/2357 - numbering differs; Sahih al-Jami' 3711)"
+      ],
+      "verdict": "include",
+      "reason": "Hasan; suitable for the Sha'ban countdown chip with the grade.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "partly page: wording; Albani hasan search-level",
+      "notes": "Verbatim on the page (Nasa'i 2357, Usamah b. Zayd).",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/3/2317/",
+          "what": "سنن النسائي - كتاب الصيام - صوم النبي صلى الله عليه وسلم بأبي هو وأمي وذكر اختلاف الناقلين للخبر في ذلك- الجزء رقم4"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://surahquran.com/Hadith-61854.html",
+        "https://hadithprophet.com/hadith-54933.html"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "opt_ashura",
+      "seasons": [
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«صِيَامُ يَوْمِ عَاشُورَاءَ، أَحْتَسِبُ عَلَى اللَّهِ أَنْ يُكَفِّرَ السَّنَةَ الَّتِي قَبْلَهُ»",
+      "en": "Fasting the day of Ashura - I hope from Allah that it expiates the year before it.",
+      "source": "Muslim 1162; Abu Dawud 2425; Tirmidhi 752; Ibn Majah 1738 (Abu Qatadah)",
+      "grading": [
+        "Sahih (Muslim)",
+        "Tirmidhi (page 2:683, chapter on Ashura): «لا نعلم في شيء من الروايات أنه قال صيام يوم عاشوراء كفارة سنة إلا في حديث أبي قتادة»"
+      ],
+      "verdict": "include",
+      "reason": "Authentic.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion)",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/2048/",
+          "what": "صحيح مسلم - كتاب الصيام - باب استحباب صيام ثلاثة أيام من كل شهر وصوم يوم عرفة وعاشوراء والاثنين والخميس- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/683/",
+          "what": "سنن الترمذي - كتاب الصوم عن رسول الله صلى الله عليه وسلم - باب ما جاء في الحث على صوم يوم عاشوراء- الجزء رقم3"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1728/",
+          "what": "سنن ابن ماجه - كتاب الصيام - باب صيام يوم عاشوراء- الجزء رقم1"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://surahquran.com/Hadith-31074.html",
+        "https://islamqa.info/ar/articles/64"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "opt_ashura_ninth",
+      "seasons": [
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«لَئِنْ بَقِيتُ إِلَى قَابِلٍ لَأَصُومَنَّ التَّاسِعَ»",
+      "en": "If I live to next year I will certainly fast the ninth.",
+      "source": "Muslim 1134 (Ibn 'Abbas); Ibn Majah 1736",
+      "grading": [
+        "Sahih (Muslim)",
+        "Fasting the 9th with the 10th: recommended per al-Shafi'i, Ahmad, Ishaq (as relayed by IslamQA)"
+      ],
+      "verdict": "include",
+      "reason": "VERIFIED; proposal's 'fast the 9th with the 10th' is supported.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in Sahih Muslim)",
+      "notes": "CLEARED: Muslim 1134 (Ibn 'Abbas) verified verbatim «لَئِنْ بَقِيتُ إِلَى قَابِلٍ لَأَصُومَنَّ التَّاسِعَ»; another route: «إِنْ شَاءَ اللَّهُ صُمْنَا الْيَوْمَ التَّاسِعَ … فَلَمْ يَأْتِ الْعَامُ الْمُقْبِلُ حَتَّى تُوُفِّيَ رَسُولُ اللَّهِ ﷺ».",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1989/",
+          "what": "صحيح مسلم - كتاب الصيام - باب أي يوم يصام في عاشوراء- الجزء رقم2"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1726/",
+          "what": "سنن ابن ماجه - كتاب الصيام - باب صيام يوم عاشوراء- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/276193/",
+          "what": "فتوى إسلام ويب: توضيح سبب قول النبي لئن عشت إلى قابل لأصومن التاسع"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://hadeethenc.com/ar/browse/hadith/6217",
+        "https://surahquran.com/Hadith-17861.html",
+        "https://islamqa.info/ar/articles/64"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "opt_whitedays",
+      "seasons": [
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«يَا أَبَا ذَرٍّ، إِذَا صُمْتَ مِنَ الشَّهْرِ ثَلَاثَةَ أَيَّامٍ، فَصُمْ ثَلَاثَ عَشْرَةَ، وَأَرْبَعَ عَشْرَةَ، وَخَمْسَ عَشْرَةَ»",
+      "en": "O Abu Dharr, if you fast three days of the month, fast the 13th, 14th and 15th.",
+      "source": "Tirmidhi 761; al-Nasa'i 2424 (numbering varies 2421-2424); Ahmad 21437 (Abu Dharr)",
+      "grading": [
+        "Tirmidhi: hasan",
+        "al-Albani: hasan (Sahih al-Nasa'i)",
+        "Tirmidhi (read on page): «حديث أبي ذر حديث حسن»",
+        "islamweb fatwa 26206 (read): Shu'ayb al-Arna'ut: «إسناده حسن» (Ahmad); al-Albani: sahih (Sahih al-Jami')",
+        "islamweb fatwa 56285 (read): jumhur (Hanafi, Shafi'i, Hanbali) recommend the white days; the Malikis disliked fixing them"
+      ],
+      "verdict": "include",
+      "reason": "VERIFIED; hasan. Proposal's 'hasan hadith of Abu Dharr' is correct.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "Nasa'i 2424 wording on the page: «إِذَا صُمْتَ شَيْئًا مِنَ الشَّهْرِ فَصُمْ ثَلَاثَ عَشْرَةَ وَأَرْبَعَ عَشْرَةَ وَخَمْسَ عَشْرَةَ».",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/2/692/",
+          "what": "سنن الترمذي - كتاب الصوم عن رسول الله صلى الله عليه وسلم - باب ما جاء في صوم ثلاثة أيام من كل شهر- الجزء رقم3"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/3/2381/",
+          "what": "سنن النسائي - كتاب الصيام - ذكر الاختلاف على موسى بن طلحة في الخبر في صيام ثلاثة أيام من الشهر- الجزء رقم4"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/26206/",
+          "what": "فتوى إسلام ويب: صيام أيام البيضالقائلون بسنيتها والقائلون بالكراهة"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/56285/",
+          "what": "فتوى إسلام ويب: صيام أيام البيض وكيفية تحديدها"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/tirmidhi:761",
+        "https://hadithanswers.com/nabi-sallallahu-alayhi-wa-sallam-advises-abu-dharr-radiyallahu-anhu-to-fast-the-white-days-ayyamul-bid/"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "opt_friday_best",
+      "seasons": [
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«خَيْرُ يَوْمٍ طَلَعَتْ عَلَيْهِ الشَّمْسُ يَوْمُ الْجُمُعَةِ، فِيهِ خُلِقَ آدَمُ، وَفِيهِ أُدْخِلَ الْجَنَّةَ، وَفِيهِ أُخْرِجَ مِنْهَا»",
+      "en": "The best day on which the sun rises is Friday; on it Adam was created, entered Paradise and was expelled from it.",
+      "source": "Muslim 854 (Abu Hurayrah)",
+      "grading": [
+        "Sahih (Muslim)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic; first sentence is enough for a Friday chip.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page (inclusion in Sahih Muslim)",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/1/1482/",
+          "what": "صحيح مسلم - كتاب الجمعة - باب فضل يوم الجمعة- الجزء رقم2"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://sunnah.com/muslim:854",
+        "https://hadeethenc.com/ar/browse/hadith/3711",
+        "https://dorar.net/hadith/sharh/37241"
+      ],
+      "verification_status": "page-verified"
+    },
+    {
+      "id": "opt_friday_salawat",
+      "seasons": [
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«إِنَّ مِنْ أَفْضَلِ أَيَّامِكُمْ يَوْمَ الْجُمُعَةِ، فِيهِ خُلِقَ آدَمُ وَفِيهِ قُبِضَ وَفِيهِ النَّفْخَةُ وَفِيهِ الصَّعْقَةُ، فَأَكْثِرُوا عَلَيَّ مِنَ الصَّلَاةِ فِيهِ، فَإِنَّ صَلَاتَكُمْ مَعْرُوضَةٌ عَلَيَّ»",
+      "en": "Among your best days is Friday; send many blessings on me on it, for your blessings are presented to me.",
+      "source": "Abu Dawud 1047; al-Nasa'i 1374; Ibn Majah 1085 (Aws b. Aws)",
+      "grading": [
+        "al-Albani: sahih (Sahih Abi Dawud 1047; Fadl al-Salat 'ala al-Nabi 22: isnad sahih)"
+      ],
+      "verdict": "include",
+      "reason": "Authentic - safe for the Friday chip. The extra «وَلَيْلَةَ الْجُمُعَةِ» seen in some routes was not graded in the results; omit it.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "partly page (wording); Albani sahih search-level",
+      "notes": "CORRECTION: the page (Abu Dawud 1047) has the clauses «فِيهِ خُلِقَ آدَمُ وَفِيهِ قُبِضَ وَفِيهِ النَّفْخَةُ وَفِيهِ الصَّعْقَةُ» between the two parts; the earlier `ar` silently dropped them. Use the full text, or the short quote with an ellipsis «…».",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/4/883/",
+          "what": "سنن أبي داود - كتاب الصلاة - تفريع أبواب الجمعة - باب فضل يوم الجمعة وليلة الجمعة- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1075/",
+          "what": "سنن ابن ماجه - كتاب إقامة الصلاة والسنة فيها - باب في فضل الجمعة- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/library/content/3/1357/",
+          "what": "سنن النسائي - كتاب الجمعة - إكثار الصلاة على النبي صلى الله عليه وسلم يوم الجمعة- الجزء رقم3"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/63690",
+        "https://dorar.net/hadith/sharh/64204"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "opt_friday_kahf",
+      "seasons": [
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«مَنْ قَرَأَ سُورَةَ الْكَهْفِ يَوْمَ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ»",
+      "en": "Whoever recites Surat al-Kahf on Friday, light shines for him between the two Fridays.",
+      "source": "al-Hakim and al-Bayhaqi (Abu Sa'id al-Khudri) - as quoted in islamweb fatwa 27666; al-Hakim number 3392 not matched on islamweb's Mustadrak numbering",
+      "grading": [
+        "islamweb fatwa 27666 / 116671 / 51087 (read): «رواه الحاكم والبيهقي وصححه الألباني» (also «صححه في صحيح الجامع الصغير»); the variants «ما بينه وبين البيت العتيق» (Albani sahih) and Ibn 'Umar's route (al-Mundhiri: «بإسناد لا بأس به», Ibn Mardawayh)",
+        "islamweb fatwa 116671 (read): other Kahf-Friday hadiths are weak (e.g. «معصوم ثمانية أيام»)",
+        "al-Dhahabi 'mawquf is more correct': search-level only (not on these pages)"
+      ],
+      "verdict": "include-without-attribution",
+      "reason": "Scholars differ on marfu' vs mawquf. Safe wording: «يُسْتَحَبُّ قِرَاءَةُ سُورَةِ الْكَهْفِ يَوْمَ الْجُمُعَةِ» with a small note «صَحَّحَهُ الْأَلْبَانِيُّ، وَرَجَّحَ الذَّهَبِيُّ وَقْفَهُ»; do not write «قَالَ النَّبِيُّ ﷺ». Surah reference: 18 (text from app data).",
+      "adjusted": true,
+      "text_check": "page (as quoted in fatwas)",
+      "grading_check": "page (Albani); al-Dhahabi/Ibn Hajar search-level",
+      "notes": "Safe wording remains «يُسْتَحَبُّ قِرَاءَةُ سُورَةِ الْكَهْفِ يَوْمَ الْجُمُعَةِ» with the grade note.",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/116671/",
+          "what": "فتوى إسلام ويب: درجة الأحاديث الواردة في قراءة سورة الكهف يوم الجمعة"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/27666/",
+          "what": "فتوى إسلام ويب: المراد بالنور الحاصل لمن قرأ سورة الكهف يوم الجمعة أو ليلتها"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/51087/",
+          "what": "فتوى إسلام ويب: حكم المواظبة على قراءة سورة الكهف يوم الجمعة"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://dorar.net/hadith/sharh/146478",
+        "https://dorar.net/hadith/sharh/148950",
+        "https://dorar.net/h/cODY68ZT"
+      ],
+      "verification_status": "page-verified-partly"
+    },
+    {
+      "id": "opt_midshaban",
+      "seasons": [
+        "optional"
+      ],
+      "kind": "hadith",
+      "ar": "«إِنَّ اللَّهَ لَيَطَّلِعُ فِي لَيْلَةِ النِّصْفِ مِنْ شَعْبَانَ فَيَغْفِرُ لِجَمِيعِ خَلْقِهِ إِلَّا لِمُشْرِكٍ أَوْ مُشَاحِنٍ»",
+      "en": "Allah looks at His creation on the night of mid-Sha'ban and forgives all except a polytheist or one harbouring rancour.",
+      "source": "Ibn Majah (chapter on mid-Sha'ban; Abu Musa al-Ash'ari - number 1390 on islamweb's page 1380); al-Tabarani / Ibn Hibban (Mu'adh); al-Bayhaqi (Abu Tha'labah)",
+      "grading": [
+        "islamweb fatwa 66295 (read): Abu Musa's report: «صححه الألباني في السلسلة الصحيحة»; the «قوموا ليلها وصوموا نهارها» report: al-Albani «موضوع السند» (Silsila Da'ifa 2132)",
+        "islamweb fatwa 6088 (read): «منها ما هو صالح للاحتجاج»: Abu Tha'labah (al-Albani hasan, Sahih al-Jami' 771); Abu Musa; Mu'adh (al-Mundhiri: «إسناده لا بأس به»); and «ما ورد في ليلة النصف من شعبان - إن صح - لا يقتضي تخصيصها أو يومها بعبادة أو صيام»",
+        "islamweb fatwa 11483 (read): the fasting/standing hadith is mawdu' (Ibn Abi Sabra, whom Ahmad accused of fabricating)"
+      ],
+      "verdict": "exclude",
+      "reason": "Policy exclusion kept (no mid-Sha'ban theme/text). CORRECTION to the rationale: the «يطلع الله…» reports are graded sahih/hasan by al-Albani and some are 'suitable for evidence' per islamweb, but islamweb stresses they do not justify singling out the night/day for worship; the «قوموا ليلها وصوموا نهارها» report is mawdu' - never show it.",
+      "adjusted": true,
+      "text_check": "page",
+      "grading_check": "page",
+      "notes": "",
+      "verified_page": [
+        {
+          "url": "https://www.islamweb.net/ar/library/content/5/1380/",
+          "what": "سنن ابن ماجه - كتاب إقامة الصلاة والسنة فيها - باب ما جاء في ليلة النصف من شعبان- الجزء رقم1"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/66295/",
+          "what": "فتوى إسلام ويب: درجة حديث إذا كانت ليلة النصف من شعبانإلخ"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/6088/",
+          "what": "فتوى إسلام ويب: ماورد في ليلة النصف من شعبان ـ إن صح ـ لايقتضي تخصيصها أو يومها بعبادة أو صيام"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/11483/",
+          "what": "فتوى إسلام ويب: الأحاديث والآثار الواردة في شأن ليلة النصف من شعبان"
+        },
+        {
+          "url": "https://www.islamweb.net/ar/fatwa/6002/",
+          "what": "فتوى إسلام ويب: ليلة النصف من شعبان وما ورد فيها"
+        }
+      ],
+      "urls_search_surfaced": [
+        "https://islamqa.info/ar/answers/140084",
+        "https://surahquran.com/Hadith-126692.html"
+      ],
+      "verification_status": "page-verified"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import 'strings_home.dart';
 import 'strings_misc.dart';
 import 'strings_prayer.dart';
 import 'strings_quran.dart';
+import 'strings_seasons.dart';
 
 /// `(label, english, arabic)` per extra file. The label names the file in
 /// assertion messages.
@@ -19,4 +20,5 @@ const List<(String, Map<String, String>, Map<String, String>)> kExtraStrings = [
   ('strings_hifz', kEnHifz, kArHifz),
   ('strings_azkar', kEnAzkar, kArAzkar),
   ('strings_misc', kEnMisc, kArMisc),
+  ('strings_seasons', kEnSeasons, kArSeasons),
 ];

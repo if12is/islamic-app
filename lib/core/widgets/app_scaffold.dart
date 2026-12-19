@@ -13,6 +13,7 @@ import '../utils/test_environment.dart';
 import 'app_buttons.dart';
 import 'app_glass_scope.dart';
 import 'app_shell_scope.dart';
+import '../services/seasonal_theme.dart';
 import 'seasonal_decor.dart';
 
 /// The living wash every page sits on.
@@ -109,17 +110,23 @@ class _MeshBackgroundState extends State<MeshBackground>
           Positioned.fill(
             child: RepaintBoundary(
               child: CustomPaint(
-                painter: _MeshPainter(clock: _clock, tokens: tokens),
+                painter: _MeshPainter(
+                  clock: _clock,
+                  tokens: tokens,
+                  // In a season the green washes give way to the season's own
+                  // wash colour (indigo, nur-blue, teal, sky, terracotta).
+                  seasonTint:
+                      SeasonalTheme.paletteFor(
+                        SeasonalDecorScope.of(context),
+                      )?.of(dark: tokens.isDark).meshTop.withValues(alpha: 1),
+                ),
               ),
             ),
           ),
           // The season's moving decoration sits between the wash and the
           // content, so it dresses every screen without any screen asking.
           Positioned.fill(
-            child: SeasonalDecor(
-              event: SeasonalDecorScope.of(context),
-              child: const SizedBox.expand(),
-            ),
+            child: const SeasonalDecor(child: SizedBox.expand()),
           ),
           widget.child,
         ],
@@ -153,11 +160,17 @@ class _Orb {
 }
 
 class _MeshPainter extends CustomPainter {
-  _MeshPainter({required this.clock, required this.tokens})
-    : super(repaint: clock);
+  _MeshPainter({
+    required this.clock,
+    required this.tokens,
+    this.seasonTint,
+  }) : super(repaint: clock);
 
   final ValueNotifier<double> clock;
   final AppTokens tokens;
+
+  /// Replaces the brand green of the washes while a season is worn.
+  final Color? seasonTint;
 
   static const _orbs = [
     _Orb(
@@ -197,10 +210,11 @@ class _MeshPainter extends CustomPainter {
     final dark = tokens.isDark;
 
     // gold (accent) / brand / deep brand / brand — the order in [_orbs].
+    final wash = seasonTint ?? tokens.brand;
     final colours = [
       tokens.gold.withValues(alpha: dark ? 0.20 : 0.30),
-      tokens.brand.withValues(alpha: dark ? 0.30 : 0.24),
-      tokens.brand.withValues(alpha: dark ? 0.34 : 0.26),
+      wash.withValues(alpha: dark ? 0.30 : 0.24),
+      wash.withValues(alpha: dark ? 0.34 : 0.26),
       (dark ? tokens.gold : tokens.goldBright).withValues(
         alpha: dark ? 0.15 : 0.26,
       ),
@@ -226,7 +240,8 @@ class _MeshPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MeshPainter old) => old.tokens != tokens;
+  bool shouldRepaint(covariant _MeshPainter old) =>
+      old.seasonTint != seasonTint || old.tokens != tokens;
 }
 
 /// The collapsing large title. Put it first in a `CustomScrollView` whose

@@ -31,6 +31,15 @@
 //   bm=S:V     reader: bookmark that verse
 //   sim=1      reader: a recitation "plays" from verse 9, moving on every
 //              1.5 s, so the cost of following a voice can be measured
+//   season=    ramadan | lastten | fitr | dhul | adha | none  (pins that theme)
+//   h=M-D      today's Hijri month-day (this Hijri year): resolves the real
+//              seasons for that day, e.g. h=9-12, h=9-23, h=10-1, h=12-9
+//   ht=HH:MM   the time of day for h= (default 12:00; 20:00 is after maghrib)
+//   mode=      auto | pinned | off   (seasonal mode; default auto)
+//   dark=1     dark theme (default light)   lang=en  English interface
+//   intro=1    let the seasonal opening film play (off in shots)
+//   chips=1    switch on every optional seasonal card
+//   p=seasonal the Seasonal look settings page; p=prayertab the prayer tab
 //   loc=       guess (no fix: the "we could not find you" banner) |
 //              wait (first run, the fix never arrives); default is a person
 //              in Damanhour with a saved place
@@ -45,6 +54,9 @@ import 'package:islamic_app/core/constants/app_constants.dart';
 import 'package:islamic_app/core/services/app_audio.dart';
 import 'package:islamic_app/core/services/app_services.dart';
 import 'package:islamic_app/core/services/azkar_data_service.dart';
+import 'package:islamic_app/core/services/hijri_service.dart';
+import 'package:islamic_app/core/services/seasonal_settings.dart';
+import 'package:islamic_app/features/settings/presentation/pages/seasonal_settings_page.dart';
 import 'package:islamic_app/features/azkar/data/azkar_progress_store.dart';
 import 'package:islamic_app/features/settings/presentation/pages/design_gallery_page.dart';
 import 'package:islamic_app/core/services/notification_router.dart';
@@ -421,6 +433,31 @@ Future<void> _seed() async {
     await prefs.setDouble(AppConstants.userLongitudeKey, 30.4676864);
   }
 
+  // The seasonal look, the theme and the language, from the query.
+  await prefs.setString(
+    AppConstants.themeModeKey,
+    _q['dark'] == '1' ? 'ThemeMode.dark' : 'ThemeMode.light',
+  );
+  await prefs.setString(AppConstants.localeKey, _q['lang'] == 'en' ? 'en' : 'ar');
+  final pinnedSeason = const {
+    'ramadan': 'ramadan',
+    'lastten': 'lastTenNights',
+    'fitr': 'eidFitr',
+    'dhul': 'dhulHijjah',
+    'adha': 'eidAdha',
+  }[_q['season']];
+  final seasonMode = _q['mode'] ?? (pinnedSeason != null ? 'pinned' : 'auto');
+  await prefs.setString(SeasonalSettingsStore.modeKey, seasonMode);
+  if (pinnedSeason != null) {
+    await prefs.setString(SeasonalSettingsStore.pinnedKey, pinnedSeason);
+  }
+  await prefs.setBool(SeasonalSettingsStore.neverAskKey, true);
+  // The opening film is covered by its own check; shots skip it unless intro=1.
+  await prefs.setBool('seasonal_intro_enabled', _q['intro'] == '1');
+  for (final chip in SeasonalChip.values) {
+    await prefs.setBool(chip.prefKey, _q['chips'] == '1');
+  }
+
   // The reader: page colour and title shape come from the query.
   final settings = <String, Object?>{
     'theme': _q['rt'] ?? 'auto',
@@ -626,6 +663,24 @@ Future<void> _seed() async {
   );
 }
 
+/// `h=9-12&ht=20:00`: that Hijri day of this Hijri year, at that time.
+DateTime Function() get _fakeNow {
+  final parts = (_q['h'] ?? '9-1').split('-');
+  final month = int.parse(parts[0]);
+  final day = int.parse(parts[1]);
+  final hijriYear = HijriService.fromGregorian(DateTime.now()).hYear;
+  final date = HijriService.toGregorian(hijriYear, month, day);
+  final clock = (_q['ht'] ?? '12:00').split(':');
+  final moment = DateTime(
+    date.year,
+    date.month,
+    date.day,
+    int.parse(clock[0]),
+    int.parse(clock[1]),
+  );
+  return () => moment;
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LiquidGlassWidgets.initialize();
@@ -657,6 +712,7 @@ Future<void> main() async {
         if (_audio) surahAudioProvider.overrideWith(_FakeSurah.new),
         if (_q['sim'] == '1')
           quranAudioProvider.overrideWith(_FakeVerseAudio.new),
+        if (_q['h'] != null) seasonalNowProvider.overrideWithValue(_fakeNow),
         if (_q['loc'] == 'guess')
           currentLocationCoordinatesProvider.overrideWith(
             (ref) async => const UserCoordinates(
@@ -759,6 +815,12 @@ Future<void> main() async {
         NowPlayingPage.open(ctx);
       case 'gallery':
         widget = const DesignGalleryPage();
+      case 'seasonal':
+        widget = const SeasonalSettingsPage();
+      case 'prayertab':
+        ProviderScope.containerOf(ctx)
+            .read(mainTabIndexProvider.notifier)
+            .setIndex(4);
     }
     if (widget != null) {
       final w = widget;

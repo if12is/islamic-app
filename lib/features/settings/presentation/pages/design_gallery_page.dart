@@ -5,6 +5,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/seasonal_theme.dart';
+import '../../../../core/services/seasonal_settings.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_cards.dart';
@@ -52,7 +53,8 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final override = ref.watch(seasonalOverrideProvider);
+    final seasonState = ref.watch(seasonalStateProvider);
+    final override = seasonState.pinnedByUser ? seasonState.event : null;
     final themeMode = ref.watch(themeModeProvider);
 
     // The gallery doubles as the reference for the collapsing large title: the
@@ -131,7 +133,7 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
                             _seasonChip(
                               context,
                               null,
-                              context.tr('seasonal_preview_auto'),
+                              context.tr('seasonal_mode_auto'),
                             ),
                             for (final event in SeasonalEvent.values)
                               if (event != SeasonalEvent.none)
@@ -147,7 +149,7 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
                         Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.sm),
                           child: HintPill(
-                            text: context.tr('seasonal_preview_active'),
+                            text: context.tr('seasonal_status_pinned').replaceAll('{name}', context.tr(SeasonalTheme.nameKey(override))),
                             icon: Icons.visibility_outlined,
                             tone: HintTone.accent,
                           ),
@@ -217,8 +219,7 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
                             ),
                             child: SeasonalBanner(
                               event: event,
-                              hijriDay:
-                                  event == SeasonalEvent.ramadan ? 21 : null,
+                              offSeason: true,
                             ),
                           ),
 
@@ -497,15 +498,23 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
   }
 
   Widget _seasonChip(BuildContext context, SeasonalEvent? event, String label) {
-    final selected = ref.watch(seasonalOverrideProvider) == event;
+    final state = ref.watch(seasonalStateProvider);
+    final selected =
+        event == null ? !state.pinnedByUser : state.pinnedByUser && state.event == event;
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
       child: AppChip(
         label: label,
         selected: selected,
-        onChanged:
-            (_) => ref.read(seasonalOverrideProvider.notifier).set(event),
+        onChanged: (_) {
+          final settings = ref.read(seasonalSettingsProvider.notifier);
+          if (event == null) {
+            settings.setMode(SeasonalMode.auto);
+          } else {
+            settings.pin(event);
+          }
+        },
       ),
     );
   }

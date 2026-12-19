@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/services/hijri_service.dart';
+import '../../../../core/services/seasonal_theme.dart';
+import '../../../../core/theme/design_seasons.dart';
+import '../../../../core/widgets/seasonal_decor.dart';
 import '../../../../core/services/notification_scheduler.dart';
 import '../../../../core/services/prayer_calculation_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -15,6 +17,7 @@ import '../../../../shared/providers/app_providers.dart';
 import '../../../prayer_times/presentation/pages/hijri_calendar_page.dart';
 import '../../../prayer_times/presentation/widgets/imsakiya_table.dart';
 import '../../../../core/utils/arabic_numerals.dart';
+import '../../../../core/widgets/seasonal_ornaments.dart';
 
 /// Ramadan only: which day it is, how long until imsak or iftar, and a
 /// tarawih check-in.
@@ -22,7 +25,20 @@ import '../../../../core/utils/arabic_numerals.dart';
 /// The card appears on its own when the month turns and disappears when it
 /// ends — no setting to find, nothing to switch on.
 class RamadanCard extends ConsumerStatefulWidget {
-  const RamadanCard({super.key});
+  const RamadanCard({
+    super.key,
+    this.phase = SeasonalPhase.none,
+    this.offSeason = false,
+  });
+
+  /// Where the calendar is (the day of Ramadan comes from here, so the card
+  /// turns over at the maghrib with the rest of the season).
+  final SeasonalPhase phase;
+
+  /// A Ramadan theme worn in another month: the card becomes "today's iftar"
+  /// — still useful for a Monday or Thursday fast — with no day count and no
+  /// tarawih check-in.
+  final bool offSeason;
 
   @override
   ConsumerState<RamadanCard> createState() => _RamadanCardState();
@@ -61,31 +77,35 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(prayerCalculationSettingsProvider);
-    final hijri = HijriService.fromGregorian(
-      _now,
-      offsetDays: settings.hijriOffsetDays,
-    );
-
-    if (!HijriService.isRamadan(hijri.hMonth)) {
-      return const SizedBox.shrink();
-    }
+    final offSeason = widget.offSeason;
 
     final tokens = context.tokens;
     final location = ref.watch(currentLocationCoordinatesProvider);
     final method = ref.watch(prayerMethodProvider);
     final languageCode = Localizations.localeOf(context).languageCode;
-    final isLastTen = HijriService.isLastTenOfRamadan(hijri.hMonth, hijri.hDay);
+    // The card wears the season's own second hue (night indigo), not the green.
+    final seasonHue =
+        (SeasonalTheme.paletteFor(SeasonalDecorScope.of(context)) ??
+                SeasonalPalette.ramadan)
+            .of(dark: tokens.isDark)
+            .accent2;
+    final isLastTen = !offSeason && widget.phase.hijriDay >= 21;
+    final day = widget.phase.hijriDay;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.lg),
-      padding: const EdgeInsets.all(AppSpacing.lg + 4),
+    final card = Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.lg + 4,
+        AppSpacing.xl + 6,
+        AppSpacing.lg + 4,
+        AppSpacing.lg + 4,
+      ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
           colors: [
-            tokens.brand.withValues(alpha: tokens.isDark ? 0.30 : 0.18),
-            tokens.gold.withValues(alpha: tokens.isDark ? 0.16 : 0.18),
+            seasonHue.withValues(alpha: tokens.isDark ? 0.24 : 0.13),
+            tokens.surface,
           ],
         ),
         borderRadius: AppRadii.lgAll,
@@ -109,11 +129,15 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  AppLocalizations.translate(
-                    languageCode,
-                    'ramadan_day',
-                    replacements: {'day': hijri.hDay.toString()},
-                  ),
+                  offSeason
+                      ? context.tr('seasoncard_iftar_today')
+                      : AppLocalizations.translate(
+                        languageCode,
+                        'ramadan_day',
+                        replacements: {
+                          'day': localizeDigitsFor(languageCode, '$day'),
+                        },
+                      ),
                   style: AppTextStyles.display(
                     context,
                     fontSize: 18,
@@ -122,20 +146,24 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
                 ),
               ),
               if (isLastTen)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.gold.withValues(alpha: 0.22),
-                    borderRadius: AppRadii.pillAll,
-                  ),
-                  child: Text(
-                    context.tr('event_last_ten'),
-                    style: AppTextStyles.caption(
-                      context,
-                      color: tokens.goldInk,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.gold.withValues(alpha: 0.22),
+                      borderRadius: AppRadii.pillAll,
+                    ),
+                    child: Text(
+                      context.tr('event_last_ten'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.goldInk,
+                      ),
                     ),
                   ),
                 ),
@@ -204,7 +232,9 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Row(
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
                     children: [
                       _timeChip(
                         context,
@@ -218,7 +248,6 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
                           languageCode,
                         ),
                       ),
-                      const SizedBox(width: 10),
                       _timeChip(
                         context,
                         label: context.tr('iftar'),
@@ -233,33 +262,35 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
               );
             },
           ),
-          Divider(height: 26, color: tokens.ink.withValues(alpha: 0.08)),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.tr('tarawih_tonight'),
-                  style: AppTextStyles.body(
-                    context,
-                    fontSize: 14,
-                    color: tokens.ink,
+          if (!offSeason) ...[
+            Divider(height: 26, color: tokens.ink.withValues(alpha: 0.08)),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.tr('tarawih_tonight'),
+                    style: AppTextStyles.body(
+                      context,
+                      fontSize: 14,
+                      color: tokens.ink,
+                    ),
                   ),
                 ),
-              ),
-              AppChip(
-                selected: _tarawihDone,
-                onChanged: (_) => _toggleTarawih(),
-                icon:
-                    _tarawihDone
-                        ? Icons.check_circle_rounded
-                        : Icons.circle_outlined,
-                label:
-                    _tarawihDone
-                        ? context.tr('tarawih_done')
-                        : context.tr('tarawih_mark'),
-              ),
-            ],
-          ),
+                AppChip(
+                  selected: _tarawihDone,
+                  onChanged: (_) => _toggleTarawih(),
+                  icon:
+                      _tarawihDone
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                  label:
+                      _tarawihDone
+                          ? context.tr('tarawih_done')
+                          : context.tr('tarawih_mark'),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 6),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -278,6 +309,29 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
         ],
       ),
     );
+
+    // The khayamiya band that dresses every Ramadan card.
+    return Stack(
+      children: [
+        card,
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 12,
+          child: ExcludeSemantics(
+            child: IgnorePointer(
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadii.lg),
+                ),
+                child: CustomPaint(painter: _KhayamiyaBand()),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _timeChip(
@@ -295,18 +349,26 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            label,
-            style: AppTextStyles.caption(context, color: tokens.inkMuted),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption(context, color: tokens.inkMuted),
+            ),
           ),
           const SizedBox(width: 8),
-          Text(
-            value,
-            style: AppTextStyles.body(
-              context,
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: tokens.ink,
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.body(
+                context,
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: tokens.ink,
+              ),
             ),
           ),
         ],
@@ -322,4 +384,13 @@ class _RamadanCardState extends ConsumerState<RamadanCard> {
     final minutes = (remaining.inMinutes % 60).toString().padLeft(2, '0');
     return localizeDigitsFor(languageCode, '$hours:$minutes');
   }
+}
+
+class _KhayamiyaBand extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) =>
+      Orn.khayamiya(canvas, size.width, size.height);
+
+  @override
+  bool shouldRepaint(_KhayamiyaBand old) => false;
 }
