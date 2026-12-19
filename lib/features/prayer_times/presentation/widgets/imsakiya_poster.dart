@@ -44,7 +44,8 @@ class ImsakiyaPosterLabels {
     required this.appName,
     this.today = 'إمساكية اليوم',
     this.oddNights = 'ليالي الوتر',
-    this.dua = 'اللهم لك صمتُ وعلى رزقك أفطرت',
+    this.dua =
+        'ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ',
   });
 
   final String title;
