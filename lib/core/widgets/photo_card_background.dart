@@ -239,36 +239,36 @@ class PhotoCardBackground extends StatelessWidget {
               ),
             ),
           if (withScrim)
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: AlignmentDirectional.centerStart,
-                  end: AlignmentDirectional.centerEnd,
-                  colors: [
-                    for (final v in _sideAlpha) deep.withValues(alpha: a(v)),
-                  ],
-                  stops: _sideStops,
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: AlignmentDirectional.centerStart,
+                    end: AlignmentDirectional.centerEnd,
+                    colors: [
+                      for (final v in _sideAlpha) deep.withValues(alpha: a(v)),
+                    ],
+                    stops: _sideStops,
+                  ),
                 ),
               ),
             ),
-          ),
           if (withScrim)
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    deep.withValues(alpha: 0),
-                    deep.withValues(alpha: a(_footAlpha)),
-                  ],
-                  stops: const [_footFrom, 1],
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      deep.withValues(alpha: 0),
+                      deep.withValues(alpha: a(_footAlpha)),
+                    ],
+                    stops: const [_footFrom, 1],
+                  ),
                 ),
               ),
             ),
-          ),
           child,
         ],
       ),

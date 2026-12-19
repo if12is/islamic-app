@@ -149,7 +149,12 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
                         Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.sm),
                           child: HintPill(
-                            text: context.tr('seasonal_status_pinned').replaceAll('{name}', context.tr(SeasonalTheme.nameKey(override))),
+                            text: context
+                                .tr('seasonal_status_pinned')
+                                .replaceAll(
+                                  '{name}',
+                                  context.tr(SeasonalTheme.nameKey(override)),
+                                ),
                             icon: Icons.visibility_outlined,
                             tone: HintTone.accent,
                           ),
@@ -500,7 +505,9 @@ class _DesignGalleryPageState extends ConsumerState<DesignGalleryPage> {
   Widget _seasonChip(BuildContext context, SeasonalEvent? event, String label) {
     final state = ref.watch(seasonalStateProvider);
     final selected =
-        event == null ? !state.pinnedByUser : state.pinnedByUser && state.event == event;
+        event == null
+            ? !state.pinnedByUser
+            : state.pinnedByUser && state.event == event;
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),

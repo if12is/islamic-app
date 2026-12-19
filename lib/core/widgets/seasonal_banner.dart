@@ -138,9 +138,7 @@ class SeasonalBanner extends StatelessWidget {
   static const Color _pillInk = Color(0xFFFFE3A1);
 
   Widget _text(BuildContext context, String lang, double width) {
-    final title = context.tr(
-      SeasonalTheme.greetingKey(event, arafah: _arafah),
-    );
+    final title = context.tr(SeasonalTheme.greetingKey(event, arafah: _arafah));
     final subtitle = context.tr(
       SeasonalTheme.subtitleKey(event, arafah: _arafah),
     );
@@ -217,10 +215,9 @@ class SeasonalBanner extends StatelessWidget {
         return '${n(phase.hijriDay)} ${context.tr('season_month_shawwal')} $year';
       case SeasonalEvent.dhulHijjah:
         return _arafah
-            ? context.tr('season_arafah_pill').replaceAll(
-              '{day}',
-              n(phase.hijriDay),
-            )
+            ? context
+                .tr('season_arafah_pill')
+                .replaceAll('{day}', n(phase.hijriDay))
             : context
                 .tr('season_ten_day_pill')
                 .replaceAll('{day}', n(phase.hijriDay));
@@ -278,8 +275,7 @@ class SeasonalBanner extends StatelessWidget {
                   tonight: phase.oddNight ? phase.hijriDay : 0,
                   today: phase.hijriDay,
                   rtl: Directionality.of(context) == TextDirection.rtl,
-                  digits:
-                      (n) => localizeDigits(context, '$n'),
+                  digits: (n) => localizeDigits(context, '$n'),
                   textStyle: AppTextStyles.caption(context, fontSize: 9.5),
                 ),
               ),

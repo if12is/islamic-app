@@ -59,11 +59,10 @@ class Orn {
       center,
       radius,
       Paint()
-        ..shader = ui.Gradient.radial(
-          center,
-          radius,
-          [color.withValues(alpha: from), color.withValues(alpha: to)],
-        ),
+        ..shader = ui.Gradient.radial(center, radius, [
+          color.withValues(alpha: from),
+          color.withValues(alpha: to),
+        ]),
     );
     assert(rect.isFinite);
   }
@@ -169,7 +168,8 @@ class Orn {
     if (glowColor != null) {
       glow(c, Offset(cx, cy), r * 1.9, glowColor, from: 0.5);
     }
-    final disc = Path()..addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r));
+    final disc =
+        Path()..addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r));
     final bite =
         Path()..addOval(
           Rect.fromCircle(
@@ -227,23 +227,18 @@ class Orn {
     final top = drop;
     final bodyBox = Rect.fromLTWH(-w * 0.5, top, w, h);
 
-    Paint glassPaint(Rect box) => Paint()
-      ..isAntiAlias = true
-      ..shader = ui.Gradient.radial(
-        box.center,
-        box.shortestSide * 0.6 + box.longestSide * 0.0,
-        [const Color(0xFFFFF6D6), glass, color.withValues(alpha: 0.85)],
-        [0, 0.45, 1],
-      );
+    Paint glassPaint(Rect box) =>
+        Paint()
+          ..isAntiAlias = true
+          ..shader = ui.Gradient.radial(
+            box.center,
+            box.shortestSide * 0.6 + box.longestSide * 0.0,
+            [const Color(0xFFFFF6D6), glass, color.withValues(alpha: 0.85)],
+            [0, 0.45, 1],
+          );
 
     if (glowOn) {
-      glow(
-        c,
-        Offset(0, top + h * 0.52),
-        h * 0.95,
-        color,
-        from: 0.42,
-      );
+      glow(c, Offset(0, top + h * 0.52), h * 0.95, color, from: 0.42);
     }
     c
       ..drawLine(Offset.zero, Offset(0, top), _stroke(color, 1.1, 0.75))
@@ -485,7 +480,10 @@ class Orn {
     c
       ..save()
       ..clipRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, h), Radius.circular(rounded)),
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, w, h),
+          Radius.circular(rounded),
+        ),
       )
       ..drawRect(Rect.fromLTWH(0, 0, w, h), _fill(cream));
     for (var x = 0.0; x < w; x += cw) {
@@ -515,7 +513,7 @@ class Orn {
             ..relativeLineTo(cw * 0.1, 0)
             ..moveTo(x + cw * 0.9, h / 2)
             ..relativeLineTo(cw * 0.1, 0),
-          _stroke(c2, h * 0.12).. strokeCap = StrokeCap.butt,
+          _stroke(c2, h * 0.12)..strokeCap = StrokeCap.butt,
         );
     }
     c
@@ -527,7 +525,13 @@ class Orn {
   }
 
   /// A one-colour geometric border: tiny diamonds and dashes.
-  static void geoBorder(Canvas c, double w, Color color, {double op = 0.5, double h = 8}) {
+  static void geoBorder(
+    Canvas c,
+    double w,
+    Color color, {
+    double op = 0.5,
+    double h = 8,
+  }) {
     final stroke = _stroke(color, 1, op)..strokeCap = StrokeCap.butt;
     for (var x = 0.0; x < w; x += h * 2) {
       c
@@ -688,13 +692,7 @@ class Orn {
     c.drawCircle(Offset(cx, cy), r, _fill(color));
   }
 
-  static void balloon(
-    Canvas c,
-    double x,
-    double y,
-    double r,
-    Color color,
-  ) {
+  static void balloon(Canvas c, double x, double y, double r, Color color) {
     c
       ..drawPath(
         Path()
@@ -738,7 +736,11 @@ class Orn {
         ..translate(x + dx * s0, y + dy * s0)
         ..rotate(a * math.pi / 180)
         ..drawOval(
-          Rect.fromCenter(center: Offset.zero, width: s0 * 0.84, height: s0 * 1.4),
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: s0 * 0.84,
+            height: s0 * 1.4,
+          ),
           _fill(body),
         )
         ..drawOval(
@@ -782,11 +784,20 @@ class Orn {
         ),
         _fill(head),
       )
-      ..drawCircle(Offset(x - s0 * 1.12, y - s0 * 0.04), s0 * 0.04, _fill(wool));
+      ..drawCircle(
+        Offset(x - s0 * 1.12, y - s0 * 0.04),
+        s0 * 0.04,
+        _fill(wool),
+      );
     for (final dx in const [-0.45, -0.1, 0.35, 0.6]) {
       c.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(x + dx * s0 - s0 * 0.05, y + s0 * 0.55, s0 * 0.1, s0 * 0.42),
+          Rect.fromLTWH(
+            x + dx * s0 - s0 * 0.05,
+            y + s0 * 0.55,
+            s0 * 0.1,
+            s0 * 0.42,
+          ),
           Radius.circular(s0 * 0.04),
         ),
         _fill(head),
@@ -824,7 +835,16 @@ class Orn {
     c
       ..drawCircle(Offset(cx, cy), r, paint)
       ..drawCircle(Offset(cx, cy), r * 0.5, paint);
-    star8(c, cx, cy, r * 0.5, null, stroke: color, strokeWidth: sw, opacity: op);
+    star8(
+      c,
+      cx,
+      cy,
+      r * 0.5,
+      null,
+      stroke: color,
+      strokeWidth: sw,
+      opacity: op,
+    );
   }
 
   /// A string of warm lights.

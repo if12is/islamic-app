@@ -59,9 +59,7 @@ class _SeasonalPromptHostState extends ConsumerState<SeasonalPromptHost> {
       final guest = await AppDialog.show<bool>(
         context: context,
         barrierDismissible: false,
-        title: context
-            .tr('seasonal_prompt_title')
-            .replaceAll('{name}', name),
+        title: context.tr('seasonal_prompt_title').replaceAll('{name}', name),
         message: context.tr('seasonal_prompt_body').replaceAll('{name}', name),
         content: _NeverAskBox(never),
         actions: [

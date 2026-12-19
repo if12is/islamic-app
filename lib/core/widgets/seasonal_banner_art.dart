@@ -44,7 +44,13 @@ class SeasonalBannerArt {
         return;
 
       case SeasonalEvent.ramadan:
-        Orn.glow(c, const Offset(54, 58), 60, const Color(0xFFF2B33D), from: 0.5);
+        Orn.glow(
+          c,
+          const Offset(54, 58),
+          60,
+          const Color(0xFFF2B33D),
+          from: 0.5,
+        );
         Orn.crescent(c, 54, 56, 25, const Color(0xFFF6C453));
         Orn.sparkle(c, 92, 40, 7, const Color(0xFFFFE9B0));
         Orn.fairyLights(
@@ -73,13 +79,25 @@ class SeasonalBannerArt {
           op: 0.2,
           petals: 12,
         );
-        Orn.glow(c, const Offset(95, 52), 46, const Color(0xFFFFE29E), from: 0.7);
+        Orn.glow(
+          c,
+          const Offset(95, 52),
+          46,
+          const Color(0xFFFFE29E),
+          from: 0.7,
+        );
         Orn.star8(c, 95, 52, 21, const Color(0xFFFFE29E));
         Orn.star8(c, 95, 52, 12, const Color(0xFFFFF8DC));
         Orn.crescent(c, 36, 34, 11, const Color(0xFFEFE7D0));
 
       case SeasonalEvent.eidFitr:
-        Orn.glow(c, const Offset(62, 96), 58, const Color(0xFFFFE9B0), from: 0.45);
+        Orn.glow(
+          c,
+          const Offset(62, 96),
+          58,
+          const Color(0xFFFFE9B0),
+          from: 0.45,
+        );
         Orn.confetti(
           c,
           156,
@@ -122,7 +140,13 @@ class SeasonalBannerArt {
         }
 
       case SeasonalEvent.eidAdha:
-        Orn.glow(c, const Offset(52, 62), 50, const Color(0xFFFFD9A0), from: 0.45);
+        Orn.glow(
+          c,
+          const Offset(52, 62),
+          50,
+          const Color(0xFFFFD9A0),
+          from: 0.45,
+        );
         Orn.crescent(c, 52, 60, 21, const Color(0xFFFFE3B5));
         Orn.sparkle(c, 86, 46, 6, const Color(0xFFFFE3B5));
         Orn.tents(
@@ -170,7 +194,9 @@ class SeasonalBannerArt {
         return BannerTint(
           155,
           dark
-              ? const [Color(0xCC08102A), Color(0x941E3670)]
+              // Lighter than the light mode's tint: the lantern photograph is
+              // itself dark, and under a heavy indigo it vanished.
+              ? const [Color(0xA308102A), Color(0x751E3670)]
               : const [Color(0xCC0E1A3A), Color(0x94243E78)],
           const [0, 1],
         );

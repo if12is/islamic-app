@@ -52,18 +52,8 @@ class HijriService {
     HijriEvent(key: 'event_islamic_new_year', month: 1, day: 1),
     HijriEvent(key: 'event_ashura', month: 1, day: 10, isFasting: true),
     HijriEvent(key: 'event_mawlid', month: 3, day: 12, contested: true),
-    HijriEvent(
-      key: 'event_isra_miraj',
-      month: 7,
-      day: 27,
-      contested: true,
-    ),
-    HijriEvent(
-      key: 'event_mid_shaban',
-      month: 8,
-      day: 15,
-      contested: true,
-    ),
+    HijriEvent(key: 'event_isra_miraj', month: 7, day: 27, contested: true),
+    HijriEvent(key: 'event_mid_shaban', month: 8, day: 15, contested: true),
     HijriEvent(key: 'event_ramadan_start', month: 9, day: 1, isFasting: true),
     // The 27th is the most likely night in the reports, not a certainty; the
     // wording in the UI says so, and every odd night of the last ten is
@@ -184,8 +174,10 @@ class HijriService {
       year += 1;
       target = toGregorian(year, month, day, offsetDays: offsetDays);
     }
-    return DateTime.utc(target.year, target.month, target.day)
-        .difference(DateTime.utc(today.year, today.month, today.day))
-        .inDays;
+    return DateTime.utc(
+      target.year,
+      target.month,
+      target.day,
+    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
   }
 }

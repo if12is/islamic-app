@@ -771,11 +771,7 @@ class _SeasonalHeader extends ConsumerWidget {
   }
 
   /// "Pinned: Ramadan ✕" — a theme worn by choice, never by accident.
-  Widget _pinnedChip(
-    BuildContext context,
-    WidgetRef ref,
-    SeasonalState state,
-  ) {
+  Widget _pinnedChip(BuildContext context, WidgetRef ref, SeasonalState state) {
     final tokens = context.tokens;
     final name = context.tr(SeasonalTheme.nameKey(state.event));
 

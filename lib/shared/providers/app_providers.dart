@@ -527,17 +527,11 @@ class SeasonalSettingsNotifier extends Notifier<SeasonalSettings> {
       final worn = ref.read(seasonalStateProvider).event;
       pinned = worn == SeasonalEvent.none ? SeasonalEvent.ramadan : worn;
     }
-    return _save(
-      state.copyWith(mode: mode, pinned: pinned, clearGuest: true),
-    );
+    return _save(state.copyWith(mode: mode, pinned: pinned, clearGuest: true));
   }
 
   Future<void> pin(SeasonalEvent event) => _save(
-    state.copyWith(
-      mode: SeasonalMode.pinned,
-      pinned: event,
-      clearGuest: true,
-    ),
+    state.copyWith(mode: SeasonalMode.pinned, pinned: event, clearGuest: true),
   );
 
   /// The prompt's answer. [guest] true wears the real season until it ends.

@@ -69,9 +69,7 @@ class SeasonalModePalette {
 
   /// The two stops of a hero card: gold fill under the season's text colour.
   List<Color> get heroGradient =>
-      onGold.computeLuminance() > 0.5
-          ? [gold, goldInk]
-          : [goldBright, gold];
+      onGold.computeLuminance() > 0.5 ? [gold, goldInk] : [goldBright, gold];
 }
 
 /// A season's whole palette, light and dark.

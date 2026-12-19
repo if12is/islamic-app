@@ -115,19 +115,16 @@ class _MeshBackgroundState extends State<MeshBackground>
                   tokens: tokens,
                   // In a season the green washes give way to the season's own
                   // wash colour (indigo, nur-blue, teal, sky, terracotta).
-                  seasonTint:
-                      SeasonalTheme.paletteFor(
-                        SeasonalDecorScope.of(context),
-                      )?.of(dark: tokens.isDark).meshTop.withValues(alpha: 1),
+                  seasonTint: SeasonalTheme.paletteFor(
+                    SeasonalDecorScope.of(context),
+                  )?.of(dark: tokens.isDark).meshTop.withValues(alpha: 1),
                 ),
               ),
             ),
           ),
           // The season's moving decoration sits between the wash and the
           // content, so it dresses every screen without any screen asking.
-          Positioned.fill(
-            child: const SeasonalDecor(child: SizedBox.expand()),
-          ),
+          Positioned.fill(child: const SeasonalDecor(child: SizedBox.expand())),
           widget.child,
         ],
       ),
@@ -160,11 +157,8 @@ class _Orb {
 }
 
 class _MeshPainter extends CustomPainter {
-  _MeshPainter({
-    required this.clock,
-    required this.tokens,
-    this.seasonTint,
-  }) : super(repaint: clock);
+  _MeshPainter({required this.clock, required this.tokens, this.seasonTint})
+    : super(repaint: clock);
 
   final ValueNotifier<double> clock;
   final AppTokens tokens;

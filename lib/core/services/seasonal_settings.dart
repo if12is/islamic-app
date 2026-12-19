@@ -181,8 +181,7 @@ class SeasonalState {
       other.offSeason == offSeason;
 
   @override
-  int get hashCode =>
-      Object.hash(event, phase, calendarEvent, mode, offSeason);
+  int get hashCode => Object.hash(event, phase, calendarEvent, mode, offSeason);
 }
 
 /// Storage and rules for the seasonal choice. Pure Dart over
@@ -336,7 +335,10 @@ class SeasonalSettingsStore {
   /// Whether the one-time prompt is due: pinned, a real season has started
   /// that is not the pinned one, and the user has neither answered for this
   /// season nor asked never to be asked.
-  static bool promptDue(SeasonalSettings settings, SeasonalResolution calendar) {
+  static bool promptDue(
+    SeasonalSettings settings,
+    SeasonalResolution calendar,
+  ) {
     if (settings.mode != SeasonalMode.pinned ||
         settings.pinned == null ||
         settings.neverAsk) {

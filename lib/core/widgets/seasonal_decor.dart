@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -8,6 +9,8 @@ import 'package:flutter/scheduler.dart';
 import '../services/seasonal_settings.dart';
 import '../services/seasonal_theme.dart';
 import 'app_glass_scope.dart';
+import 'photo_card_background.dart';
+import 'seasonal_banner.dart';
 import 'seasonal_ornaments.dart';
 
 /// Carries the season — and the one shared animation clock — down the tree so
@@ -51,8 +54,7 @@ class SeasonalDecorScope extends StatefulWidget {
 
   /// 0..1, looping every [period]; fixed at a resting pose when still.
   static ValueListenable<double> clockOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_ScopeData>()?.clock ??
-      _stillClock;
+      context.getInheritedWidgetOfExactType<_ScopeData>()?.clock ?? _stillClock;
 
   static bool quietOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_ScopeData>()?.quiet ?? false;
@@ -76,6 +78,7 @@ class _SeasonalDecorScopeState extends State<SeasonalDecorScope>
   bool _foreground = true;
   bool _reduceMotion = false;
   bool _solid = false;
+  SeasonalEvent? _precached;
 
   @override
   void initState() {
@@ -86,6 +89,15 @@ class _SeasonalDecorScopeState extends State<SeasonalDecorScope>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Warm the season's banner photograph as soon as a season is worn, so it
+    // is there when Home draws and does not fade in late.
+    final event = widget.state.event;
+    if (event != SeasonalEvent.none && event != _precached) {
+      _precached = event;
+      unawaited(
+        PhotoCardBackground.precache(context, [SeasonalBanner.photoFor(event)]),
+      );
+    }
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
     _solid = AppGlass.of(context).isSolid;
     _sync();
@@ -268,14 +280,11 @@ class SeasonalDecorPainter extends CustomPainter {
       case SeasonalEvent.none:
         return;
       case SeasonalEvent.ramadan:
-        Orn.fairyLights(
-          c,
-          390,
-          4,
-          8,
-          const [Color(0xFFFFD98A), Color(0xFFFFB86B), Color(0xFFFFE9B0)],
-          n: 14,
-        );
+        Orn.fairyLights(c, 390, 4, 8, const [
+          Color(0xFFFFD98A),
+          Color(0xFFFFB86B),
+          Color(0xFFFFE9B0),
+        ], n: 14);
       case SeasonalEvent.lastTenNights:
         Orn.starField(c, 390, 100, 34, 11, _ink, maxR: 1.4, spark: 0.18);
       case SeasonalEvent.eidFitr:
@@ -364,10 +373,7 @@ class SeasonalDecorPainter extends CustomPainter {
           92,
           4,
           math.sin(tau * t) * 0.052,
-          _part(
-            'ramadan-c',
-            (c) => Orn.lantern(c, kind: 'c', s: 0.8, drop: 8),
-          ),
+          _part('ramadan-c', (c) => Orn.lantern(c, kind: 'c', s: 0.8, drop: 8)),
         );
         _swing(
           canvas,
@@ -383,11 +389,12 @@ class SeasonalDecorPainter extends CustomPainter {
       case SeasonalEvent.lastTenNights:
         // Three stars blink; the hanging ornaments barely move.
         final star = Paint()..color = _ink;
-        for (final (i, p) in const [
-          Offset(60, 20),
-          Offset(150, 44),
-          Offset(340, 28),
-        ].indexed) {
+        for (final (i, p)
+            in const [
+              Offset(60, 20),
+              Offset(150, 44),
+              Offset(340, 28),
+            ].indexed) {
           final beat = 0.5 + 0.5 * math.sin(tau * (t * 3 + i / 3));
           canvas.drawCircle(
             p,

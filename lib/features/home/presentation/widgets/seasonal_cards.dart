@@ -141,7 +141,8 @@ class SeasonalCardsSection extends ConsumerWidget {
         hijri.day >= 4) {
       cards.add(_SixShawwalCard(year: hijri.year));
     }
-    if (settings.chipOn(SeasonalChip.friday) && now.weekday == DateTime.friday) {
+    if (settings.chipOn(SeasonalChip.friday) &&
+        now.weekday == DateTime.friday) {
       cards.add(const _FridayCard());
     }
     return cards;
@@ -154,8 +155,7 @@ class SeasonalCardsSection extends ConsumerWidget {
 
 /// The season's palette for the mode on screen.
 SeasonalModePalette _mode(BuildContext context, SeasonalEvent event) {
-  final palette =
-      SeasonalTheme.paletteFor(event) ?? SeasonalPalette.ramadan;
+  final palette = SeasonalTheme.paletteFor(event) ?? SeasonalPalette.ramadan;
   return palette.of(dark: context.tokens.isDark);
 }
 
@@ -1244,7 +1244,14 @@ class _SheepPainter extends CustomPainter {
     canvas
       ..save()
       ..translate(size.width * 0.6, size.height * 0.4);
-    Orn.sheep(canvas, 0, 0, size.height * 0.34, wool: color.withValues(alpha: 0.35), head: color);
+    Orn.sheep(
+      canvas,
+      0,
+      0,
+      size.height * 0.34,
+      wool: color.withValues(alpha: 0.35),
+      head: color,
+    );
     canvas.restore();
   }
 
@@ -1499,7 +1506,9 @@ class _ShabanCard extends ConsumerWidget {
       title: context.tr('seasoncard_shaban'),
       event: SeasonalEvent.ramadan,
       trailing: _Pill(
-        context.tr('seasoncard_days_to_ramadan').replaceAll('{n}', _n(context, days)),
+        context
+            .tr('seasoncard_days_to_ramadan')
+            .replaceAll('{n}', _n(context, days)),
         strong: true,
       ),
       child: const _Verified('opt_shaban_aisha', size: 16),
