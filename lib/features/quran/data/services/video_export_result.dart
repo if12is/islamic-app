@@ -65,6 +65,25 @@ class VideoExportResult {
   Duration get duration => timeline.total;
 }
 
-/// Renders one frame of the composition. Supplied by the studio, because
-/// painting a widget needs a widget tree and the encoder has none.
-typedef FrameRenderer = Future<Uint8List> Function(int verseNumber);
+/// What one still of the video must show.
+class VideoFrameRequest {
+  const VideoFrameRequest({
+    required this.verseNumber,
+    required this.elapsed,
+    required this.total,
+  });
+
+  /// The verse being recited (lit in the frame).
+  final int verseNumber;
+
+  /// Where in the video this still sits, for the progress bar.
+  final Duration elapsed;
+  final Duration total;
+}
+
+/// Paints one still. Supplied by the studio, because painting a widget needs
+/// a widget tree and the encoder has none.
+typedef FrameRenderer = Future<Uint8List> Function(VideoFrameRequest request);
+
+/// Paints the background alone (photograph, scrim), once, so FFmpeg can move it.
+typedef BackgroundRenderer = Future<Uint8List> Function();

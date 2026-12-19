@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../domain/ayah_video_spec.dart';
 
 /// What FFmpeg is asked to do, worked out as plain strings.
@@ -32,6 +34,24 @@ class VideoEncodePlan {
     }
     if (last != null) {
       buffer.writeln("file '$last'");
+    }
+    return buffer.toString();
+  }
+
+  /// The playlist for stills cut by [VideoTimeline.slices]: one entry per
+  /// slice, the last repeated for the same demuxer quirk.
+  static String sliceList(List<VideoSlice> slices, List<String> paths) {
+    assert(slices.length == paths.length);
+    final buffer = StringBuffer();
+    for (var i = 0; i < slices.length; i++) {
+      buffer
+        ..writeln("file '${paths[i]}'")
+        ..writeln(
+          'duration ${(slices[i].duration.inMicroseconds / 1e6).toStringAsFixed(3)}',
+        );
+    }
+    if (paths.isNotEmpty) {
+      buffer.writeln("file '${paths.last}'");
     }
     return buffer.toString();
   }
@@ -82,6 +102,61 @@ class VideoEncodePlan {
       '-c:a aac -b:a 128k',
       '-af "afade=t=out:st=$out:d=$fadeSeconds"',
       '-movflags +faststart',
+      '-shortest',
+      '"$outputPath"',
+    ].join(' ');
+  }
+
+  /// Total zoom of the slow push-in over a photograph: 7 % over the video.
+  static const double kenBurnsZoom = 0.07;
+
+  /// The encode for a photograph that drifts: a still background (looped,
+  /// pushed in slowly) with the transparent text stills laid over it.
+  ///
+  /// `zoompan` with `d=1` makes one output frame per input frame, so the push
+  /// is continuous over the whole video rather than restarting each verse.
+  /// The fades run on the combined picture, as in [command].
+  static String layeredCommand({
+    required String frameListPath,
+    required String audioListPath,
+    required String backgroundPath,
+    required String outputPath,
+    required VideoAspect aspect,
+    required Duration total,
+    int fps = 25,
+  }) {
+    final seconds = total.inMilliseconds / 1000;
+    final fadeOutAt = (seconds - fadeSeconds).clamp(0, double.infinity);
+    final out = fadeOutAt.toStringAsFixed(2);
+    final frames = math.max(1, (seconds * fps).round());
+    final size = '${aspect.width}x${aspect.height}';
+
+    final graph = [
+      "[0:v]zoompan=z='1+$kenBurnsZoom*on/$frames'"
+          ":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+          ':d=1:s=$size:fps=$fps[bg]',
+      '[1:v]fps=$fps,format=rgba[fg]',
+      '[bg][fg]overlay=0:0:shortest=1:format=auto,'
+          'fade=t=in:st=0:d=$fadeSeconds,'
+          'fade=t=out:st=$out:d=$fadeSeconds,'
+          'format=yuv420p[v]',
+    ].join(';');
+
+    return [
+      '-y',
+      '-loop 1 -framerate $fps -i "$backgroundPath"',
+      '-f concat -safe 0 -i "$frameListPath"',
+      '-f concat -safe 0 -i "$audioListPath"',
+      '-filter_complex "$graph"',
+      '-map "[v]" -map 2:a',
+      // A moving picture changes every frame, so unlike the stills of
+      // [command] it costs a full encode of each one: a lighter preset and
+      // 25 fps keep a phone from taking minutes over it.
+      '-c:v libx264 -preset superfast -crf 24',
+      '-c:a aac -b:a 128k',
+      '-af "afade=t=out:st=$out:d=$fadeSeconds"',
+      '-movflags +faststart',
+      '-t ${seconds.toStringAsFixed(3)}',
       '-shortest',
       '"$outputPath"',
     ].join(' ');

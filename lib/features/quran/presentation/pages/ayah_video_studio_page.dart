@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,12 @@ import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/glass_container.dart';
+import '../../../../core/share/share_background_sheet.dart';
+import '../../../../core/share/share_capture.dart';
+import '../../../../core/share/share_options_sheet.dart';
+import '../../../../core/share/share_shell.dart';
+import '../../../../core/share/share_style.dart';
+import '../../../../shared/providers/share_style_provider.dart';
 import '../../data/services/ayah_video_exporter.dart';
 import '../../data/services/mushaf_reader.dart';
 import '../../data/services/quran_local_service.dart';
@@ -93,6 +100,19 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
     final to = (widget.toVerse ?? widget.fromVerse + 2).clamp(from, verseCount);
 
     final settings = ref.read(readerSettingsProvider);
+    final notifier = ref.read(shareStyleProvider(ShareSurface.video).notifier);
+    var style = ref.read(shareStyleProvider(ShareSurface.video));
+    if (!notifier.hasSaved) {
+      // First time: set the type in the face the reader is set to.
+      style = style.copyWith(
+        font: switch (settings.font) {
+          ReaderFont.amiriQuran => ShareFont.amiri,
+          ReaderFont.scheherazade => ShareFont.scheherazade,
+          ReaderFont.cairo => ShareFont.readex,
+        },
+      );
+    }
+    final voice = _defaultVoiceFor(settings);
     _spec = AyahVideoSpec(
       surahNumber: widget.surahNumber,
       fromVerse: from,
@@ -105,8 +125,9 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
       // else to al-Afasy, which for a reader of Qalun — who has no per-ayah
       // corpus at all — meant a Qalun page exported with a Hafs recitation,
       // in the one artefact here that leaves the phone.
-      reciterCode: _defaultVoiceFor(settings),
-      fontFamily: settings.font.family,
+      reciterCode: voice,
+      reciterName: VerseReciters.find(voice)?.nameAr ?? '',
+      style: style,
     );
     _spec = _spec.copyWith(
       fontSize: AyahVideoSpec.suggestedFontSize(
@@ -193,11 +214,17 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
       QuranLocalService.surahInfo(_spec.surahNumber).versesCount;
 
   void _update(AyahVideoSpec next) {
+    final styleChanged = next.style != _spec.style;
     setState(() {
       _spec = next;
       _previewIndex = 0;
     });
+    if (styleChanged) {
+      ref.read(shareStyleProvider(ShareSurface.video).notifier).set(next.style);
+    }
   }
+
+  void _updateStyle(ShareStyle style) => _update(_spec.copyWith(style: style));
 
   // ---------------------------------------------------------------- preview
 
@@ -228,9 +255,9 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
 
   // ----------------------------------------------------------------- export
 
-  Future<Uint8List> _renderFrame(int? activeVerse) {
+  Future<Uint8List> _capture(Widget frame) {
     return _shot.captureFromWidget(
-      AyahVideoFrame(spec: _spec, verses: _verses, activeVerse: activeVerse),
+      frame,
       targetSize: Size(
         _spec.aspect.width.toDouble(),
         _spec.aspect.height.toDouble(),
@@ -238,6 +265,40 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
       pixelRatio: 1,
       delay: const Duration(milliseconds: 120),
     );
+  }
+
+  /// A still of the video, or the whole card for the "as image" button.
+  Future<Uint8List> _renderFrame(VideoFrameRequest? request) {
+    final layered = _spec.kenBurns && request != null;
+    return _capture(
+      AyahVideoFrame(
+        spec: _spec,
+        verses: _verses,
+        activeVerse: request?.verseNumber,
+        playhead:
+            request == null
+                ? null
+                : VideoPlayhead(elapsed: request.elapsed, total: request.total),
+        layer: layered ? ShareLayer.content : ShareLayer.all,
+      ),
+    );
+  }
+
+  /// The ground alone, for FFmpeg to push in on.
+  Future<Uint8List> _renderBackground() => _capture(
+    AyahVideoFrame(
+      spec: _spec,
+      verses: _verses,
+      layer: ShareLayer.background,
+    ),
+  );
+
+  /// Decode the photograph now, so the first still is not drawn without it.
+  Future<void> _warmPhoto() async {
+    final photo = _spec.style.background.photo;
+    if (photo != null && mounted) {
+      await ShareCapture.precachePhoto(context, photo.image);
+    }
   }
 
   Future<void> _exportVideo() async {
@@ -259,6 +320,7 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
       _slug(QuranLocalService.surahInfo(_spec.surahNumber).nameEn),
     );
 
+    await _warmPhoto();
     final verses = _verses;
     final result = await AyahVideoExporter.export(
       spec: _spec,
@@ -266,6 +328,7 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
       audioUrls: _audioUrls(verses),
       verseTexts: {for (final verse in verses) verse.numberInSurah: verse.text},
       renderFrame: _renderFrame,
+      renderBackground: _spec.kenBurns ? _renderBackground : null,
       fileStem: stem,
       onProgress: (progress) {
         if (mounted) {
@@ -306,6 +369,7 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
     }
     setState(() => _busy = true);
     try {
+      await _warmPhoto();
       final bytes = await _renderFrame(null);
       final name =
           '${_spec.fileStem(_slug(QuranLocalService.surahInfo(_spec.surahNumber).nameEn))}.png';
@@ -412,8 +476,18 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
                     spec: _spec,
                     verses: verses,
                     activeVerse: active,
+                    // A sample position: the real bar moves with the audio.
+                    playhead: VideoPlayhead(
+                      total: Duration(seconds: 6 * math.max(1, verses.length)),
+                      elapsed: Duration(
+                        milliseconds:
+                            (6000 * (_previewIndex + 0.4)).round(),
+                      ),
+                    ),
                   ),
                   aspect: _spec.aspect,
+                  style: _spec.style,
+                  onStyle: _updateStyle,
                 ),
               ),
             ),
@@ -482,9 +556,9 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
                   children: [
                     _chip(
                       tokens,
-                      icon: Icons.grid_on_rounded,
-                      label: context.tr('video_pattern_${_spec.pattern.name}'),
-                      onTap: _pickPattern,
+                      icon: Icons.wallpaper_rounded,
+                      label: context.tr('share_background'),
+                      onTap: _pickBackground,
                     ),
                     _chip(
                       tokens,
@@ -500,13 +574,6 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
                     ),
                     _chip(
                       tokens,
-                      icon: Icons.palette_outlined,
-                      label: context.tr('video_palette_${_spec.palette.name}'),
-                      swatch: VideoFrameTheme.of(_spec.palette).accent,
-                      onTap: _pickPalette,
-                    ),
-                    _chip(
-                      tokens,
                       icon: Icons.record_voice_over_outlined,
                       // The saved choice's own name, or the prompt to make one.
                       // `byId` answers an unknown id with al-Afasy, so the chip
@@ -515,6 +582,12 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
                           VerseReciters.find(_spec.reciterCode)?.nameAr ??
                           context.tr('reciter'),
                       onTap: _pickReciter,
+                    ),
+                    _chip(
+                      tokens,
+                      icon: Icons.tune_rounded,
+                      label: context.tr('share_options'),
+                      onTap: _openOptions,
                     ),
                   ],
                 ),
@@ -656,14 +729,6 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
           ? '${_spec.fromVerse}'
           : '${_spec.fromVerse}–${_spec.toVerse}';
 
-  /// The reading fonts are already named for the settings sheet; reusing those
-  /// keys keeps one face from being called two different things in one app.
-  static String _fontLabelKey(ReaderFont font) => switch (font) {
-    ReaderFont.amiriQuran => 'font_amiri',
-    ReaderFont.scheherazade => 'font_scheherazade',
-    ReaderFont.cairo => 'font_cairo',
-  };
-
   static IconData _aspectIcon(VideoAspect aspect) => switch (aspect) {
     VideoAspect.square => Icons.crop_square_rounded,
     VideoAspect.portrait => Icons.crop_portrait_rounded,
@@ -672,33 +737,31 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
 
   // ------------------------------------------------------------- the sheets
 
-  Future<void> _pickPattern() async {
-    final chosen = await _choose<VideoPattern>(
-      titleKey: 'video_pattern',
-      options: [
-        for (final pattern in VideoPattern.values)
-          (pattern, context.tr('video_pattern_${pattern.name}')),
-      ],
-      selected: _spec.pattern,
+  Future<void> _pickBackground() async {
+    final chosen = await ShareBackgroundSheet.show(
+      context,
+      current: _spec.style.background,
     );
     if (chosen != null) {
-      _update(_spec.copyWith(pattern: chosen));
+      _updateStyle(_spec.style.withBackground(chosen));
     }
   }
 
-  Future<void> _pickPalette() async {
-    final chosen = await _choose<VideoPalette>(
-      titleKey: 'video_palette',
-      options: [
-        for (final palette in VideoPalette.values)
-          (palette, context.tr('video_palette_${palette.name}')),
-      ],
-      selected: _spec.palette,
-      swatch: (palette) => VideoFrameTheme.of(palette).accent,
+  Future<void> _openOptions() {
+    return ShareOptionsSheet.show(
+      context,
+      read: () => _spec.style,
+      onChanged: _updateStyle,
+      options: ShareOptions(
+        ratios: const [ShareRatio.story, ShareRatio.square, ShareRatio.wide],
+        // The size has its own sheet: it is a number the passage decides.
+        fontSize: false,
+        westernDigits: true,
+        extra: [
+          (context, style, change) => _VideoSwitches(style: style, onChanged: change),
+        ],
+      ),
     );
-    if (chosen != null) {
-      _update(_spec.copyWith(palette: chosen));
-    }
   }
 
   Future<void> _pickAspect() async {
@@ -738,7 +801,9 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
       filesOnly: true,
     );
     if (chosen != null) {
-      _update(_spec.copyWith(reciterCode: chosen.id));
+      _update(
+        _spec.copyWith(reciterCode: chosen.id, reciterName: chosen.nameAr),
+      );
       ref.read(readerSettingsProvider.notifier).setReciter(chosen.id);
     }
   }
@@ -754,17 +819,17 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  PillSelector<String>(
-                    value: _spec.fontFamily,
-                    onChanged: (family) {
-                      _update(_spec.copyWith(fontFamily: family));
+                  PillSelector<ShareFont>(
+                    value: _spec.style.font,
+                    onChanged: (font) {
+                      _updateStyle(_spec.style.copyWith(font: font));
                       setSheetState(() {});
                     },
                     options: [
-                      for (final font in ReaderFont.values)
+                      for (final font in ShareFont.values)
                         PillOption(
-                          value: font.family,
-                          label: sheetContext.tr(_fontLabelKey(font)),
+                          value: font,
+                          label: sheetContext.tr(font.labelKey),
                         ),
                     ],
                   ),
@@ -925,27 +990,102 @@ class _AyahVideoStudioPageState extends ConsumerState<AyahVideoStudioPage> {
   }
 }
 
-/// The export frame, shrunk to whatever room the screen has.
-class _Preview extends StatelessWidget {
-  const _Preview({required this.frame, required this.aspect});
+/// The export frame, shrunk to whatever room the screen has. Drag and pinch
+/// move and zoom the photograph, as on the other cards.
+class _Preview extends StatefulWidget {
+  const _Preview({
+    required this.frame,
+    required this.aspect,
+    required this.style,
+    required this.onStyle,
+  });
 
   final Widget frame;
   final VideoAspect aspect;
+  final ShareStyle style;
+  final ValueChanged<ShareStyle> onStyle;
+
+  @override
+  State<_Preview> createState() => _PreviewState();
+}
+
+class _PreviewState extends State<_Preview> {
+  double _baseZoom = 1;
 
   @override
   Widget build(BuildContext context) {
+    final aspect = widget.aspect;
+    final style = widget.style;
     return AspectRatio(
       aspectRatio: aspect.ratio,
-      child: ClipRRect(
-        borderRadius: AppRadii.mdAll,
-        child: FittedBox(
-          fit: BoxFit.contain,
-          child: SizedBox(
-            width: aspect.width.toDouble(),
-            height: aspect.height.toDouble(),
-            child: frame,
-          ),
-        ),
+      child: LayoutBuilder(
+        builder:
+            (context, constraints) => GestureDetector(
+              onScaleStart: (_) => _baseZoom = style.photoZoom,
+              onScaleUpdate:
+                  style.background.isPhoto
+                      ? (d) => widget.onStyle(
+                        style.copyWith(
+                          photoX: (style.photoX -
+                                  d.focalPointDelta.dx /
+                                      math.max(1.0, constraints.maxWidth) *
+                                      2)
+                              .clamp(-1.0, 1.0),
+                          photoY: (style.photoY -
+                                  d.focalPointDelta.dy /
+                                      math.max(1.0, constraints.maxHeight) *
+                                      2)
+                              .clamp(-1.0, 1.0),
+                          photoZoom: (_baseZoom * d.scale).clamp(
+                            1.0,
+                            ShareStyle.maxZoom,
+                          ),
+                        ),
+                      )
+                      : null,
+              child: ClipRRect(
+                borderRadius: AppRadii.mdAll,
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: SizedBox(
+                    width: aspect.width.toDouble(),
+                    height: aspect.height.toDouble(),
+                    child: widget.frame,
+                  ),
+                ),
+              ),
+            ),
+      ),
+    );
+  }
+}
+
+/// The switches only a video has: what is printed on it, and whether the
+/// photograph drifts.
+class _VideoSwitches extends StatelessWidget {
+  const _VideoSwitches({required this.style, required this.onChanged});
+
+  final ShareStyle style;
+  final ValueChanged<ShareStyle> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(String titleKey, String extraKey) => AppSwitchTile(
+      title: context.tr(titleKey),
+      value: style.extra(extraKey, 'on') == 'on',
+      onChanged: (v) => onChanged(style.withExtra(extraKey, v ? 'on' : 'off')),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: AppSettingsSection(
+        header: context.tr('video_on_the_video'),
+        children: [
+          tile('video_show_surah', 'surah'),
+          tile('video_show_reciter', 'reciter'),
+          tile('video_show_progress', 'progress'),
+          if (style.background.isPhoto) tile('video_slow_zoom', 'zoom'),
+        ],
       ),
     );
   }
