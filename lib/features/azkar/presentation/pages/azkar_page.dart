@@ -26,14 +26,14 @@ import '../../data/models/azkar_models.dart';
 import '../../data/tasbeeh_link.dart';
 import '../../data/tasbeeh_store.dart';
 import '../../domain/azkar_share_copy.dart';
-import '../../domain/azkar_share_set.dart';
 import '../widgets/azkar_motion.dart';
 import '../widgets/tasbeeh_dial.dart';
 import 'all_azkar_categories_page.dart';
 import 'azkar_details_page.dart';
-import 'azkar_share_page.dart';
+import 'azkar_share_compose_page.dart';
 import 'divine_names_page.dart';
 import 'dua_library_page.dart';
+import 'dua_share_library_page.dart';
 import 'rizq_duas_page.dart';
 import 'ruqyah_page.dart';
 import 'salawat_page.dart';
@@ -186,7 +186,7 @@ class _AzkarPageState extends ConsumerState<AzkarPage> {
     }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AzkarSharePage(set: AzkarShareSet.period(period)),
+        builder: (_) => AzkarShareComposePage(period: period),
       ),
     );
   }
@@ -318,6 +318,14 @@ class _AzkarPageState extends ConsumerState<AzkarPage> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _shortcut(
+          icon: Icons.ios_share_rounded,
+          label: context.tr('dua_share_library'),
+          subtitle: context.tr('dua_share_entry_desc'),
+          onTap: () => _push(const DuaShareLibraryPage()),
+          chevron: true,
         ),
         const SizedBox(height: AppSpacing.md),
         _shortcut(

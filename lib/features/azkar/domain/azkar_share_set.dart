@@ -1,40 +1,42 @@
 import 'azkar_share_copy.dart';
 
-/// One item on a shared azkar/dua card.
+/// One dhikr or dua that can go onto a shared card.
 ///
-/// The contract between the share renderer (which only draws) and the
-/// picker / dua library (which decides what goes on the card).
+/// [id] is stable across releases (`hisn:<chapter>:<item>`, `quran:<surah>:<ayah>`,
+/// `sunnah:<slug>`, `default:<period>:<n>`), so a saved selection can be read
+/// back; [text] is final Arabic, ready to draw; [reference] is the line printed
+/// under it («صحيح مسلم ٢٧٢٠», «القصص ٢٤»).
 class ShareableZikr {
   const ShareableZikr({
     required this.id,
     required this.text,
     this.count = 1,
-    this.reference,
+    this.reference = '',
   });
 
-  /// Stable id, e.g. `hisn:morning:3` or `dua:rizq:2`, so a saved selection
-  /// survives app updates.
   final String id;
-
-  /// Arabic text with tashkeel, exactly as it should be printed.
   final String text;
-
-  /// How many times it is said (1 = no badge).
   final int count;
+  final String reference;
 
-  /// Short source line, e.g. «رواه مسلم» or «البقرة ٢٠١».
-  final String? reference;
+  @override
+  bool operator ==(Object other) =>
+      other is ShareableZikr &&
+      other.id == id &&
+      other.text == text &&
+      other.count == count &&
+      other.reference == reference;
+
+  @override
+  int get hashCode => Object.hash(id, text, count, reference);
 }
 
-/// What a share card shows: a title and one or more items.
+/// What a card carries: a title, the lines in order, and — when it is the
+/// morning or evening set — which of the two it is.
 class AzkarShareSet {
-  const AzkarShareSet({
-    required this.title,
-    required this.items,
-    this.period,
-  });
+  const AzkarShareSet({required this.title, required this.items, this.period});
 
-  /// The built-in morning / evening set, as the app shipped it.
+  /// The built-in morning or evening set, exactly as the first release shared it.
   factory AzkarShareSet.period(AzkarSharePeriod period) {
     final lines = AzkarShareCopy.lines(period);
     return AzkarShareSet(
@@ -43,18 +45,32 @@ class AzkarShareSet {
       items: [
         for (var i = 0; i < lines.length; i++)
           ShareableZikr(
-            id: 'default:${period.name}:$i',
+            id: defaultId(period, i + 1),
             text: lines[i].text,
             count: lines[i].count,
+            reference: _defaultReferences[i],
           ),
       ],
     );
   }
 
-  /// Card heading, e.g. «أذكار الصباح» or «دعاء للرزق».
   final String title;
   final List<ShareableZikr> items;
-
-  /// Set when the card is a morning/evening set (drives default backgrounds).
   final AzkarSharePeriod? period;
+
+  /// The id of the nth line (1-based) of a built-in set.
+  static String defaultId(AzkarSharePeriod period, int n) =>
+      'default:${period.name}:$n';
+
+  /// Ayat al-Kursi, the three Quls, sayyid al-istighfar, then the two
+  /// «اللهم إني أصبحت/أمسيت» lines — the order of [AzkarShareCopy].
+  static const List<String> _defaultReferences = [
+    'سورة البقرة ٢٥٥',
+    'سورة الإخلاص',
+    'سورة الفلق',
+    'سورة الناس',
+    'صحيح البخاري ٦٣٠٦',
+    'رواه أبو داود',
+    'رواه أبو داود',
+  ];
 }

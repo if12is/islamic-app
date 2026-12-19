@@ -18,7 +18,9 @@
 // Query parameters
 //   p=         reader | recitation | recitation_done | identify | hifz | qibla |
 //              hijri | monthly | mosques | prayer_settings | travel | settings |
-//              notifications | zakat | haramain | broadcasts | player | quiz | gallery
+//              notifications | zakat | haramain | broadcasts | player | quiz | gallery |
+//              dua_library | dua_category | dua_morning | dua_custom | dua_card
+//   c=         dua_category: the shelf id (default rizq)
 //   audio=1    a surah is playing (mini-player visible)
 //   s=18&v=1   reader: surah and verse
 //   rt=        reader page colour (auto|light|sepia|dark|green|mushafGreen|mushafBlue)
@@ -58,6 +60,14 @@ import 'package:islamic_app/core/services/hijri_service.dart';
 import 'package:islamic_app/core/services/seasonal_settings.dart';
 import 'package:islamic_app/features/settings/presentation/pages/seasonal_settings_page.dart';
 import 'package:islamic_app/features/azkar/data/azkar_progress_store.dart';
+import 'package:islamic_app/features/azkar/data/dua_catalog_loader.dart';
+import 'package:islamic_app/features/azkar/domain/azkar_share_copy.dart';
+import 'package:islamic_app/features/azkar/domain/azkar_share_set.dart';
+import 'package:islamic_app/features/azkar/domain/dua_catalog.dart';
+import 'package:islamic_app/features/azkar/domain/share_selection.dart';
+import 'package:islamic_app/features/azkar/presentation/pages/azkar_share_compose_page.dart';
+import 'package:islamic_app/features/azkar/presentation/pages/azkar_share_page.dart';
+import 'package:islamic_app/features/azkar/presentation/pages/dua_share_library_page.dart';
 import 'package:islamic_app/features/settings/presentation/pages/design_gallery_page.dart';
 import 'package:islamic_app/core/services/notification_router.dart';
 import 'package:islamic_app/features/home/data/custom_wird_store.dart';
@@ -105,9 +115,6 @@ import 'package:islamic_app/core/share/share_background.dart';
 import 'package:islamic_app/core/utils/arabic_numerals.dart';
 import 'package:islamic_app/core/share/share_photos.dart';
 import 'package:islamic_app/core/share/share_style.dart';
-import 'package:islamic_app/features/azkar/domain/azkar_share_copy.dart';
-import 'package:islamic_app/features/azkar/domain/azkar_share_set.dart';
-import 'package:islamic_app/features/azkar/presentation/pages/azkar_share_page.dart';
 import 'package:islamic_app/features/azkar/presentation/widgets/azkar_share_card.dart';
 import 'package:islamic_app/features/prayer_times/presentation/pages/imsakiya_share_page.dart';
 import 'package:islamic_app/features/prayer_times/presentation/widgets/imsakiya_poster.dart';
@@ -123,6 +130,14 @@ import 'package:just_audio/just_audio.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 final Map<String, String> _q = Uri.base.queryParameters;
+
+/// A custom card for the dua screens: provision duas from three sources.
+const List<String> _rizqCard = [
+  'hisn:hisn_40:1',
+  'sunnah:muslim-2721',
+  'quran:28:24',
+  'sunnah:abudawud-1544',
+];
 bool get _audio => _q['audio'] == '1' || _q['p'] == 'player';
 int get _surah => int.tryParse(_q['s'] ?? '') ?? 18;
 
@@ -1092,6 +1107,45 @@ Future<void> main() async {
         ProviderScope.containerOf(
           ctx,
         ).read(mainTabIndexProvider.notifier).setIndex(4);
+      case 'dua_library':
+        widget = const DuaShareLibraryPage();
+      case 'dua_category':
+        final shelf = _q['c'] ?? 'rizq';
+        widget = DuaCategoryPage(
+          category: DuaCategory(
+            id: shelf,
+            nameAr: _q['n'] ?? 'رزق',
+            nameEn: _q['ne'] ?? 'Provision (rizq)',
+          ),
+          draft: ValueNotifier(
+            const ShareSelection(['hisn:hisn_40:1', 'sunnah:muslim-2721']),
+          ),
+          picking: false,
+        );
+      case 'dua_morning':
+        widget = const AzkarShareComposePage(period: AzkarSharePeriod.morning);
+      case 'dua_custom':
+        widget = const AzkarShareComposePage(
+          initialTitle: 'دعاء للرزق',
+          initialIds: _rizqCard,
+        );
+      case 'dua_card':
+        DuaCatalogLoader.load().then((catalog) {
+          nav.push(
+            MaterialPageRoute<void>(
+              builder:
+                  (_) => AzkarSharePage(
+                    set: AzkarShareSet(
+                      title: 'دعاء للرزق',
+                      items: [
+                        for (final e in catalog.resolve(_rizqCard))
+                          e.toShareable(),
+                      ],
+                    ),
+                  ),
+            ),
+          );
+        });
     }
     if (widget != null) {
       final w = widget;

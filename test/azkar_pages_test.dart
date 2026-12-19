@@ -120,7 +120,10 @@ void main() {
       'divine names': () => const DivineNamesPage(),
       'rizq duas': () => const RizqDuasPage(),
       'salawat': () => const SalawatPage(),
-      'share': () => AzkarSharePage(set: AzkarShareSet.period(AzkarSharePeriod.evening)),
+      'share':
+          () => AzkarSharePage(
+            set: AzkarShareSet.period(AzkarSharePeriod.evening),
+          ),
       'tab': () => const AzkarPage(),
     };
 

@@ -96,7 +96,7 @@ class AzkarShareCard extends StatelessWidget {
             padding: EdgeInsets.only(top: size * 0.3),
             child: const ShareOrnament(width: 260),
           ),
-        if (style.showSource && reference != null && reference.isNotEmpty)
+        if (style.showSource && reference.isNotEmpty)
           Padding(
             padding: EdgeInsets.only(top: size * 0.25),
             child: ShareSourceLine(
@@ -168,10 +168,9 @@ class AzkarShareCard extends StatelessWidget {
                           color: ink.text,
                         ),
                       ),
-                      if (style.showSource &&
-                          (items[i].reference ?? '').isNotEmpty)
+                      if (style.showSource && items[i].reference.isNotEmpty)
                         Text(
-                          items[i].reference!,
+                          items[i].reference,
                           style: TextStyle(
                             fontFamily: 'Cairo',
                             fontSize: size * 0.46,
