@@ -49,6 +49,50 @@ class ShareCardScope extends InheritedWidget {
       old.theme.style != theme.style || old.theme.canvas != theme.canvas;
 }
 
+/// The room the body of a composed card has, in canvas pixels.
+///
+/// A body that can reflow (a list of azkar) sizes its type from this so it
+/// fills the card's width, instead of being drawn large and shrunk whole into
+/// a narrow column.
+class ShareBodyArea extends InheritedWidget {
+  const ShareBodyArea({super.key, required this.size, required super.child});
+
+  final Size size;
+
+  static Size? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ShareBodyArea>()?.size;
+
+  @override
+  bool updateShouldNotify(ShareBodyArea old) => old.size != size;
+}
+
+/// The largest type size between [min] and [max] whose [measure]d height fits
+/// in [height]. Below [min] the caller's `FittedBox` takes over.
+double fitTypeSize({
+  required double max,
+  required double min,
+  required double height,
+  required double Function(double size) measure,
+}) {
+  if (!height.isFinite || measure(max) <= height) {
+    return max;
+  }
+  if (measure(min) > height) {
+    return min;
+  }
+  var lo = min;
+  var hi = max;
+  for (var i = 0; i < 10; i++) {
+    final mid = (lo + hi) / 2;
+    if (measure(mid) <= height) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo.floorToDouble();
+}
+
 /// The rectangle of the frosted panel in the framed layout.
 Rect framedPanel(Size canvas, ShareRatio ratio) {
   final m = canvas.width > canvas.height ? 96.0 : 76.0;
@@ -377,11 +421,16 @@ class _ComposedLayout extends StatelessWidget {
     final padT = ratio == ShareRatio.story ? 168.0 : (wide ? 84.0 : 92.0);
     final padB = ratio == ShareRatio.story ? 176.0 : (wide ? 76.0 : 84.0);
 
+    // The body is told how much room it has, so it can size its type to fill
+    // the width; shrinking it whole is only the last resort.
     Widget fitted(Widget child) => LayoutBuilder(
       builder:
-          (context, constraints) => FittedBox(
-            fit: BoxFit.scaleDown,
-            child: SizedBox(width: constraints.maxWidth, child: child),
+          (context, constraints) => ShareBodyArea(
+            size: constraints.biggest,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(width: constraints.maxWidth, child: child),
+            ),
           ),
     );
 
