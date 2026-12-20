@@ -148,7 +148,7 @@ class AppConstants {
   static const String verseReciterKey = 'quran_verse_reciter';
 
   /// Support inbox used by the contact form
-  static const String supportEmail = 'support@alfajr.app';
+  static const String supportEmail = 'grmeen05@gmail.com';
 
   /// Key for storing notifications enabled status
   static const String notificationsEnabledKey = 'notifications_enabled';

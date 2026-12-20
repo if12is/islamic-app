@@ -80,6 +80,13 @@ android {
     }
 
     if (playStoreBuild) {
+        // The Play edition has its own id. `com.if12is.fajr` was already
+        // taken on Google Play by another account when the app was created
+        // there, so Play could not accept it. Only this build changes: the
+        // GitHub APK keeps `com.if12is.fajr` and keeps updating itself. Play
+        // signs with its own key anyway, so the two editions could never
+        // update one another; they install side by side.
+        defaultConfig.applicationId = "com.if12is.alfajr"
         sourceSets.getByName("release") {
             manifest.srcFile("src/playStore/AndroidManifest.xml")
         }
