@@ -118,7 +118,22 @@ class UpdateService {
 
   static const Duration checkInterval = Duration(hours: 12);
 
+  /// The build number CI gave this build, passed in with
+  /// `--dart-define=BUILD_CODE=...`; 0 for a local build.
+  static const int stampedBuild = int.fromEnvironment('BUILD_CODE');
+
+  /// The build this app is, in the numbering the releases use.
+  ///
+  /// The installed package's own versionCode is not that number on Android:
+  /// `flutter build apk --split-per-abi` adds 1000 x the ABI (2000 for
+  /// arm64-v8a) so the per-CPU APKs differ. A phone on build 3664905 then read
+  /// 3666905 and called the newer 3665563 "nothing new" — every release for a
+  /// day and a half after the installed one was hidden. The stamped number has
+  /// no offset, so it is used whenever CI provided it.
   static Future<int> currentBuildNumber() async {
+    if (stampedBuild > 0) {
+      return stampedBuild;
+    }
     final info = await PackageInfo.fromPlatform();
     return int.tryParse(info.buildNumber) ?? 0;
   }
