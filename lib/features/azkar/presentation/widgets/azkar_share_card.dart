@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/share/share_shell.dart';
@@ -56,18 +58,115 @@ class AzkarShareCard extends StatelessWidget {
     return (base * shape).roundToDouble();
   }
 
+  /// The largest type of a list; long lists step down from it until they fit.
   static double listSize(ShareRatio ratio) => switch (ratio) {
-    ShareRatio.story => 56,
-    ShareRatio.post => 46,
-    _ => 40,
+    ShareRatio.story => 58,
+    ShareRatio.post => 50,
+    _ => 44,
   };
+
+  /// The smallest type a list steps down to before the card shrinks whole.
+  static const double minListSize = 22;
+
+  TextStyle _singleStyle(double size, Color? color) => TextStyle(
+    fontFamily: style.font.family,
+    fontSize: size,
+    height: 1.85,
+    color: color,
+  );
+
+  TextStyle _textStyle(double size, Color? color) => TextStyle(
+    fontFamily: style.font.family,
+    fontSize: size,
+    height: 1.8,
+    color: color,
+  );
+
+  static TextStyle _noteStyle(double size, Color? color) =>
+      TextStyle(fontFamily: 'Cairo', fontSize: size * 0.46, color: color);
+
+  static TextStyle _countStyle(double size, Color? color) =>
+      TextStyle(fontFamily: 'Cairo', fontSize: size * 0.5, color: color);
+
+  static TextStyle _numberStyle(double size, Color? color) => TextStyle(
+    fontFamily: 'ReemKufi',
+    fontSize: size * 1.25,
+    height: 1.3,
+    color: color,
+  );
+
+  static double _numberWidth(double size) => size * 1.9;
+  static double _gap(double size) => size * 0.45;
+
+  static double _measure(String text, TextStyle style, double width) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.rtl,
+    )..layout(maxWidth: math.max(1, width));
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  /// The height of the list at type [size] in a body [width] wide: what the
+  /// widgets below lay out, line for line.
+  double _listHeight(double size, double width) {
+    final textWidth = width - _numberWidth(size) - _gap(size);
+    var total = 0.0;
+    for (final item in set.items) {
+      var column = _measure(item.text, _textStyle(size, null), textWidth);
+      if (style.showSource && item.reference.isNotEmpty) {
+        column += _measure(item.reference, _noteStyle(size, null), textWidth);
+      }
+      var number = _measure(
+        toArabicDigits('0'),
+        _numberStyle(size, null),
+        double.infinity,
+      );
+      if (item.count > 1 && style.showCount) {
+        number += _measure(
+          toArabicDigits('0'),
+          _countStyle(size, null),
+          double.infinity,
+        );
+      }
+      total += math.max(column, number) + size * 1.24 + 1.5;
+    }
+    return total;
+  }
 
   Widget _singleBody(BuildContext context) {
     final ink = ShareCardScope.of(context).ink;
     final item = set.items.first;
-    final size = style.fontSize ?? singleSize(item.text.length, style.ratio);
     final minimal = style.layout == ShareLayout.minimal;
     final reference = item.reference;
+    final area = ShareBodyArea.maybeOf(context);
+    final size =
+        style.fontSize ??
+        (area == null
+            ? singleSize(item.text.length, style.ratio)
+            : fitTypeSize(
+              max: singleSize(item.text.length, style.ratio),
+              min: minListSize,
+              height: area.height,
+              measure: (size) {
+                var height = _measure(
+                  item.text,
+                  _singleStyle(size, null),
+                  area.width,
+                );
+                if (item.count > 1 && style.showCount) {
+                  height += size * 0.4 + (size * 0.46).clamp(30.0, 56.0) * 2;
+                }
+                if (style.showOrnament && !minimal) {
+                  height += size * 0.3 + 40;
+                }
+                if (style.showSource && reference.isNotEmpty) {
+                  height += size * 0.25 + (size * 0.4).clamp(27.0, 56.0) * 1.8;
+                }
+                return height;
+              },
+            ));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -75,12 +174,7 @@ class AzkarShareCard extends StatelessWidget {
         Text(
           item.text,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: style.font.family,
-            fontSize: size,
-            height: 1.85,
-            color: ink.text,
-          ),
+          style: _singleStyle(size, ink.text),
         ),
         if (item.count > 1 && style.showCount)
           Padding(
@@ -110,8 +204,18 @@ class AzkarShareCard extends StatelessWidget {
 
   Widget _listBody(BuildContext context) {
     final ink = ShareCardScope.of(context).ink;
-    final size = style.fontSize ?? listSize(style.ratio);
+    final area = ShareBodyArea.maybeOf(context);
     final items = set.items;
+    final size =
+        style.fontSize ??
+        (area == null
+            ? listSize(style.ratio)
+            : fitTypeSize(
+              max: listSize(style.ratio),
+              min: minListSize,
+              height: area.height,
+              measure: (size) => _listHeight(size, area.width),
+            ));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -129,53 +233,35 @@ class AzkarShareCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: size * 2.4,
+                  width: _numberWidth(size),
                   child: Column(
                     children: [
                       Text(
                         toArabicDigits('${i + 1}'),
-                        style: TextStyle(
-                          fontFamily: 'ReemKufi',
-                          fontSize: size * 1.25,
-                          height: 1.3,
-                          color: ink.accent,
-                        ),
+                        style: _numberStyle(size, ink.accent),
                       ),
                       if (items[i].count > 1 && style.showCount)
-                        Text(
-                          '${toArabicDigits('${items[i].count}')} ${countUnit(items[i].count)}',
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: size * 0.5,
-                            color: ink.muted,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '${toArabicDigits('${items[i].count}')} ${countUnit(items[i].count)}',
+                            maxLines: 1,
+                            style: _countStyle(size, ink.muted),
                           ),
                         ),
                     ],
                   ),
                 ),
-                SizedBox(width: size * 0.5),
+                SizedBox(width: _gap(size)),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        items[i].text,
-                        style: TextStyle(
-                          fontFamily: style.font.family,
-                          fontSize: size,
-                          height: 1.8,
-                          color: ink.text,
-                        ),
-                      ),
+                      Text(items[i].text, style: _textStyle(size, ink.text)),
                       if (style.showSource && items[i].reference.isNotEmpty)
                         Text(
                           items[i].reference,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: size * 0.46,
-                            color: ink.muted,
-                          ),
+                          style: _noteStyle(size, ink.muted),
                         ),
                     ],
                   ),
