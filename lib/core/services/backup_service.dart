@@ -72,7 +72,7 @@ class BackupService {
   static const List<String> _preferencePrefixes = [
     'tasbeeh_',
     'azkar_',
-    'seasonal_intro_',
+    'seasonal_',
     'salawat_',
     'prayer_log_',
     'zakat_',

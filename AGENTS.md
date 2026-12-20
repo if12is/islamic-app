@@ -135,20 +135,45 @@ Settings → **معرض المكوّنات** (`DesignGalleryPage`), where the mo
 Spacing, radii, shadows and motion come from `AppSpacing`, `AppRadii`, `AppShadows`, `AppMotion`.
 Separate with space and elevation, not with borders.
 
-### Seasonal decoration
+### Seasonal themes
 
-`SeasonalDecorScope` (set once in `main.dart`) carries the current `SeasonalEvent` down the tree.
-`MeshBackground` reads it and paints `SeasonalDecor` along the **top** of every page — lanterns,
-stars, confetti or palms depending on the season. There is deliberately no bottom band: a silhouette
-strip across the foot of the screen fought the floating nav bar for the same space and read as a row
-of blobs. The bottom is the bar's own job, via `SeasonalNavFlourish`, which treats the bar's top
-edge — a travelling light in Ramadan, breathing stars in the last ten nights, confetti crossing for
-Fitr, a woven border for Adha.
+Five themes: Ramadan, the last ten nights, Eid al-Fitr, the first ten of Dhul-Hijjah (with an Arafah
+variant on the 9th) and Eid al-Adha + Tashreeq (`SeasonalEvent`). Mawlid, Isra' and Mi'raj and
+mid-Sha'ban get **no** decoration or reminder; the Hijri calendar lists them with «مختلف فيه».
 
-**Each season gets its own drawing, never one drawing recoloured.** `SeasonalBanner` holds four
-separate painters (crescent night / shaft of light / pennants and confetti / dune at dusk) precisely
-because a shared composition with a swapped palette is what makes seasonal theming feel like a
-checkbox. `SeasonalHeroArt` is the exception and is used only for onboarding.
+- **Calendar:** `SeasonalResolver` (`core/services/seasonal_theme.dart`) reads the user's own Hijri
+  calendar (with the ±day adjustment — never Makkah's), and rolls the day over at the **local
+  maghrib** (18:00 until a location is known), so the night of 21 Ramadan, the takbir night and the
+  eve of Arafah are dressed on their own night.
+- **Choice:** `SeasonalSettings` (`seasonal_settings.dart`, prefs `seasonal_*`) — *Automatic*
+  (default), *Pinned* (any theme, any time of year) or *Off*. Precedence: Off > guest visit > Pinned >
+  Automatic. A pinned user is asked once per season whether to wear the real one "during its days
+  only" (`SeasonalPromptHost`). The old `seasonal_preview_event` pref migrates to Pinned. Providers:
+  `seasonalSettingsProvider`, `seasonalStateProvider` (what is worn), `seasonalCalendarProvider`.
+  A pinned theme worn off its own days shows the greeting only: no day counters, no date-bound cards.
+- **Palettes:** `core/theme/design_seasons.dart` — light and dark per season, repainting ground,
+  surfaces, ink and accent (night-indigo for Ramadan, brown-black for Adha). `SeasonalTheme.dress`
+  applies them; the brand green is never touched. `test/design_system_test.dart` measures every
+  season × mode.
+- **Ornament:** drawn, not shipped. `seasonal_ornaments.dart` (lanterns, crescents, bunting, tents…),
+  recorded once into a `ui.Picture`. **One** shared clock (`SeasonalDecorScope`, 30 fps) drives
+  everything and stops under reduce-motion, solid glass quality, the "animated decoration" switch, a
+  backgrounded app, or no season. No `MaskFilter.blur`, no layers in the loop. `SeasonalDecor`
+  paints the strip along the top of every page; there is no bottom band.
+- **Banner:** a *hybrid* — the season's real photograph (`ramadan`, `night`, `eid`, `dunes`), a tint
+  in the season's colours, drawn ornaments (`seasonal_banner_art.dart`) and a text scrim.
+  `test/seasonal_banner_contrast_test.dart` lays those layers over the real pictures and measures the
+  text. `SeasonalHeroArt` is used only for onboarding.
+- **Cards:** `SeasonalCardsSection` (`features/home/.../seasonal_cards.dart`) picks the cards for the
+  state; the optional ones (Sha'ban countdown, Ashura, white days, six of Shawwal, Friday) are off by
+  default and switched on under Settings → Seasonal look.
+- **Texts:** every dua/hadith/takbir/ruling is in `core/services/seasonal_content.dart`, generated
+  from `test/fixtures/seasonal_texts_verified.json` by `tool/sync_seasonal_content.py <json>`. Only
+  `include` / `include-without-attribution` items; the latter are labelled (a Companion's report, a
+  scholar's position, «يُستحب») and never printed as «قال النبي ﷺ». Verses are read by surah:ayah from
+  `QuranLocalService`, never retyped. `test/seasonal_texts_test.dart` enforces all of it.
+- **Preview:** the web harness (`tool/web_check/site_preview.dart`) takes `h=M-D&ht=HH:MM`,
+  `season=`, `mode=`, `dark=1`, `lang=en`, `chips=1`, `p=seasonal|prayertab`.
 
 All decoration is `IgnorePointer`, sits *behind* the page content, and stops dead when
 `MediaQuery.disableAnimationsOf` is true.
@@ -196,6 +221,16 @@ Commons) and credited in `assets/images/cards/CREDITS.md` and Settings -> Photo 
 (`core/widgets/photo_credits.dart`); adding or swapping one means updating both and `kPhotoCredits`.
 `test/photo_card_test.dart` checks sizes, credits parity, and measures the white-text contrast the scrim
 leaves on each picture (4.5:1), so retune `CardPhoto.scrim` rather than hand-tuning a card.
+
+### Share cards
+
+A verse, a dhikr, the imsakiya and an ayah video frame are all drawn by one engine in
+`lib/core/share/` (`ShareCard`, `ShareStyle`, `ShareBackground`, the background picker and the
+options sheet, `ShareStudio`), with 27 bundled photographs in `assets/images/share/`. A surface supplies
+the content; the user's last choices are remembered per surface. **Read `docs/SHARE_CARDS.md` before
+touching one.** Photos are credited in `assets/images/share/CREDITS.md` and Settings -> Photo credits;
+`kSharePhotos` and the WebP files are generated by `scripts/gen_share_photo_catalogue.py` and
+`scripts/build_share_photos.py`.
 
 ### Layout safety
 
@@ -275,6 +310,18 @@ replays captured engine traces (`test/fixtures/tilawa`) through it. The engine m
 of an ayah, and a repeated ending (like "الناس" in An-Nas) can be matched to the wrong place.
 Only hifz slips are detected, not tajweed, and the screen says so. Never use the 0.x models (NPL-1.2,
 non-commercial). Web / desktop have no WebView here, so the page shows "unavailable" there.
+
+### Dua library and shareable cards
+
+`assets/data/duas.json` is the dua library behind **مكتبة الأدعية** (Azkar tab → `DuaShareLibraryPage`). It stores
+*ids and shelves*, not copies: `hisn:<chapter>:<item>` points into `azkar.json` (text and count come from there),
+`quran:<surah>:<from>[-<to>]` is only a verse range plus optional word offsets (`startWord`/`endWord`; the words are read from
+`QuranLocalService`, never retyped), and `sunnah:<slug>` carries the few authentic duas the Hisn does not have, with
+a collection+number reference and a `grade` of `sahih`/`hasan`. `DuaCatalog.build` (pure Dart) merges the three and adds the
+whole morning/evening chapters as shelves; `test/dua_catalog_test.dart` fails on a missing reference, a dangling id or a Quran
+range that does not resolve. Add a dua only after confirming wording, number and grade on a source page.
+The reader's own morning/evening card is a list of ids (`ShareSetStore`, key `azkar_share_set_<period>`, carried by the backup's
+`azkar_` prefix); no entry means the built-in `AzkarShareSet.period(...)`. `AzkarShareComposePage` edits and shares it.
 
 ### Quran data
 

@@ -732,7 +732,10 @@ class _DayDetails extends ConsumerWidget {
               children: [
                 for (final event in events)
                   _EventChip(
-                    label: context.tr(event.key),
+                    label:
+                        event.contested
+                            ? '${context.tr(event.key)} · ${context.tr('seasonal_contested')}'
+                            : context.tr(event.key),
                     icon:
                         event.isFasting
                             ? Icons.nightlight_round

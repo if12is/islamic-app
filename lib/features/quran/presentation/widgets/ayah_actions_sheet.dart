@@ -16,6 +16,7 @@ import '../../data/services/quran_local_service.dart';
 import '../providers/bookmarks_provider.dart';
 import '../providers/hifz_provider.dart';
 import '../providers/reader_settings_provider.dart';
+import '../pages/ayah_share_page.dart';
 import '../pages/ayah_video_studio_page.dart';
 import '../pages/recitation_page.dart';
 import 'ayah_share_card.dart';
@@ -156,72 +157,10 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
     controller.dispose();
   }
 
-  Future<void> _shareImage() async {
-    final style = await AppSheet.show<AyahCardStyle>(
-      context: context,
-      title: context.tr('choose_card_style'),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        0,
-        AppSpacing.page,
-        AppSpacing.lg,
-      ),
-      builder:
-          (sheetContext) => AppSettingsSection(
-            children: [
-              for (final style in AyahCardStyle.values)
-                AppListTile(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(40 / 3),
-                      gradient: _previewGradient(style),
-                    ),
-                  ),
-                  title: sheetContext.tr('card_style_${style.name}'),
-                  chevron: true,
-                  onTap: () => Navigator.of(sheetContext).pop(style),
-                ),
-            ],
-          ),
-    );
-
-    if (style == null) {
-      return;
-    }
-
-    final font = ref.read(readerSettingsProvider).font;
-    if (mounted) {
-      _toast(context.tr('preparing_image'));
-    }
-
-    final ok = await AyahSharing.shareImage(
-      verse: widget.verse,
-      style: style,
-      font: font,
-    );
-
-    if (!ok && mounted) {
-      _toast(context.tr('share_failed'));
-    }
-  }
-
-  LinearGradient _previewGradient(AyahCardStyle style) {
-    switch (style) {
-      case AyahCardStyle.emerald:
-        return const LinearGradient(
-          colors: [Color(0xFF07231A), Color(0xFF0B6B4F)],
-        );
-      case AyahCardStyle.night:
-        return const LinearGradient(
-          colors: [Color(0xFF0B0F14), Color(0xFF1B2430)],
-        );
-      case AyahCardStyle.parchment:
-        return const LinearGradient(
-          colors: [Color(0xFFF6ECD8), Color(0xFFE6D2AE)],
-        );
-    }
+  void _shareImage() {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    AyahSharePage.open(navigator.context, widget.verse);
   }
 
   void _toast(String message) {

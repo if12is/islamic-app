@@ -12,6 +12,7 @@ import 'package:islamic_app/features/azkar/data/models/azkar_models.dart';
 import 'package:islamic_app/features/home/presentation/providers/ayah_provider.dart';
 import 'package:islamic_app/shared/providers/app_providers.dart';
 import 'package:islamic_app/features/azkar/domain/azkar_share_copy.dart';
+import 'package:islamic_app/features/azkar/domain/azkar_share_set.dart';
 import 'package:islamic_app/features/azkar/presentation/pages/all_azkar_categories_page.dart';
 import 'package:islamic_app/features/azkar/presentation/pages/azkar_details_page.dart';
 import 'package:islamic_app/features/azkar/presentation/pages/azkar_page.dart';
@@ -119,7 +120,10 @@ void main() {
       'divine names': () => const DivineNamesPage(),
       'rizq duas': () => const RizqDuasPage(),
       'salawat': () => const SalawatPage(),
-      'share': () => const AzkarSharePage(period: AzkarSharePeriod.evening),
+      'share':
+          () => AzkarSharePage(
+            set: AzkarShareSet.period(AzkarSharePeriod.evening),
+          ),
       'tab': () => const AzkarPage(),
     };
 

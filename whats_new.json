@@ -1,22 +1,22 @@
 {
   "ar": [
-    "إصلاح قائمة «المزيد» في المصحف: كانت كتابتها لا تظهر على الصفحات الفاتحة.",
-    "عرض الصفحات: السحب لليمين يقلّب للصفحة التالية، وفي آخر السورة يكمل في السورة التي بعدها بدل الرجوع.",
-    "في آخر السورة اسحب الصفحة جانبًا لتكمل في السورة التالية، مع إشارة متحركة تدلك. يمكن إيقافه من إعدادات المصحف.",
-    "الآية التي تُتلى صارت أوضح على الصفحات الفاتحة، وألوان التجويد لا تتعارض مع التحديد على أي لون.",
-    "خط العناوين الجديد «المسيري»، ويمكنك الرجوع لريم كوفي أو تجربة عارف رقعة من الإعدادات.",
-    "تحديد الآية في المصحف أخف وأشفّ، وواضح على كل ألوان الصفحات.",
-    "التسميع والاستماع داخل السورة أسلس على الهواتف المتوسطة والضعيفة، وتوقّف التلاوة تلقائياً عند بدء التسميع.",
-    "تحديد الموقع أدق: لم يعد التطبيق يفتح على مدينة لا تخصّك، وإن لم يجدك يخبرك بالسبب ويدعك تختار مدينتك."
+    "مظهر جديد لرمضان والعشر الأواخر والعيدين وعشر ذي الحجة، يتغيّر تلقائيًا أو تختاره من الإعدادات.",
+    "بطاقات المواسم: دعاء الإفطار، الليالي الوترية ودعاء ليلة القدر، التكبير، ويوم عرفة، بنصوص موثّقة المصدر.",
+    "مكتبة الأدعية: أدعية للرزق وتيسير الأمور والشفاء والوالدين وغيرها، مع مصدر كل دعاء، واصنع منها بطاقة تشاركها.",
+    "أذكار الصباح والمساء: احذف منها أو أضف إليها ورتّبها كما تحب قبل المشاركة.",
+    "صور مشاركة جديدة للآية والأذكار: خلفيات حقيقية وألوان وزخارف، وتخطيطات ومقاسات متعددة.",
+    "إمساكية رمضان: الشهر كاملًا أو كل عشرة أيام أو إمساكية اليوم، بتصاميم جديدة.",
+    "فيديو الآية بخلفيات جديدة، مع اسم القارئ وشريط التقدّم.",
+    "إصلاح قائمة «المزيد» في المصحف: كانت كتابتها لا تظهر على الصفحات الفاتحة."
   ],
   "en": [
-    "Fixed the reader's More menu: its labels could not be read on the light pages.",
-    "Page view: swiping right now turns to the next page, and at the end of a Surah it carries on to the next one instead of going back.",
-    "At the end of a Surah, swipe the page sideways to carry on to the next, with a moving hint. Turn it off in the reader settings.",
-    "The verse being recited is clearer on the light pages, and tajweed colours no longer clash with the highlight on any page colour.",
-    "A new title font, El Messiri. Switch back to Reem Kufi or try Aref Ruqaa in Settings.",
-    "The highlight on a verse in the reader is lighter and more see-through, and still clear on every page colour.",
-    "Recitation check and listening inside a surah run smoother on mid-range and older phones, and playback pauses when you start the check.",
-    "Better location: the app no longer opens on a city that is not yours. If it cannot find you, it says why and lets you pick your city."
+    "A new look for Ramadan, the last ten nights, both Eids and Dhul-Hijjah. It switches on its own, or pick one in Settings.",
+    "Season cards: the iftar dua, the odd nights, the Laylat al-Qadr dua, the takbir and Arafah, with sourced texts.",
+    "Dua library: duas for provision, ease, healing, parents and more, each with its source, ready to share as a card.",
+    "Morning and evening azkar: remove, add and reorder them before you share.",
+    "New share images for verses and azkar: real photos, colours and patterns, with several layouts and sizes.",
+    "Ramadan imsakiya: the whole month, ten days at a time, or just today, in new designs.",
+    "Verse video with new backgrounds, the reciter's name and a progress bar.",
+    "Fixed the reader's More menu: its labels could not be read on the light pages."
   ]
 }

@@ -18,7 +18,9 @@
 // Query parameters
 //   p=         reader | recitation | recitation_done | identify | hifz | qibla |
 //              hijri | monthly | mosques | prayer_settings | travel | settings |
-//              notifications | zakat | haramain | broadcasts | player | quiz | gallery
+//              notifications | zakat | haramain | broadcasts | player | quiz | gallery |
+//              dua_library | dua_category | dua_morning | dua_custom | dua_card
+//   c=         dua_category: the shelf id (default rizq)
 //   audio=1    a surah is playing (mini-player visible)
 //   s=18&v=1   reader: surah and verse
 //   rt=        reader page colour (auto|light|sepia|dark|green|mushafGreen|mushafBlue)
@@ -31,6 +33,15 @@
 //   bm=S:V     reader: bookmark that verse
 //   sim=1      reader: a recitation "plays" from verse 9, moving on every
 //              1.5 s, so the cost of following a voice can be measured
+//   season=    ramadan | lastten | fitr | dhul | adha | none  (pins that theme)
+//   h=M-D      today's Hijri month-day (this Hijri year): resolves the real
+//              seasons for that day, e.g. h=9-12, h=9-23, h=10-1, h=12-9
+//   ht=HH:MM   the time of day for h= (default 12:00; 20:00 is after maghrib)
+//   mode=      auto | pinned | off   (seasonal mode; default auto)
+//   dark=1     dark theme (default light)   lang=en  English interface
+//   intro=1    let the seasonal opening film play (off in shots)
+//   chips=1    switch on every optional seasonal card
+//   p=seasonal the Seasonal look settings page; p=prayertab the prayer tab
 //   loc=       guess (no fix: the "we could not find you" banner) |
 //              wait (first run, the fix never arrives); default is a person
 //              in Damanhour with a saved place
@@ -45,7 +56,18 @@ import 'package:islamic_app/core/constants/app_constants.dart';
 import 'package:islamic_app/core/services/app_audio.dart';
 import 'package:islamic_app/core/services/app_services.dart';
 import 'package:islamic_app/core/services/azkar_data_service.dart';
+import 'package:islamic_app/core/services/hijri_service.dart';
+import 'package:islamic_app/core/services/seasonal_settings.dart';
+import 'package:islamic_app/features/settings/presentation/pages/seasonal_settings_page.dart';
 import 'package:islamic_app/features/azkar/data/azkar_progress_store.dart';
+import 'package:islamic_app/features/azkar/data/dua_catalog_loader.dart';
+import 'package:islamic_app/features/azkar/domain/azkar_share_copy.dart';
+import 'package:islamic_app/features/azkar/domain/azkar_share_set.dart';
+import 'package:islamic_app/features/azkar/domain/dua_catalog.dart';
+import 'package:islamic_app/features/azkar/domain/share_selection.dart';
+import 'package:islamic_app/features/azkar/presentation/pages/azkar_share_compose_page.dart';
+import 'package:islamic_app/features/azkar/presentation/pages/azkar_share_page.dart';
+import 'package:islamic_app/features/azkar/presentation/pages/dua_share_library_page.dart';
 import 'package:islamic_app/features/settings/presentation/pages/design_gallery_page.dart';
 import 'package:islamic_app/core/services/notification_router.dart';
 import 'package:islamic_app/features/home/data/custom_wird_store.dart';
@@ -89,12 +111,33 @@ import 'package:islamic_app/features/quran/presentation/providers/surah_audio_pr
 import 'package:islamic_app/features/settings/presentation/pages/notification_center_page.dart';
 import 'package:islamic_app/features/settings/presentation/pages/settings_page.dart';
 import 'package:islamic_app/features/settings/presentation/pages/zakat_page.dart';
+import 'package:islamic_app/core/share/share_background.dart';
+import 'package:islamic_app/core/utils/arabic_numerals.dart';
+import 'package:islamic_app/core/share/share_photos.dart';
+import 'package:islamic_app/core/share/share_style.dart';
+import 'package:islamic_app/features/azkar/presentation/widgets/azkar_share_card.dart';
+import 'package:islamic_app/features/prayer_times/presentation/pages/imsakiya_share_page.dart';
+import 'package:islamic_app/features/prayer_times/presentation/widgets/imsakiya_poster.dart';
+import 'package:islamic_app/features/quran/domain/ayah_video_spec.dart';
+import 'package:islamic_app/features/quran/presentation/pages/ayah_share_page.dart';
+import 'package:islamic_app/features/quran/presentation/pages/ayah_video_studio_page.dart';
+import 'package:islamic_app/features/quran/presentation/providers/share_translation_provider.dart';
+import 'package:islamic_app/features/quran/presentation/widgets/ayah_share_card.dart';
+import 'package:islamic_app/features/quran/presentation/widgets/ayah_video_frame.dart';
 import 'package:islamic_app/main.dart';
 import 'package:islamic_app/shared/providers/app_providers.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 final Map<String, String> _q = Uri.base.queryParameters;
+
+/// A custom card for the dua screens: provision duas from three sources.
+const List<String> _rizqCard = [
+  'hisn:hisn_40:1',
+  'sunnah:muslim-2721',
+  'quran:28:24',
+  'sunnah:abudawud-1544',
+];
 bool get _audio => _q['audio'] == '1' || _q['p'] == 'player';
 int get _surah => int.tryParse(_q['s'] ?? '') ?? 18;
 
@@ -421,6 +464,35 @@ Future<void> _seed() async {
     await prefs.setDouble(AppConstants.userLongitudeKey, 30.4676864);
   }
 
+  // The seasonal look, the theme and the language, from the query.
+  await prefs.setString(
+    AppConstants.themeModeKey,
+    _q['dark'] == '1' ? 'ThemeMode.dark' : 'ThemeMode.light',
+  );
+  await prefs.setString(
+    AppConstants.localeKey,
+    _q['lang'] == 'en' ? 'en' : 'ar',
+  );
+  final pinnedSeason =
+      const {
+        'ramadan': 'ramadan',
+        'lastten': 'lastTenNights',
+        'fitr': 'eidFitr',
+        'dhul': 'dhulHijjah',
+        'adha': 'eidAdha',
+      }[_q['season']];
+  final seasonMode = _q['mode'] ?? (pinnedSeason != null ? 'pinned' : 'auto');
+  await prefs.setString(SeasonalSettingsStore.modeKey, seasonMode);
+  if (pinnedSeason != null) {
+    await prefs.setString(SeasonalSettingsStore.pinnedKey, pinnedSeason);
+  }
+  await prefs.setBool(SeasonalSettingsStore.neverAskKey, true);
+  // The opening film is covered by its own check; shots skip it unless intro=1.
+  await prefs.setBool('seasonal_intro_enabled', _q['intro'] == '1');
+  for (final chip in SeasonalChip.values) {
+    await prefs.setBool(chip.prefKey, _q['chips'] == '1');
+  }
+
   // The reader: page colour and title shape come from the query.
   final settings = <String, Object?>{
     'theme': _q['rt'] ?? 'auto',
@@ -626,6 +698,243 @@ Future<void> _seed() async {
   );
 }
 
+/// `h=9-12&ht=20:00`: that Hijri day of this Hijri year, at that time.
+DateTime Function() get _fakeNow {
+  final parts = (_q['h'] ?? '9-1').split('-');
+  final month = int.parse(parts[0]);
+  final day = int.parse(parts[1]);
+  final hijriYear = HijriService.fromGregorian(DateTime.now()).hYear;
+  final date = HijriService.toGregorian(hijriYear, month, day);
+  final clock = (_q['ht'] ?? '12:00').split(':');
+  final moment = DateTime(
+    date.year,
+    date.month,
+    date.day,
+    int.parse(clock[0]),
+    int.parse(clock[1]),
+  );
+  return () => moment;
+}
+
+// ------------------------------------------------------------ share cards
+
+/// `?p=share_*` pages. Style parameters, all optional:
+///   surface=ayah|azkar|month|days|today|video   which remembered style
+///   bg=photo:P05 | simple:S06 | pattern:khatim:emerald
+///   layout=centred|bottom|framed|minimal   ratio=story|post|square|wide
+///   font=amiri|scheherazade|readex|ruqaa   size=64   ink=light|dark
+///   scrim=1.2  blur=4  tr=1  table=glass|paper|flat  west=1  src=0 orn=0 mark=0
+///   set=period|evening|single|dua|many  mode=month|days|today  v=94:5-6
+///   card=1  shows the bare card full-bleed (size the viewport to its ratio)
+ShareSurface get _shareSurface => switch (_q['surface']) {
+  'azkar' => ShareSurface.azkar,
+  'month' => ShareSurface.imsakiyaMonth,
+  'days' => ShareSurface.imsakiyaDays,
+  'today' => ShareSurface.imsakiyaToday,
+  'video' => ShareSurface.video,
+  _ => ShareSurface.ayah,
+};
+
+Future<void> _seedShare() async {
+  if (_q['p']?.startsWith('share') != true) {
+    return;
+  }
+  final surface = _shareSurface;
+  var style = surface.defaults;
+  T pick<T extends Enum>(List<T> values, String? name, T fallback) =>
+      values.firstWhere((v) => v.name == name, orElse: () => fallback);
+  style = style.copyWith(
+    background: ShareBackground.decode(_q['bg']) ?? style.background,
+    layout: pick(ShareLayout.values, _q['layout'], style.layout),
+    ratio: pick(ShareRatio.values, _q['ratio'], style.ratio),
+    font: pick(ShareFont.values, _q['font'], style.font),
+    fontSize: double.tryParse(_q['size'] ?? ''),
+    ink:
+        _q['ink'] == null
+            ? null
+            : pick(ShareInk.values, _q['ink'], ShareInk.light),
+    scrim: double.tryParse(_q['scrim'] ?? ''),
+    blur: double.tryParse(_q['blur'] ?? ''),
+    photoZoom: double.tryParse(_q['zoom'] ?? ''),
+    photoX: double.tryParse(_q['px'] ?? ''),
+    photoY: double.tryParse(_q['py'] ?? ''),
+    showTranslation: _q['tr'] == '1' ? true : null,
+    showSource: _q['src'] == '0' ? false : null,
+    showOrnament: _q['orn'] == '0' ? false : null,
+    showMark: _q['mark'] == '0' ? false : null,
+    westernDigits: _q['west'] == '1' ? true : null,
+    extras: {
+      ...style.extras,
+      if (_q['table'] != null) 'table': _q['table']!,
+      if (_q['odd'] != null) 'odd': _q['odd']!,
+      if (_q['reciter'] != null) 'reciter': _q['reciter']!,
+      if (_q['progress'] != null) 'progress': _q['progress']!,
+      if (_q['zoomk'] != null) 'zoom': _q['zoomk']!,
+    },
+  );
+  await ShareStyleStore.write(appPreferences, surface, style);
+}
+
+const _english = {
+  5: 'For indeed, with hardship [will be] ease.',
+  6: 'Indeed, with hardship [will be] ease.',
+};
+
+AzkarShareSet _azkarSet() {
+  const dua = ShareableZikr(
+    id: 'dua:rizq:1',
+    text:
+        'اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ',
+    reference: 'رواه الترمذي',
+  );
+  switch (_q['set']) {
+    case 'evening':
+      return AzkarShareSet.period(AzkarSharePeriod.evening);
+    case 'single':
+      return const AzkarShareSet(
+        title: 'أذكار الصباح',
+        period: AzkarSharePeriod.morning,
+        items: [
+          ShareableZikr(
+            id: 'hisn:morning:30',
+            text: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
+            count: 100,
+            reference: 'رواه مسلم',
+          ),
+        ],
+      );
+    case 'dua':
+      return const AzkarShareSet(title: 'دعاء للرزق', items: [dua]);
+    case 'many':
+      return const AzkarShareSet(
+        title: 'أدعية مختارة',
+        items: [
+          dua,
+          ShareableZikr(
+            id: 'dua:2',
+            text: 'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي',
+            reference: 'طه ٢٥–٢٦',
+          ),
+          ShareableZikr(
+            id: 'dua:3',
+            text:
+                'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+            count: 7,
+          ),
+        ],
+      );
+    default:
+      return AzkarShareSet.period(AzkarSharePeriod.morning);
+  }
+}
+
+List<ImsakiyaEntry> _imsakiyaSample() {
+  const week = [
+    'الأحد',
+    'الاثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت',
+  ];
+  String ar(int n) => toArabicDigits('$n');
+  String clock(int h, int m, String sfx) =>
+      '${ar(h)}:${m < 10 ? '٠' : ''}${ar(m)} $sfx';
+  return [
+    for (var day = 1; day <= 30; day++)
+      () {
+        final date = DateTime(2027, 2, 7 + day);
+        final fajr = 5 * 60 + 20 - ((day - 1) * 21 ~/ 10);
+        final imsak = fajr - 10;
+        final iftar = 17 * 60 + 53 + ((day - 1) * 7 ~/ 10);
+        return ImsakiyaEntry(
+          hijriDay: day,
+          gregorian: date,
+          weekday: week[date.weekday % 7],
+          imsak: clock(imsak ~/ 60, imsak % 60, 'ص'),
+          fajr: clock(fajr ~/ 60, fajr % 60, 'ص'),
+          maghrib: clock(iftar ~/ 60 - 12, iftar % 60, 'م'),
+        );
+      }(),
+  ];
+}
+
+/// The bare card, full-bleed, for judging the type at export size.
+Widget _bareShareCard() {
+  final surface = _shareSurface;
+  final style = ShareStyleStore.read(appPreferences, surface);
+  final labels = ImsakiyaSharePage.arabicLabels();
+  final entries = _imsakiyaSample();
+  final v = (_q['v'] ?? '94:5-6').split(':');
+  final range = v[1].split('-');
+  final surah = int.parse(v[0]);
+  final from = int.parse(range[0]);
+  final to = int.parse(range.length > 1 ? range[1] : range[0]);
+  final verses = [
+    for (var n = from; n <= to; n++) QuranLocalService.verse(surah, n),
+  ];
+  final card = switch (surface) {
+    ShareSurface.ayah => AyahShareCard(
+      verses: verses,
+      style: style,
+      translation:
+          style.showTranslation
+              ? [for (var n = from; n <= to; n++) _english[n] ?? ''].join(' ')
+              : null,
+    ),
+    ShareSurface.azkar => AzkarShareCard(set: _azkarSet(), style: style),
+    ShareSurface.imsakiyaMonth => ImsakiyaPoster(
+      entries: entries,
+      hijriYear: 1448,
+      hijriMonth: 9,
+      locationLabel: 'القاهرة، مصر',
+      labels: labels,
+      style: style,
+    ),
+    ShareSurface.imsakiyaDays => ImsakiyaSlide(
+      entries: entries.sublist(20),
+      hijriYear: 1448,
+      hijriMonth: 9,
+      locationLabel: 'القاهرة، مصر',
+      labels: labels,
+      subtitle: 'الأيام ٢١–٣٠ · العشر الأواخر',
+      note: '✦ ليالي الوتر: ٢١ · ٢٣ · ٢٥ · ٢٧ · ٢٩',
+      style: style,
+    ),
+    ShareSurface.imsakiyaToday => ImsakiyaTodayCard(
+      entry: entries[14],
+      hijriYear: 1448,
+      hijriMonth: 9,
+      locationLabel: 'القاهرة، مصر',
+      labels: labels,
+      style: style,
+    ),
+    ShareSurface.video => AyahVideoFrame(
+      spec: AyahVideoSpec(
+        surahNumber: surah,
+        fromVerse: from,
+        toVerse: to,
+        reciterCode: 'x',
+        reciterName: 'مشاري راشد العفاسي',
+        fontSize: double.tryParse(_q['fs'] ?? '') ?? 84,
+        style: style,
+      ),
+      verses: verses,
+      activeVerse: from + 1,
+      playhead: const VideoPlayhead(
+        elapsed: Duration(seconds: 7),
+        total: Duration(seconds: 18),
+      ),
+    ),
+  };
+  return Scaffold(
+    body: SingleChildScrollView(
+      child: FittedBox(fit: BoxFit.fitWidth, child: card),
+    ),
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LiquidGlassWidgets.initialize();
@@ -633,6 +942,7 @@ Future<void> main() async {
   await initializeThemeProvider();
   try {
     await _seed();
+    await _seedShare();
   } catch (e) {
     debugPrint('seed failed: $e');
   }
@@ -657,6 +967,7 @@ Future<void> main() async {
         if (_audio) surahAudioProvider.overrideWith(_FakeSurah.new),
         if (_q['sim'] == '1')
           quranAudioProvider.overrideWith(_FakeVerseAudio.new),
+        if (_q['h'] != null) seasonalNowProvider.overrideWithValue(_fakeNow),
         if (_q['loc'] == 'guess')
           currentLocationCoordinatesProvider.overrideWith(
             (ref) async => const UserCoordinates(
@@ -671,6 +982,7 @@ Future<void> main() async {
             (ref) => Completer<UserCoordinates>().future,
           ),
         nearbyMosquesProvider.overrideWith(_FakeMosques.new),
+        shareTranslationProvider.overrideWith((ref, surah) async => _english),
         haramainRepositoryProvider.overrideWithValue(_FakeHaramain()),
         dailyAyahProvider.overrideWith((ref) async {
           ref.watch(dailyAyahIndexProvider);
@@ -757,8 +1069,83 @@ Future<void> main() async {
         BroadcastsPage.open(ctx);
       case 'player':
         NowPlayingPage.open(ctx);
+      case 'share_ayah':
+        final v = (_q['v'] ?? '94:5-6').split(':');
+        widget = AyahSharePage(
+          verse: QuranLocalService.verse(
+            int.parse(v[0]),
+            int.parse(v[1].split('-').first),
+          ),
+        );
+      case 'share_azkar':
+        widget = AzkarSharePage(set: _azkarSet());
+      case 'share_imsakiya':
+        widget = ImsakiyaSharePage(
+          entries: _imsakiyaSample(),
+          hijriYear: 1448,
+          hijriMonth: 9,
+          locationLabel: 'القاهرة، مصر',
+          today: 15,
+          startOn: ImsakiyaShareMode.values.firstWhere(
+            (m) => m.name == _q['mode'],
+            orElse: () => ImsakiyaShareMode.month,
+          ),
+        );
+      case 'share_video':
+        widget = const AyahVideoStudioPage(
+          surahNumber: 94,
+          fromVerse: 4,
+          toVerse: 6,
+        );
+      case 'share_card':
+        widget = _bareShareCard();
       case 'gallery':
         widget = const DesignGalleryPage();
+      case 'seasonal':
+        widget = const SeasonalSettingsPage();
+      case 'prayertab':
+        ProviderScope.containerOf(
+          ctx,
+        ).read(mainTabIndexProvider.notifier).setIndex(4);
+      case 'dua_library':
+        widget = const DuaShareLibraryPage();
+      case 'dua_category':
+        final shelf = _q['c'] ?? 'rizq';
+        widget = DuaCategoryPage(
+          category: DuaCategory(
+            id: shelf,
+            nameAr: _q['n'] ?? 'رزق',
+            nameEn: _q['ne'] ?? 'Provision (rizq)',
+          ),
+          draft: ValueNotifier(
+            const ShareSelection(['hisn:hisn_40:1', 'sunnah:muslim-2721']),
+          ),
+          picking: false,
+        );
+      case 'dua_morning':
+        widget = const AzkarShareComposePage(period: AzkarSharePeriod.morning);
+      case 'dua_custom':
+        widget = const AzkarShareComposePage(
+          initialTitle: 'دعاء للرزق',
+          initialIds: _rizqCard,
+        );
+      case 'dua_card':
+        DuaCatalogLoader.load().then((catalog) {
+          nav.push(
+            MaterialPageRoute<void>(
+              builder:
+                  (_) => AzkarSharePage(
+                    set: AzkarShareSet(
+                      title: 'دعاء للرزق',
+                      items: [
+                        for (final e in catalog.resolve(_rizqCard))
+                          e.toShareable(),
+                      ],
+                    ),
+                  ),
+            ),
+          );
+        });
     }
     if (widget != null) {
       final w = widget;

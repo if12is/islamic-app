@@ -82,6 +82,7 @@ class PhotoCardBackground extends StatelessWidget {
     this.borderRadius = AppRadii.lgAll,
     this.fallback,
     this.scrimStrength,
+    this.withScrim = true,
   });
 
   final CardPhoto photo;
@@ -95,6 +96,10 @@ class PhotoCardBackground extends StatelessWidget {
   /// Overrides the photo's own scrim strength (0.8 - 1.2). Never go below what
   /// `test/photo_card_test.dart` measures as keeping text at 4.5:1.
   final double? scrimStrength;
+
+  /// False when the caller lays its own tint and scrim over the picture (the
+  /// seasonal banners do, in the season's colours).
+  final bool withScrim;
 
   /// Text on a photo. Always light: the scrim is always deep.
   static const Color ink = Colors.white;
@@ -233,35 +238,37 @@ class PhotoCardBackground extends StatelessWidget {
                 },
               ),
             ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: AlignmentDirectional.centerStart,
-                  end: AlignmentDirectional.centerEnd,
-                  colors: [
-                    for (final v in _sideAlpha) deep.withValues(alpha: a(v)),
-                  ],
-                  stops: _sideStops,
+          if (withScrim)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: AlignmentDirectional.centerStart,
+                    end: AlignmentDirectional.centerEnd,
+                    colors: [
+                      for (final v in _sideAlpha) deep.withValues(alpha: a(v)),
+                    ],
+                    stops: _sideStops,
+                  ),
                 ),
               ),
             ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    deep.withValues(alpha: 0),
-                    deep.withValues(alpha: a(_footAlpha)),
-                  ],
-                  stops: const [_footFrom, 1],
+          if (withScrim)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      deep.withValues(alpha: 0),
+                      deep.withValues(alpha: a(_footAlpha)),
+                    ],
+                    stops: const [_footFrom, 1],
+                  ),
                 ),
               ),
             ),
-          ),
           child,
         ],
       ),

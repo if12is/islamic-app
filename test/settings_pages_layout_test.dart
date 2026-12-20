@@ -8,7 +8,7 @@ import 'package:islamic_app/core/theme/design_tokens.dart';
 import 'package:islamic_app/core/widgets/app_glass_scope.dart';
 import 'package:islamic_app/features/haramain/presentation/pages/haramain_imams_page.dart';
 import 'package:islamic_app/features/settings/presentation/pages/design_gallery_page.dart';
-import 'package:islamic_app/features/settings/presentation/pages/seasonal_preview_page.dart';
+import 'package:islamic_app/features/settings/presentation/pages/seasonal_settings_page.dart';
 import 'package:islamic_app/features/settings/presentation/pages/settings_page.dart';
 import 'package:islamic_app/features/settings/presentation/pages/storage_page.dart';
 import 'package:islamic_app/features/settings/presentation/pages/zakat_page.dart';
@@ -62,7 +62,7 @@ void main() {
     'settings': () => const SettingsPage(),
     'storage': () => const StoragePage(),
     'zakat': () => const ZakatPage(),
-    'seasonal': () => const SeasonalPreviewPage(),
+    'seasonal': () => const SeasonalSettingsPage(),
     'gallery': () => const DesignGalleryPage(),
     'haramain': () => const HaramainImamsPage(),
   };
@@ -105,7 +105,8 @@ void main() {
   }
 
   testWidgets('settings: the grouped sections are all there', (tester) async {
-    tester.view.physicalSize = const Size(390, 3200);
+    // The seasonal-look row now sits in Appearance, above the data section.
+    tester.view.physicalSize = const Size(390, 3600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 

@@ -14,6 +14,7 @@ class AyahVideoExporter {
     required Map<int, String> audioUrls,
     required Map<int, String> verseTexts,
     required FrameRenderer renderFrame,
+    BackgroundRenderer? renderBackground,
     required String fileStem,
     void Function(VideoExportProgress progress)? onProgress,
   }) async {

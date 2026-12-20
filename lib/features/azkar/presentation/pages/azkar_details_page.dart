@@ -18,7 +18,7 @@ import '../../data/tasbeeh_link.dart';
 import '../../domain/azkar_share_copy.dart';
 import '../widgets/azkar_motion.dart';
 import '../widgets/zekr_card.dart';
-import 'azkar_share_page.dart';
+import 'azkar_share_compose_page.dart';
 
 class AzkarDetailsPage extends StatefulWidget {
   final AzkarCategory category;
@@ -209,7 +209,7 @@ class _AzkarDetailsPageState extends State<AzkarDetailsPage> {
             onPressed:
                 () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => AzkarSharePage(period: period),
+                    builder: (_) => AzkarShareComposePage(period: period),
                   ),
                 ),
           ),

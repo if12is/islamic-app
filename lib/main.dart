@@ -143,12 +143,15 @@ class IslamicApp extends ConsumerWidget {
     // Watch the theme mode - will rebuild when theme changes
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
-    final season = ref.watch(seasonalEventProvider);
+    final seasonState = ref.watch(seasonalStateProvider);
+    final seasonSettings = ref.watch(seasonalSettingsProvider);
+    final season = seasonState.event;
     // Read here so the theme below is built with the chosen title face.
     ref.watch(displayFontProvider);
 
-    // Ramadan and the two Eids shift the accent and the wash behind the page;
-    // the green identity stays put so the app never becomes unfamiliar.
+    // A season repaints the ground, the surfaces and the accent (night-indigo
+    // for Ramadan, mint for Fitr, brown-black for Adha); the green identity
+    // stays put so the app never becomes unfamiliar.
     final lightTokens = SeasonalTheme.dress(AppTokens.light, season);
     final darkTokens = SeasonalTheme.dress(AppTokens.dark, season);
 
@@ -216,7 +219,9 @@ class IslamicApp extends ConsumerWidget {
             lightTokens: lightTokens,
             darkTokens: darkTokens,
             child: SeasonalDecorScope(
-              event: season,
+              state: seasonState,
+              animate: seasonSettings.animate,
+              intensity: seasonSettings.intensity,
               child: child ?? const SizedBox.shrink(),
             ),
           ),

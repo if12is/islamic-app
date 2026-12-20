@@ -48,6 +48,7 @@ class AyahVideoExporter {
     required Map<int, String> audioUrls,
     required Map<int, String> verseTexts,
     required FrameRenderer renderFrame,
+    BackgroundRenderer? renderBackground,
     required String fileStem,
     void Function(VideoExportProgress progress)? onProgress,
   }) async {
@@ -116,25 +117,44 @@ class AyahVideoExporter {
       }
       final timeline = VideoTimeline.fromDurations(durations);
 
-      // 3. One frame per verse; the composition is still while it is recited.
+      // 3. The stills. One per verse; with a progress bar, each verse is cut
+      // into short slices so the bar can move while the lit verse stays put.
+      // With a drifting photograph the background is drawn once on its own
+      // and the stills are transparent text laid over it.
+      final layered = renderBackground != null;
+      final step =
+          spec.showProgress ? VideoTimeline.sliceStep(timeline.total) : null;
+      final slices = timeline.slices(step: step);
+
       report(VideoExportStage.rendering, 0);
-      final framePaths = <int, String>{};
-      for (var i = 0; i < verses.length; i++) {
+      String? backgroundPath;
+      if (layered) {
+        backgroundPath = '${work.path}/bg.png';
+        await File(backgroundPath).writeAsBytes(await renderBackground(), flush: true);
+      }
+      final framePaths = <String>[];
+      for (var i = 0; i < slices.length; i++) {
         if (!_running) {
           return const VideoExportResult.failure('video_export_cancelled');
         }
-        final verse = verses[i];
-        final bytes = await renderFrame(verse);
-        final path = '${work.path}/f${i.toString().padLeft(3, '0')}.png';
+        final slice = slices[i];
+        final bytes = await renderFrame(
+          VideoFrameRequest(
+            verseNumber: slice.verseNumber,
+            elapsed: slice.middle,
+            total: timeline.total,
+          ),
+        );
+        final path = '${work.path}/f${i.toString().padLeft(4, '0')}.png';
         await File(path).writeAsBytes(bytes, flush: true);
-        framePaths[verse] = path;
-        report(VideoExportStage.rendering, (i + 1) / verses.length);
+        framePaths.add(path);
+        report(VideoExportStage.rendering, (i + 1) / slices.length);
       }
 
       // 4. Hand FFmpeg two playlists and let it do the muxing.
       final videoList = File('${work.path}/frames.txt');
       await videoList.writeAsString(
-        VideoEncodePlan.frameList(timeline, framePaths),
+        VideoEncodePlan.sliceList(slices, framePaths),
         flush: true,
       );
 
@@ -147,13 +167,23 @@ class AyahVideoExporter {
       final output = '${work.path}/$fileStem.mp4';
       report(VideoExportStage.encoding);
 
-      final command = VideoEncodePlan.command(
-        frameListPath: videoList.path,
-        audioListPath: audioList.path,
-        outputPath: output,
-        aspect: spec.aspect,
-        total: timeline.total,
-      );
+      final command =
+          layered
+              ? VideoEncodePlan.layeredCommand(
+                frameListPath: videoList.path,
+                audioListPath: audioList.path,
+                backgroundPath: backgroundPath!,
+                outputPath: output,
+                aspect: spec.aspect,
+                total: timeline.total,
+              )
+              : VideoEncodePlan.command(
+                frameListPath: videoList.path,
+                audioListPath: audioList.path,
+                outputPath: output,
+                aspect: spec.aspect,
+                total: timeline.total,
+              );
 
       final session = await FFmpegKit.execute(command);
       final code = await session.getReturnCode();
