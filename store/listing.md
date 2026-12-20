@@ -15,7 +15,8 @@
 
 ## المعرّف
 
-`com.if12is.fajr`
+- GitHub / Uptodown: `com.if12is.fajr`
+- Google Play: `com.if12is.alfajr` — `com.if12is.fajr` كان محجوزاً على Play لحساب آخر.
 
 > Uptodown رفض `com.islamicapp.islamic_app` لأنه مستخدم مسبقاً. لا تُرجعه.
 

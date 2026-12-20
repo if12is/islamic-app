@@ -39,17 +39,31 @@ void main() {
     expect(gradle, contains('src/playStore/AndroidManifest.xml'));
   });
 
+  test('the Play edition has its own id, the GitHub one keeps its own', () {
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    // com.if12is.fajr was already taken on Google Play.
+    expect(gradle, contains('applicationId = "com.if12is.fajr"'));
+    final play = gradle.indexOf('if (playStoreBuild) {');
+    expect(play, isNot(-1));
+    expect(
+      gradle.indexOf('defaultConfig.applicationId = "com.if12is.alfajr"'),
+      greaterThan(play),
+    );
+    expect(AppDistribution.packageName, 'com.if12is.fajr');
+    expect(AppDistribution.playStoreUrl, endsWith('id=com.if12is.alfajr'));
+  });
+
   test('the Play workflow builds the Play edition', () {
     final workflow =
         File('.github/workflows/play-store.yml').readAsStringSync();
     expect(workflow, contains('FAJR_STORE: play'));
     expect(workflow, contains('--dart-define=STORE=play'));
-    expect(workflow, contains('packageName: com.if12is.fajr'));
+    expect(workflow, contains('packageName: com.if12is.alfajr'));
   });
 
   test('the privacy policy is published with the site', () {
     final page = File('docs/privacy.html').readAsStringSync();
-    expect(page, contains('com.if12is.fajr'));
+    expect(page, contains('com.if12is.alfajr'));
     expect(page, contains('Privacy Policy'));
   });
 }

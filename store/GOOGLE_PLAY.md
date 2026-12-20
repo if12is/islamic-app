@@ -1,6 +1,6 @@
 # النشر على Google Play — الدليل الكامل
 
-الحساب: **taif.dev** · المعرّف: `com.if12is.fajr` · Play Console: <https://play.google.com/console>
+الحساب: **taif.dev** · المعرّف على Play: `com.if12is.alfajr` (نسخة GitHub: `com.if12is.fajr`) · Play Console: <https://play.google.com/console>
 
 الفكرة باختصار: كل push على `master` يبني نسخة Play (`.aab`) ويرفعها تلقائياً على Play.
 نسخة GitHub (الـ APK) تفضل زي ما هي بالتحديث الداخلي بتاعها. الاتنين بيتبنوا من نفس
@@ -24,8 +24,8 @@
    **Google Play Console** على موبايلك وسجّل دخول بنفس الحساب:
    <https://play.google.com/store/apps/details?id=com.google.android.apps.playconsole>
 4. **التحقق من مطوّري Android** (الكارت الأخضر): التطبيقات الجديدة اللي بتتعمل من Console
-   بيتسجّل اسم الحزمة بتاعها تلقائياً. بس `com.if12is.fajr` منشور قبل كده على GitHub وUptodown،
-   فلو طلب **إثبات ملكية**، ارفع له أي APK من
+   بيتسجّل اسم الحزمة بتاعها تلقائياً. `com.if12is.fajr` طلع محجوز على Play لحساب تاني، فنسخة
+   Play اسمها `com.if12is.alfajr`. لو طلب إثبات ملكية لـ `com.if12is.fajr` (نسخة GitHub/Uptodown)، ارفع له أي APK من
    <https://github.com/if12is/islamic-app/releases/tag/apk-latest>، لأنه موقّع بنفس المفتاح.
    المرجع: <https://support.google.com/googleplay/android-developer/answer/16984799>
 
@@ -33,7 +33,7 @@
 
 Play Console ← **Create app**:
 
-- App name: `الفجر` · Default language: **Arabic – ar**
+- App name: `الفجر - مواقيت الصلاة والقرآن` · Package: `com.if12is.alfajr` · Default language: **Arabic – ar**
 - App or game: **App** · Free or paid: **Free**
 - وافق على الإقرارات ← **Create app**
 

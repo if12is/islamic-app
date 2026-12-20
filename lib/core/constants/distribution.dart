@@ -19,8 +19,20 @@ class AppDistribution {
   /// True for the build uploaded to Google Play.
   static const bool isPlayStore = _store == 'play';
 
-  /// The app's listing, for "rate" and "update" fallbacks.
-  static const String packageName = 'com.if12is.fajr';
+  /// The Google Play edition's id. `com.if12is.fajr`, the GitHub APK's id,
+  /// was already taken on Play by another account, so the Play edition is
+  /// `com.if12is.alfajr` (set in android/app/build.gradle.kts).
+  static const String playPackageName = 'com.if12is.alfajr';
+
+  /// The GitHub APK's id.
+  static const String githubPackageName = 'com.if12is.fajr';
+
+  /// This build's id.
+  static const String packageName =
+      isPlayStore ? playPackageName : githubPackageName;
+
+  /// The app's Play listing, for "rate" and "update" fallbacks. Always the
+  /// Play edition: the GitHub id on Play is someone else's app.
   static const String playStoreUrl =
-      'https://play.google.com/store/apps/details?id=$packageName';
+      'https://play.google.com/store/apps/details?id=$playPackageName';
 }
