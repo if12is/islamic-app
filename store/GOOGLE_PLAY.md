@@ -49,6 +49,10 @@ Play Console ← **Create app**:
   للتانية. بس محتاج ملف الـ keystore الأصلي على جهازك (اللي اتعمل بـ
   `scripts/mint-signing-key.sh`) وتشغّل أداة PEPK بنفسك من الخطوات اللي Play بيعرضها.
 
+> **اللي حصل فعلاً (٢١ ديسمبر ٢٠٢٦):** Play ما سألش. أول ما اترفع الـ AAB فعّل التوقيع
+> بمفتاح من Google تلقائياً، والمفتاح بتاعنا اتسجّل كـ «مفتاح التحميل». تقدر تتأكد من
+> **Protect with Google Play → App signing**.
+
 ## ٤) ربط GitHub بـ Play (الرفع التلقائي)
 
 ### أ. حساب خدمة في Google Cloud
@@ -97,9 +101,16 @@ Play Console ← **Users and permissions** ← **Invite new users**:
    «ما الجديد» بالعربي والإنجليزي من `whats_new.json`.
 4. لو عايز ترفع يدوي على مسار معيّن: Actions ← **Google Play** ← **Run workflow** واختار المسار.
 
+> **اتعمل (٢١ ديسمبر ٢٠٢٦):** الإصدار 3666215 (1.8.1) على Internal testing، بملاحظة
+> «الإصدار الأول». قائمة المختبرين اسمها «Fajr internal testers».
+> رابط الانضمام: <https://play.google.com/apps/internaltest/4701744281402706301>
+>
+> الـ AAB حوالي ١٤٠ ميجا، فارفعه بنفسك من نافذة الملفات. وما تختارهوش من جوه
+> `AppData\Local\Temp` لأن نافذة اختيار الملفات بترفض الفولدر ده، انسخه على Downloads الأول.
+
 ## ٦) شرط الحساب الشخصي: ١٢ مختبر × ١٤ يوم
 
-لو الحساب **شخصي** (اتعمل بعد ١٣ نوفمبر ٢٠٢٣)، مش هتقدر تطلب النشر للعامة قبل:
+الحساب **شخصي** (Play Console بيقول كده)، فالشرط ده عليك. مش هتقدر تطلب النشر للعامة قبل:
 
 - **Closed testing** فيه **١٢ مختبر على الأقل** عاملين opt-in
 - لمدة **١٤ يوم متواصلين**
@@ -128,16 +139,18 @@ Play Console ← **Policy and programs → App content**. جاوب كده:
 | **Privacy policy** | `https://if12is.github.io/islamic-app/privacy.html` |
 | **App access** | All functionality is available without special access |
 | **Ads** | No, my app does not contain ads |
-| **Content rating** | الاستبيان: Category = **Reference, News, or Educational**، وجاوب No على كل أسئلة العنف والمحتوى الجنسي واللغة والمقامرة والمخدرات، وNo على تفاعل المستخدمين وتبادل المحتوى ومشاركة الموقع مع مستخدمين آخرين. الناتج المتوقع: **Everyone / 3+** |
+| **Content rating** | الاستبيان دلوقتي فيه ٣ فئات بس، اختار **«كل أنواع التطبيق الأخرى»** ووافق على شروط IARC. الإجابات: محتوى مصنّف جوه الحزمة = No · تفاعل المستخدمين = No · **محتوى أونلاين = Yes** (إذاعات وقناتي مكة والسنة، وتلاوات وتفسير بيتنزّلوا) · العنف والجنس واللغة والمخدرات = No · ترويج لحاجات مقيدة بالسن = No · مشاركة الموقع مع مستخدمين = No · شراء بضائع رقمية = No · مكافآت نقدية = No · متصفح = No · **أخبار أو تعليمي بشكل أساسي = No** (التطبيق Lifestyle). الناتج: **Everyone / PEGI 3 / 3+** |
 | **Target audience** | **13–15، 16–17، 18+** (متختارش أقل من ١٣، عشان متدخلش في سياسة العائلات Families). Appeals to children: **No** |
-| **News app** | No |
+| **News app** | No (البيان ده ما ظهرش في Console لحد دلوقتي) |
+| **Advertising ID** | **No**. نسخة Play مفيهاش إذن `AD_ID` ولا أي مكتبة إعلانات |
 | **Data safety** | الجدول تحت |
 | **Government app** | No |
 | **Financial features** | My app doesn't provide any financial features (حاسبة الزكاة حساب محلي، مش خدمة مالية) |
 | **Health** | My app does not have any health features |
 | **Exact alarm (لو ظهر)** | نسخة Play مش بتطلب `USE_EXACT_ALARM`. بتستخدم `SCHEDULE_EXACT_ALARM` اللي المستخدم يوافق عليها من الإعدادات. |
-| **Full-screen intent** | اختار **Alarm**: «الأذان يظهر فوق شاشة القفل في وقت الصلاة، زي المنبّه، والمستخدم هو اللي بيفعّله» |
-| **Foreground service** | `mediaPlayback`: تشغيل التلاوة والشاشة مقفولة مع أزرار التحكم. `specialUse`: إشعار ثابت بالصلاة الجاية والعدّ التنازلي، المستخدم بيفعّله من الإعدادات. **مطلوب رابط فيديو** (YouTube غير مُدرج) لكل واحد: سجّل الشاشة وإنت بتشغّل سورة وبتقفل الشاشة، وإنت بتفعّل «الصلاة القادمة في شريط الإشعارات». |
+| **Full-screen intent** | السؤال: «ما هي الوظيفة الأساسية لتطبيقك؟». اختار **«أخرى»** مش «ساعة منبّه»، لأن وظيفة التطبيق الأساسية المواقيت والقرآن. النتيجة إن الإذن مش هيتمنح تلقائياً على Android 14+، فالتطبيق لازم يطلبه من المستخدم، ومن غيره الأذان بيظهر كإشعار عائم ٦٠ ثانية |
+| **Location permissions** | بيظهر عشان `ACCESS_FINE_LOCATION`. الميزة: **«البحث في الأماكن القريبة»**. السبب: «أقرب المساجد» بتترتّب بالمسافة الفعلية، والموقع التقريبي (حوالي ٢ كم) بيرتّبها غلط، والقبلة بتتحسب من مكان المستخدم. الموقع بيتاخد لما المستخدم يفتح الميزة بس، ومفيش تتبّع في الخلفية |
+| **Foreground service** | `mediaPlayback`: تشغيل التلاوة والشاشة مقفولة مع أزرار التحكم. `specialUse`: إشعار ثابت بالصلاة الجاية والعدّ التنازلي، المستخدم بيفعّله من الإعدادات. **مطلوب رابط فيديو** (YouTube غير مُدرج) لكل واحد: سجّل الشاشة وإنت بتشغّل سورة وبتقفل الشاشة، وإنت بتفعّل «الصلاة القادمة في شريط الإشعارات». في Console: علّم «تشغيل الوسائط» تحت mediaPlayback، و«أخرى» تحت specialUse، وحط رابط كل فيديو مع وصفه. **لسه ما اتعملش** |
 
 ### Data safety — الإجابات
 
@@ -148,8 +161,14 @@ Play Console ← **Policy and programs → App content**. جاوب كده:
 
 | نوع البيانات | Collected | Shared | معالجة لحظية (Ephemeral) | إلزامي؟ | الغرض |
 |---|---|---|---|---|---|
-| **Location → Approximate** | Yes | No | Yes | Optional | App functionality |
-| **Location → Precise** | Yes | No | Yes | Optional | App functionality |
+| **Location → Approximate** | Yes | **Yes** | Yes | Optional | App functionality (للجمع وللمشاركة) |
+| **Location → Precise** | Yes | **Yes** | Yes | Optional | App functionality (للجمع وللمشاركة) |
+
+> **Shared = Yes** لأن الإحداثيات بتتبعت لخدمات طرف تالت: `api.aladhan.com` (المواقيت
+> أونلاين) و`overpass-api.de` (أقرب المساجد). وكمان: Account creation = «لا يسمح التطبيق
+> بإنشاء حساب»، وتسجيل الدخول بحساب من بره = No.
+> في معاينة المتجر «البيانات المجمّعة» بتبان فاضية، لأن البيانات اللي بتتعالج لحظياً
+> (Ephemeral) ما بتتعرضش. ده طبيعي.
 
 باقي الأنواع (الحسابات، الإيميل، الصور، **الصوت**، الملفات، سجل التصفح، التحليلات، الأعطال،
 معرّفات الجهاز): **لا**. الميكروفون بيشتغل على الجهاز ومفيش صوت بيطلع منه، وده مش بيتعدّ «جمع
@@ -164,13 +183,23 @@ Play Console ← **Policy and programs → App content**. جاوب كده:
 | Full description | `store/listing.md` ← «الوصف الطويل» |
 | App icon 512×512 | `store/play/icon-512.png` |
 | Feature graphic 1024×500 | `store/play/feature-graphic.png` |
-| Phone screenshots (من ٢ لـ ٨) | `ads/cards/*.png` (1080×1920). المقترح: home، prayer_times، quran، reader، azkar، wird، prayer_tools، home_dark |
-| Category | **Lifestyle** |
-| Contact email | **إيميل حقيقي بتقرا عليه** (إلزامي) |
+| Phone screenshots (من ٢ لـ ٨) | `ads/cards/*.png` (1080×1920). اللي اترفع: home، quran، prayer_times، **صفحة المصحف**، azkar، wird، prayer_tools، home_dark |
+| Category | **Lifestyle** (في **Store settings**، مش في صفحة المتجر) |
+| Contact email | `grmeen05@gmail.com` (في **Store settings** ← تفاصيل الاتصال) |
+| الإفصاح عن مواد AI | «عدم تصنيف مواد العرض»، مفيش حاجة اتعملت بمولّد صور |
 | Website | `https://if12is.github.io/islamic-app/` |
 
 > متستخدمش `ads/screens/*.png`: نسبتهم أطول من ٢:١ وPlay بيرفضهم. استخدم `ads/cards`.
 > للإنجليزي: **Add translations → English (United States)**، وخد النص الإنجليزي من نفس الملف.
+> الصور بتتاخد من العربي تلقائياً.
+>
+> **تنبيه:** `ads/cards/reader.png` مكتوب عليها «صفحة المصحف»، بس الشاشة اللي جواها هي فهرس
+> القرآن، يعني نسخة مكررة من `quran.png`. بدلها اترفعت صورة صفحة المصحف الحقيقية (سورة الكهف)
+> من `docs/assets/cards/reader.webp` بعد تحويلها لـ PNG (720×1280). صلّح `ads/cards/reader.png`
+> في الالتقاط الجاي.
+>
+> لقطات التابلت والـ Foldable والـ Desktop والـ XR اختيارية، وما اترفعتش. لو هترفعها، صوّرها من
+> تابلت أو إيموليتور حقيقي، مش من لقطات الموبايل.
 
 ## ٩) المتطلبات التقنية (اتظبطت خلاص في الكود)
 
@@ -185,16 +214,15 @@ Play Console ← **Policy and programs → App content**. جاوب كده:
 
 ## ١٠) الحاجات المطلوبة منك (Checklist)
 
-- [ ] تكمّل التحقق من الحساب (الهوية، الهاتف، والجهاز لو الحساب شخصي).
-- [ ] تقولّي الحساب **شخصي ولا مؤسسة**.
-- [ ] تعمل التطبيق في Console (البند ٢).
-- [ ] تختار طريقة التوقيع (البند ٣)، والمقترح Google-generated.
+- [ ] تكمّل التحقق من الحساب (الهوية، الهاتف، والجهاز) لو Play طلبه.
+- [x] الحساب **شخصي**.
+- [x] التطبيق اتعمل في Console (البند ٢).
+- [x] التوقيع: مفتاح من Google (البند ٣).
 - [ ] تعمل Service Account وتحط `PLAY_SERVICE_ACCOUNT_JSON` في GitHub Secrets (البند ٤).
   **متبعتليش الملف في الشات.**
-- [x] إيميل التواصل: `grmeen05@gmail.com` (في التطبيق وصفحة الخصوصية). حطه برضه في Play Console ←
-  «بيانات المتجر» ← «تفاصيل التواصل».
-- [ ] تقولّي «ارفع» عشان الكود ده يدخل `master` ويتبني أول AAB.
-- [ ] ترفع أول AAB بإيدك (البند ٥).
-- [ ] ١٥ إيميل Gmail أو أكتر للمختبرين، لو الحساب شخصي (البند ٦).
-- [ ] فيديوهين قصيرين للـ Foreground service (البند ٧).
-- [ ] تملا App content والـ Store listing بالإجابات اللي فوق.
+- [x] إيميل التواصل `grmeen05@gmail.com` متحطوط في Store settings.
+- [x] أول AAB اترفع على Internal testing (البند ٥).
+- [ ] ١٥ إيميل Gmail أو أكتر للاختبار المغلق (البند ٦).
+- [ ] فيديوهين قصيرين للـ Foreground service (البند ٧)، وده آخر بيان ناقص في App content.
+- [x] App content (كله ماعدا الـ Foreground service) والـ Store listing بالعربي والإنجليزي.
+- [ ] تبعت التغييرات للمراجعة من **نظرة عامة على النشر** (النشر المُدار مقفول).
