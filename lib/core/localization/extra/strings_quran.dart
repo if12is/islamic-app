@@ -5,6 +5,14 @@
 library;
 
 const Map<String, String> kEnQuran = {
+  // Reciting in the Mushaf page.
+  'recite_scope_verse': 'This verse',
+  'recite_scope_page': 'To end of page',
+  'recite_scope_surah': 'To end of surah',
+  'recite_close': 'Close recitation',
+  'recite_peek': 'Show the next word',
+  'recite_words_of': '{n} of {total} words',
+  'recite_short': 'Recite',
   // Word meanings and the tafsirs kept on the phone.
   'word_meanings': 'Word meanings',
   'word_meanings_desc':
@@ -55,6 +63,13 @@ const Map<String, String> kEnQuran = {
 };
 
 const Map<String, String> kArQuran = {
+  'recite_scope_verse': 'هذه الآية',
+  'recite_scope_page': 'لآخر الصفحة',
+  'recite_scope_surah': 'لآخر السورة',
+  'recite_close': 'إغلاق التسميع',
+  'recite_peek': 'أظهر الكلمة التالية',
+  'recite_words_of': '{n} من {total} كلمة',
+  'recite_short': 'تسميع',
   'word_meanings': 'معاني الكلمات',
   'word_meanings_desc':
       'خط منقّط تحت الكلمات التي لها معنى، والمسها لتقرأه. في رواية حفص فقط.',

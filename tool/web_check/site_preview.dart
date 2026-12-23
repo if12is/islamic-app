@@ -102,6 +102,7 @@ import 'package:islamic_app/features/quran/domain/entities/hifz_item.dart';
 import 'package:islamic_app/features/quran/domain/entities/khatmah_plan.dart';
 import 'package:islamic_app/features/quran/domain/entities/passage_progress.dart';
 import 'package:islamic_app/features/quran/domain/entities/tilawa_event.dart';
+import 'package:islamic_app/features/quran/presentation/controllers/recitation_session.dart';
 import 'package:islamic_app/features/quran/presentation/pages/hifz_page.dart';
 import 'package:islamic_app/features/quran/presentation/pages/hifz_quiz_page.dart';
 import 'package:islamic_app/features/quran/presentation/pages/now_playing_page.dart';
@@ -971,6 +972,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         if (_audio) surahAudioProvider.overrideWith(_FakeSurah.new),
+        tilawaBackendProvider.overrideWithValue(_FakeBackend()),
         if (_q['sim'] == '1')
           quranAudioProvider.overrideWith(_FakeVerseAudio.new),
         if (_q['h'] != null) seasonalNowProvider.overrideWithValue(_fakeNow),
@@ -1046,6 +1048,20 @@ Future<void> main() async {
         widget = SurahReaderPage(
           surahNumber: _surah,
           initialVerse: int.tryParse(_q['v'] ?? ''),
+        );
+      case 'reader_recite':
+        // Reciting in the Mushaf page: `s`, `v` and `to`; `stop=N` halts the
+        // scripted reciter after N words.
+        final from = int.tryParse(_q['v'] ?? '') ?? 1;
+        widget = SurahReaderPage(
+          surahNumber: _surah,
+          initialVerse: from,
+          recite: RecitationPassage(
+            _surah,
+            from,
+            int.tryParse(_q['to'] ?? '') ??
+                QuranLocalService.surahInfo(_surah).versesCount,
+          ),
         );
       case 'recitation':
         widget = RecitationPage(

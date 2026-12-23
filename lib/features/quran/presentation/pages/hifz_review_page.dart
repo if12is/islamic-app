@@ -20,7 +20,8 @@ import '../providers/reader_settings_provider.dart';
 import '../widgets/hifz_grade_tile.dart';
 import '../widgets/hifz_progress_ring.dart';
 import '../widgets/hifz_verse_view.dart';
-import 'recitation_page.dart';
+import '../controllers/recitation_session.dart';
+import 'surah_reader_page.dart';
 
 /// Works through the passages due today, one at a time.
 ///
@@ -131,10 +132,14 @@ class _HifzReviewPageState extends ConsumerState<HifzReviewPage> {
               () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder:
-                      (_) => RecitationPage(
+                      (_) => SurahReaderPage(
                         surahNumber: _current.surahNumber,
-                        fromAyah: _current.fromAyah,
-                        toAyah: _current.toAyah,
+                        initialVerse: _current.fromAyah,
+                        recite: RecitationPassage(
+                          _current.surahNumber,
+                          _current.fromAyah,
+                          _current.toAyah,
+                        ),
                       ),
                 ),
               ),

@@ -35,8 +35,10 @@ import '../../data/services/mushaf_reader.dart';
 import '../../data/services/quran_english_translation.dart';
 import '../../data/services/quran_local_service.dart';
 import '../../domain/entities/riwaya.dart';
+import '../../domain/entities/tilawa_event.dart';
 import '../../domain/tajweed_palette.dart';
 import '../../domain/word_meaning.dart';
+import '../controllers/recitation_session.dart';
 import '../providers/bookmarks_provider.dart';
 import '../providers/quran_audio_provider.dart';
 import '../providers/reader_settings_provider.dart';
@@ -49,6 +51,8 @@ import '../widgets/reader_settings_sheet.dart';
 import '../widgets/reader_tour.dart';
 import '../widgets/mushaf_ornament.dart';
 import '../widgets/reader_zoom.dart';
+import '../widgets/recitation_bar.dart';
+import '../widgets/recitation_layer.dart';
 import '../widgets/swipe_to_next_surah.dart';
 import '../widgets/tafsir_sheet.dart';
 import '../widgets/tajweed_text.dart';
@@ -58,6 +62,7 @@ import '../widgets/word_meanings_sheet.dart';
 import 'bookmarks_page.dart';
 import 'hifz_page.dart';
 import 'notes_page.dart';
+import 'recitation_page.dart';
 
 /// The Quran reader.
 ///
@@ -74,6 +79,7 @@ class SurahReaderPage extends ConsumerStatefulWidget {
     this.initialVerse,
     this.autoPlay = false,
     this.historyId,
+    this.recite,
   }) : assert(
          surahNumber != null ||
              juzNumber != null ||
@@ -92,6 +98,10 @@ class SurahReaderPage extends ConsumerStatefulWidget {
 
   /// Start reciting as soon as the passage is loaded (notification actions).
   final bool autoPlay;
+
+  /// Open ready to recite this passage from memory (a memorisation item). Hafs
+  /// numbering, inside [surahNumber].
+  final RecitationPassage? recite;
 
   /// The reading-history line this session continues, when it was opened
   /// from one ("continue", the history sheet, the wird). Without it a new
@@ -231,6 +241,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     ]) {
       recognizer.dispose();
     }
+    _recitation?.dispose();
     _pageController?.dispose();
     _scrollController.dispose();
     _atEnd.dispose();
@@ -238,6 +249,180 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     _swipePull.dispose();
     _releaseScreenSettings();
     super.dispose();
+  }
+
+  // ------------------------------------------------------------ recitation
+
+  /// The recitation going on in this page, or null while it is only read.
+  RecitationSession? _recitation;
+
+  /// Where a recitation starts, and how far it goes. The scope is null when
+  /// the passage was given from outside.
+  QuranVerse? _reciteFrom;
+  RecitationScope? _reciteScope;
+  bool _reciteConcealed = true;
+  final RecitationAnchors _anchors = RecitationAnchors();
+  int _followedWord = -1;
+
+  /// Turn this page into the one being recited, from [verse] on.
+  ///
+  /// The listener knows the Hafs text alone. Over another reading's page it
+  /// would call that reading's own words mistakes, so there the recitation
+  /// opens on its own page, which shows Hafs and says so.
+  void _startReciting(QuranVerse verse, {RecitationPassage? passage}) {
+    if (ref.read(readerSettingsProvider).edition != MushafEdition.hafs) {
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder:
+                (_) => RecitationPage(
+                  surahNumber: passage?.surah ?? verse.surahNumber,
+                  fromAyah: passage?.fromAyah ?? verse.hafsVerseNumber,
+                  toAyah: passage?.toAyah ?? verse.hafsVerseNumber,
+                ),
+          ),
+        ),
+      );
+      return;
+    }
+    if (_autoScrolling) {
+      _toggleAutoScroll();
+    }
+    unawaited(ref.read(quranAudioProvider.notifier).stop());
+    _reciteFrom = verse;
+    _reciteScope = passage == null ? RecitationScope.page : null;
+    final wanted = passage ?? _passageFor(verse, RecitationScope.page);
+    final current = _recitation;
+    if (current != null) {
+      current.setPassage(wanted);
+    } else {
+      _recitation = RecitationSession(
+        ref.read(tilawaBackendProvider),
+        passage: wanted,
+      )..addListener(_onRecitation);
+      // Reciting is minutes without a touch.
+      unawaited(WakelockPlus.enable().catchError((_) {}));
+    }
+    _followedWord = -1;
+    setState(() => _selectedKey = null);
+    _scrollToVerse('${wanted.surah}:${wanted.fromAyah}');
+  }
+
+  RecitationPassage _passageFor(QuranVerse from, RecitationScope scope) {
+    final surah = from.surahNumber;
+    final last = QuranLocalService.surahInfo(surah).versesCount;
+    final first = from.hafsVerseNumber;
+    return RecitationPassage(surah, first, switch (scope) {
+      RecitationScope.verse => first,
+      RecitationScope.surah => last,
+      RecitationScope.page => QuranLocalService.versesOfPage(from.page)
+          .where((verse) => verse.surahNumber == surah)
+          .fold(
+            first,
+            (end, verse) =>
+                verse.hafsVerseNumber > end ? verse.hafsVerseNumber : end,
+          ),
+    });
+  }
+
+  void _setReciteScope(RecitationScope scope) {
+    final from = _reciteFrom;
+    if (from == null) {
+      return;
+    }
+    _recitation?.setPassage(_passageFor(from, scope));
+    setState(() => _reciteScope = scope);
+  }
+
+  void _stopReciting() {
+    final session = _recitation;
+    if (session == null) {
+      return;
+    }
+    setState(() => _recitation = null);
+    // After the frame: the page still draws from it until then.
+    WidgetsBinding.instance.addPostFrameCallback((_) => session.dispose());
+    if (!ref.read(readerSettingsProvider).keepScreenOn) {
+      unawaited(WakelockPlus.disable().catchError((_) {}));
+    }
+  }
+
+  /// Keep the word being recited in the upper half of the screen, turning the
+  /// leaf when the reciter does.
+  void _onRecitation() {
+    final session = _recitation;
+    final progress = session?.progress;
+    if (!mounted || session == null || progress == null) {
+      return;
+    }
+    if (!session.isListening) {
+      _followedWord = -1;
+      return;
+    }
+    // The next word, not the last one heard: it is what the eye wants.
+    final word = (progress.furthestHeard + 1).clamp(0, progress.length - 1);
+    if (word == _followedWord) {
+      return;
+    }
+    _followedWord = word;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _followWord(progress.keyAt(word), word);
+    });
+  }
+
+  void _followWord(WordPosition at, int index) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final pages = _pageController;
+    if (ref.read(readerSettingsProvider).viewMode == ReaderViewMode.pages &&
+        pages != null &&
+        pages.hasClients) {
+      final leaf = _pages.indexOf(
+        QuranLocalService.verse(at.surah, at.ayah).page,
+      );
+      if (leaf >= 0 && leaf != pages.page?.round()) {
+        if (still) {
+          pages.jumpToPage(leaf);
+        } else {
+          unawaited(
+            pages.animateToPage(
+              leaf,
+              duration: AppMotion.slow,
+              curve: AppMotion.enter,
+            ),
+          );
+        }
+        return;
+      }
+    }
+    final found = _anchors.find(index);
+    if (found == null) {
+      return;
+    }
+    final (rect, element) = found;
+    final position = Scrollable.maybeOf(element)?.position;
+    if (position == null || _userIsScrolling) {
+      return;
+    }
+    final height = MediaQuery.sizeOf(context).height;
+    final top = MediaQuery.paddingOf(context).top + AppGlassBar.toolbarHeight;
+    if (rect.top > top + 8 && rect.bottom < height * 0.55) {
+      return;
+    }
+    final target = (position.pixels + rect.top - height * 0.26).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (still) {
+      position.jumpTo(target);
+    } else {
+      unawaited(
+        position.animateTo(
+          target,
+          duration: AppMotion.slow,
+          curve: AppMotion.enter,
+        ),
+      );
+    }
   }
 
   Future<void> _load() async {
@@ -310,6 +495,13 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
 
       await _applyScreenSettings();
       _restorePosition();
+      if (widget.recite case final passage?
+          when mounted && _recitation == null) {
+        final from = verses.where((v) => v.coversHafs(passage.fromAyah));
+        if (from.isNotEmpty) {
+          _startReciting(from.first, passage: passage);
+        }
+      }
 
       if (widget.autoPlay && verses.isNotEmpty) {
         // The requested verse is a Hafs address, like every stored place —
@@ -328,7 +520,10 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       // After the page is up, not before: a walkthrough over a blank screen
       // describes nothing. Never over an autoplay, which the reader started
       // on purpose and should not have to dismiss a card to hear.
-      if (mounted && !widget.autoPlay && _errorKey.isEmpty) {
+      if (mounted &&
+          !widget.autoPlay &&
+          widget.recite == null &&
+          _errorKey.isEmpty) {
         await ReaderTour.maybeShow(context);
       }
       if (mounted) {
@@ -719,6 +914,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       context,
       verse: verse,
       onPlayFromHere: () => _playFrom(verse),
+      onRecite: () => _startReciting(verse),
     );
   }
 
@@ -796,161 +992,208 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     final topInset =
         MediaQuery.paddingOf(context).top + AppGlassBar.toolbarHeight;
 
-    return Directionality(
-      textDirection: context.appTextDirection,
-      child: Scaffold(
-        backgroundColor: palette.background,
-        extendBodyBehindAppBar: true,
-        appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(AppGlassBar.toolbarHeight),
-          child: _ChromeTheme(palette: palette, child: _appBar(palette)),
-        ),
-        body: Stack(
-          children: [
-            if (_loading)
-              Center(
-                child: _ChromeTheme(
-                  palette: palette,
-                  child: const AppProgress.circular(size: 28),
-                ),
-              )
-            else if (_errorKey.isNotEmpty)
-              Center(
-                child: _ChromeTheme(
-                  palette: palette,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.menu_book_outlined,
-                          size: 40,
-                          color: palette.accent,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          context.tr(_errorKey),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: AppTheme.fontFamily,
-                            fontSize: 15,
-                            height: 1.6,
-                            color: palette.text,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        AppGlassButton(
-                          label: context.tr('retry'),
-                          icon: Icons.refresh_rounded,
-                          style: AppButtonStyle.primary,
-                          onPressed: _load,
-                        ),
-                      ],
+    return PopScope(
+      // Back ends the recitation first and leaves the surah second — unless
+      // reciting is all this page was opened for.
+      canPop: _recitation == null || widget.recite != null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) {
+          _stopReciting();
+        }
+      },
+      child: Directionality(
+        textDirection: context.appTextDirection,
+        child: Scaffold(
+          backgroundColor: palette.background,
+          extendBodyBehindAppBar: true,
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(AppGlassBar.toolbarHeight),
+            child: _ChromeTheme(palette: palette, child: _appBar(palette)),
+          ),
+          body: Stack(
+            // A short surah does not fill the screen; left to its own height
+            // the stack ended with the text, and the bar floated with it.
+            fit: StackFit.expand,
+            children: [
+              // The listener's own page has to be alive to listen; it draws
+              // nothing.
+              if (_recitation case final session?)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  width: 1,
+                  height: 1,
+                  child: IgnorePointer(
+                    child: ListenableBuilder(
+                      listenable: session,
+                      builder: (_, _) => session.engineView,
                     ),
                   ),
                 ),
-              )
-            else
-              // Two fingers on the page resize the script, the way they do on
-              // a photograph. It was reachable only through a settings sheet,
-              // which is a long way round for the adjustment people make most.
-              ReaderZoom(
-                onChanged: _onZoom,
-                child:
-                    settings.viewMode == ReaderViewMode.pages
-                        ? _pagesView(
-                          settings,
-                          palette,
-                          bookmarkedVerses,
-                          playingKey,
-                          topInset,
-                        )
-                        : _readingView(
-                          settings,
-                          palette,
-                          bookmarkedVerses,
-                          playingKey,
-                          topInset,
-                        ),
-              ),
-            // The text fades out under the toolbar instead of running into it.
-            if (!_loading && _errorKey.isEmpty)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 130 + MediaQuery.paddingOf(context).bottom,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          palette.background.withValues(alpha: 0),
-                          palette.background.withValues(alpha: 0.92),
+              if (_loading)
+                Center(
+                  child: _ChromeTheme(
+                    palette: palette,
+                    child: const AppProgress.circular(size: 28),
+                  ),
+                )
+              else if (_errorKey.isNotEmpty)
+                Center(
+                  child: _ChromeTheme(
+                    palette: palette,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.menu_book_outlined,
+                            size: 40,
+                            color: palette.accent,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            context.tr(_errorKey),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontFamily,
+                              fontSize: 15,
+                              height: 1.6,
+                              color: palette.text,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          AppGlassButton(
+                            label: context.tr('retry'),
+                            icon: Icons.refresh_rounded,
+                            style: AppButtonStyle.primary,
+                            onPressed: _load,
+                          ),
                         ],
                       ),
                     ),
                   ),
-                ),
-              ),
-            if (!_loading && _errorKey.isEmpty)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 20 + MediaQuery.paddingOf(context).bottom,
-                child: Center(
-                  child: _ChromeTheme(
-                    palette: palette,
-                    child: _Rise(
-                      // Five labelled buttons are wider than a 320 px phone;
-                      // shrink the capsule rather than clip it.
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.sizeOf(context).width - 24,
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Consumer(
-                            builder:
-                                (context, ref, _) => _toolbar(
-                                  palette,
-                                  ref.watch(quranAudioProvider),
-                                ),
+                )
+              else
+                // Two fingers on the page resize the script, the way they do on
+                // a photograph. It was reachable only through a settings sheet,
+                // which is a long way round for the adjustment people make most.
+                ReaderZoom(
+                  onChanged: _onZoom,
+                  child:
+                      settings.viewMode == ReaderViewMode.pages
+                          ? _pagesView(
+                            settings,
+                            palette,
+                            bookmarkedVerses,
+                            playingKey,
+                            topInset,
+                          )
+                          : _readingView(
+                            settings,
+                            palette,
+                            bookmarkedVerses,
+                            playingKey,
+                            topInset,
                           ),
+                ),
+              // The text fades out under the toolbar instead of running into it.
+              if (!_loading && _errorKey.isEmpty)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 130 + MediaQuery.paddingOf(context).bottom,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            palette.background.withValues(alpha: 0),
+                            palette.background.withValues(alpha: 0.92),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            if (!_loading && _errorKey.isEmpty)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: topInset + 8,
-                child: Center(
-                  child: ZoomBadge(
-                    fontSize: settings.fontSize,
-                    visible: _zoomBadgeUntil != null,
+              if (!_loading && _errorKey.isEmpty)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 20 + MediaQuery.paddingOf(context).bottom,
+                  child: Center(
+                    child: _ChromeTheme(
+                      palette: palette,
+                      child:
+                          _recitation != null
+                              ? Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                ),
+                                child: RecitationBar(
+                                  session: _recitation!,
+                                  concealed: _reciteConcealed,
+                                  onConceal:
+                                      (value) => setState(
+                                        () => _reciteConcealed = value,
+                                      ),
+                                  scope: _reciteScope,
+                                  onScope: _setReciteScope,
+                                  onClose: _stopReciting,
+                                ),
+                              )
+                              : _Rise(
+                                // Five labelled buttons are wider than a 320 px phone;
+                                // shrink the capsule rather than clip it.
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth:
+                                        MediaQuery.sizeOf(context).width - 24,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Consumer(
+                                      builder:
+                                          (context, ref, _) => _toolbar(
+                                            palette,
+                                            ref.watch(quranAudioProvider),
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                    ),
                   ),
                 ),
-              ),
-            // Said out loud, because the alternative is a reader reciting Hafs
-            // from a page they asked to be Warsh.
-            if (_editionUnavailable && !_loading)
-              Positioned(
-                left: AppSpacing.md,
-                right: AppSpacing.md,
-                top: topInset + 8,
-                child: _EditionNotice(
-                  palette: palette,
-                  edition: settings.edition,
+              if (!_loading && _errorKey.isEmpty)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: topInset + 8,
+                  child: Center(
+                    child: ZoomBadge(
+                      fontSize: settings.fontSize,
+                      visible: _zoomBadgeUntil != null,
+                    ),
+                  ),
                 ),
-              ),
-          ],
+              // Said out loud, because the alternative is a reader reciting Hafs
+              // from a page they asked to be Warsh.
+              if (_editionUnavailable && !_loading)
+                Positioned(
+                  left: AppSpacing.md,
+                  right: AppSpacing.md,
+                  top: topInset + 8,
+                  child: _EditionNotice(
+                    palette: palette,
+                    edition: settings.edition,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1095,6 +1338,10 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     return _tapRecognizers.putIfAbsent(verse.key, () {
       return TapGestureRecognizer()
         ..onTap = () {
+          // The page is being recited; a stray touch must not open anything.
+          if (_recitation != null) {
+            return;
+          }
           // One tap selects, a second tap on the same verse opens its tools.
           if (_selectedKey == verse.key) {
             _openActions(verse);
@@ -1144,6 +1391,9 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     QuranVerse verse,
     Offset at,
   ) async {
+    if (_recitation != null) {
+      return;
+    }
     final settings = ref.read(readerSettingsProvider);
     setState(() => _openWord = meaning.id);
     await WordMeaningBubble.show(
@@ -1197,6 +1447,22 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     setState(() => _english = merged);
   }
 
+  /// The number of each recited verse's first word, by verse key.
+  Map<String, int> _recitedWordIndex(RecitationSession? session) {
+    final progress = session?.progress;
+    if (progress == null) {
+      return const {};
+    }
+    final first = <String, int>{};
+    for (var i = 0; i < progress.length; i++) {
+      final at = progress.keyAt(i);
+      if (at.word == 1) {
+        first['${at.surah}:${at.ayah}'] = i;
+      }
+    }
+    return first;
+  }
+
   /// Turns verses into laid-out blocks: surah banners, basmalah, and justified
   /// text with tappable ayah spans. Shared by both view modes.
   List<Widget> _verseBlocks(
@@ -1217,32 +1483,64 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         useEnglish ? AppTheme.fontFamily : settings.font.family;
     final scriptDirection = useEnglish ? TextDirection.ltr : TextDirection.rtl;
 
+    // Where the recited words are in the paragraph being put together.
+    final recitation = useEnglish ? null : _recitation;
+    final recitedFrom = _recitedWordIndex(recitation);
+    var recited = <RecitationWord>[];
+    var length = 0;
+
     void flush() {
       if (spans.isEmpty) {
         return;
       }
-      blocks.add(
-        RichText(
-          textAlign: TextAlign.justify,
-          textDirection: scriptDirection,
-          strutStyle: StrutStyle(
+      final paragraph = RichText(
+        textAlign: TextAlign.justify,
+        textDirection: scriptDirection,
+        strutStyle: StrutStyle(
+          fontSize: settings.fontSize,
+          height: settings.lineHeight,
+          forceStrutHeight: true,
+          fontFamily: scriptFamily,
+        ),
+        text: TextSpan(
+          style: TextStyle(
+            fontFamily: scriptFamily,
             fontSize: settings.fontSize,
             height: settings.lineHeight,
-            forceStrutHeight: true,
-            fontFamily: scriptFamily,
+            color: palette.text,
           ),
-          text: TextSpan(
-            style: TextStyle(
-              fontFamily: scriptFamily,
-              fontSize: settings.fontSize,
-              height: settings.lineHeight,
-              color: palette.text,
-            ),
-            children: List<InlineSpan>.from(spans),
-          ),
+          children: List<InlineSpan>.from(spans),
         ),
       );
+      blocks.add(
+        recitation == null || recited.isEmpty
+            ? paragraph
+            : RecitationLayer(
+              words: recited,
+              session: recitation,
+              concealed: _reciteConcealed,
+              anchors: _anchors,
+              ink: RecitationInk(
+                paper: palette.surface,
+                line: palette.text.withValues(alpha: 0.16),
+                heard: context.tokens.brand,
+                unsure: palette.accent,
+                wrong: context.tokens.danger,
+              ),
+              child: paragraph,
+            ),
+      );
       spans = <InlineSpan>[];
+      recited = [];
+      length = 0;
+    }
+
+    void add(Iterable<InlineSpan> more) {
+      for (final span in more) {
+        spans.add(span);
+        // A widget in the text takes the place of one character.
+        length += span is TextSpan ? (span.text?.length ?? 0) : 1;
+      }
     }
 
     for (final verse in verses) {
@@ -1259,7 +1557,8 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         }
       }
 
-      final isSelected = _selectedKey == verse.key;
+      // Tints under the text would show through the covers' edges.
+      final isSelected = _recitation == null && _selectedKey == verse.key;
       final isPlaying = playingKey == verse.key;
       // Bookmarks are stored in Hafs numbering so they survive a change of
       // reading; matched by the page's own number, a Warsh reader's saved
@@ -1268,14 +1567,21 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       // reading; matched by the page's own number, a Warsh reader's saved
       // verses would all appear on the wrong ayat.
       final isBookmarked =
-          bookmarkedVerses[verse.surahNumber]?.any(verse.coversHafs) ?? false;
+          _recitation == null &&
+          (bookmarkedVerses[verse.surahNumber]?.any(verse.coversHafs) ?? false);
       final recognizer = _recognizerFor(verse);
 
-      spans.add(
+      add([
         WidgetSpan(
           child: SizedBox(key: _verseKeys[verse.key], width: 0, height: 0),
         ),
-      );
+      ]);
+      final firstWord = recitedFrom[verse.key];
+      if (firstWord != null) {
+        recited.addAll(
+          RecitationWord.of(verse.text, offset: length, firstIndex: firstWord),
+        );
+      }
 
       final background =
           isPlaying
@@ -1325,7 +1631,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           ),
         ];
       }
-      spans.addAll(
+      add(
         translated != null
             ? runs
             : WordMarks.apply(
@@ -1339,7 +1645,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       );
 
       if (settings.showVerseNumbers) {
-        spans.add(
+        add([
           TextSpan(
             // Unconditional: the verse marker sits inside the Mushaf's own
             // script, so it stays Arabic-Indic even when the interface is in
@@ -1348,13 +1654,11 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
             style: TextStyle(color: palette.accent),
             recognizer: recognizer,
           ),
-        );
+        ]);
       }
 
       if (verse.isSajdah) {
-        spans.add(
-          TextSpan(text: '۩ ', style: TextStyle(color: palette.accent)),
-        );
+        add([TextSpan(text: '۩ ', style: TextStyle(color: palette.accent))]);
       }
     }
 
@@ -1839,6 +2143,17 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
               );
               _playFrom(start);
             },
+          ),
+          _ReaderQuickButton(
+            label: context.tr('recite_short'),
+            icon: Icons.mic_none_rounded,
+            onTap:
+                () => _startReciting(
+                  _verses.firstWhere(
+                    (verse) => verse.key == _selectedKey,
+                    orElse: () => _firstVisibleVerse() ?? _verses.first,
+                  ),
+                ),
           ),
           lg.GlassMenu(
             menuWidth: 232,

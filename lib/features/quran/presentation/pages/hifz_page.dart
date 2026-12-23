@@ -19,7 +19,7 @@ import '../widgets/hifz_progress_ring.dart';
 import '../widgets/tilawa_cards.dart';
 import 'hifz_quiz_page.dart';
 import 'hifz_review_page.dart';
-import 'recitation_page.dart';
+import '../controllers/recitation_session.dart';
 import 'surah_reader_page.dart';
 
 /// The memorisation desk: what is due today, everything being memorised, and
@@ -331,10 +331,14 @@ class HifzPage extends ConsumerWidget {
                     () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder:
-                            (_) => RecitationPage(
+                            (_) => SurahReaderPage(
                               surahNumber: item.surahNumber,
-                              fromAyah: item.fromAyah,
-                              toAyah: item.toAyah,
+                              initialVerse: item.fromAyah,
+                              recite: RecitationPassage(
+                                item.surahNumber,
+                                item.fromAyah,
+                                item.toAyah,
+                              ),
                             ),
                       ),
                     ),
