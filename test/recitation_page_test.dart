@@ -302,7 +302,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(find.text('This session'), findsOneWidget);
-      expect(find.text('Wrong word'), findsWidgets);
+      expect(find.text('Check this word'), findsWidgets);
       expect(find.textContaining('A mirror, not a judge'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Recite again'));
