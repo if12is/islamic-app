@@ -1,9 +1,10 @@
 /// Every extra dictionary in one list, so `AppLocalizations` can merge them
-/// once. The six existing files need no edit when a page adds keys; only add a
+/// once. The existing files need no edit when a page adds keys; only add a
 /// row here if you create a seventh category.
 library;
 
 import 'strings_azkar.dart';
+import 'strings_hadith.dart';
 import 'strings_hifz.dart';
 import 'strings_home.dart';
 import 'strings_misc.dart';
@@ -23,4 +24,5 @@ const List<(String, Map<String, String>, Map<String, String>)> kExtraStrings = [
   ('strings_misc', kEnMisc, kArMisc),
   ('strings_seasons', kEnSeasons, kArSeasons),
   ('strings_share', kEnShare, kArShare),
+  ('strings_hadith', kEnHadith, kArHadith),
 ];

@@ -409,6 +409,21 @@ bundled or imported — gets its own channel via `adhanChannelFor`.
   in `QuranEncWork`.
 - **Preview:** `site_preview.dart` takes `p=tafsir|tafsir_library|meanings&s=18&v=45`.
 
+## Hadith of the day and hadith library (HadeethEnc.com)
+
+`lib/features/hadith/`, fully offline. Data in `assets/data/hadith/` is **generated** by
+`python3 tool/sync_hadith.py [ar.sqlite en.sqlite]` (no arguments downloads them): an
+index plus 200-hadith text chunks. Never edit those files or a hadith's text.
+
+* Terms of the source: text verbatim; «HadeethEnc.com», grade and attribution beside every
+  hadith; version kept; free access. The picture card therefore has no source-line switch.
+* Only sahih / hasan and their qualified forms ship; weak, mixed, partial ("صحيح دون …")
+  and unruled ones are excluded and listed by the script.
+* The daily card picks from `tool/data/daily_hadith_ids.json`, a **hand-reviewed** list
+  (general ≤ 220 characters; Ramadan, last ten, Dhul-Hijjah and Friday pools). After a data
+  update the script fails if an id is gone, too long or (general) no longer plainly sahih.
+  Read every hadith before adding it: nothing that needs context to stand alone.
+
 ## Keep Flutter and packages current
 
 Agents MUST use the latest stable Flutter SDK and the newest compatible package versions.
