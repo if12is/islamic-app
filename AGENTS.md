@@ -313,8 +313,8 @@ File names and sizes in `TilawaStore.files` must match the published ones; updat
 `@tilawa/core`/`onnxruntime-web` (the `ortVersion` constant too).
 Android still needs the OS `RECORD_AUDIO` grant, which `TilawaEngine.start` obtains through `record`.
 How slips are shown was tuned on real recitations (Alafasy/Husary/Minshawy An-Nas, spliced and with noise):
-`host.js` uses `confirm: delay 2000 ms` and `minConfidence 0.75` (confirming on the next word, or a lower floor, gave
-false mistakes under noise), and `PassageProgress` colours words from the engine's *span* only for locked positions
+`host.js` confirms on the next word at `minConfidence 0.6` (measured with the v3 models on 138 takes: no false warning,
+74 of 90 slips, shown in about 2 s; see the comment there), and `PassageProgress` colours words from the engine's *span* only for locked positions
 at confidence >= 0.7, turns a word green only two words behind the span end, shows only *confirmed* mistakes, and
 shows words the reciter moved past unheard as "not heard clearly" instead of correct. `test/tilawa_replay_test.dart`
 replays captured engine traces (`test/fixtures/tilawa`) through it. The engine misses an omission at the very end

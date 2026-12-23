@@ -30,11 +30,14 @@ const memoryStorage = () => ({
   keys: async () => [],
 });
 
-// Measured on real recitations (three reciters, clean and noisy): confirming
-// after a short delay with a 0.75 floor gave no false "mistake" on correct
-// recitation even with heavy noise, while still catching a skipped or wrong
-// verse. Confirming on the next word, or a lower floor, did give false ones.
-const POLICY = { confirm: { after: "delay", ms: 2000 }, minConfidence: 0.75 };
+// Measured on the v3 lite model with 138 takes, 104 minutes: Alafasy, Husary's
+// teaching Mushaf and a low-quality Minshawy, clean, noisy and cut to a
+// phone's band, 90 of them with a word left out, swapped or a verse skipped.
+// No false warning on any correct take, 74 of the 90 caught, and shown about
+// two seconds after the slip. The first generation, on its best settings,
+// caught the same 74 but took twelve seconds; waiting a fixed delay, or a 0.75
+// floor, catches 65 to 69.
+const POLICY = { confirm: { after: "next-word" }, minConfidence: 0.6 };
 
 // ---------------------------------------------------------------------------
 // Listening, made light enough for a mid-range phone.

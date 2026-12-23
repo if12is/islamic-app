@@ -45,7 +45,7 @@ class PassageProgress {
   static const double minPositionConfidence = 0.7;
 
   /// Confirmed mistakes below this are ignored.
-  static const double minMistakeConfidence = 0.75;
+  static const double minMistakeConfidence = 0.7;
 
   /// A word must be this many words behind the span's end to count as
   /// recited. One keeps the screen close behind the reciter; the faint
