@@ -293,10 +293,10 @@ known place) fall back to the geocoder, then to the stored label.
 
 ### Recitation check (experimental)
 
-Listening is done by [Tilawa](https://github.com/yazinsai/tilawa) (`@tilawa/core` 1.x, MIT code, CC BY 4.0
-model weights), an on-device streaming engine that follows the reciter word by word and flags memorisation
+Listening is done by [Tilawa](https://github.com/yazinsai/tilawa) (`@tilawa/core` 2.5.1 with the v3 models, code and
+weights MIT), an on-device streaming engine that follows the reciter word by word and flags memorisation
 slips (wrong / missed / extra word, skipped passage). It is JavaScript, so `TilawaEngine`
-(`data/services/tilawa_engine.dart`) runs it in a hidden `WebView` that `RecitationPage` keeps in its tree;
+(`data/services/tilawa_engine.dart`) runs it in a hidden `WebView` that the page keeps in its tree;
 the page is loaded with base URL `https://tilawa.dev/` so it is a secure context (the microphone needs one)
 and same-origin with the model files. The bundle is `assets/tilawa/host.js`, **generated** from
 `tool/tilawa` (`cd tool/tilawa && npm install && npm run build`); do not hand-edit it. Bump
@@ -305,8 +305,8 @@ Messages cross the `TilawaChannel` JavaScript channel as JSON and are parsed by 
 (`domain/entities/tilawa_event.dart`); `PassageProgress` (pure Dart, unit-tested) turns them into per-word
 status. Audio is captured and recognised in the WebView and never uploaded. Nothing downloads quietly: on
 first use the page asks Full or Lite, then `TilawaStore` fetches that tier's files once (shared ORT `jsep`
-wasm + mjs + reference ≈ 33 MB, plus the model: lite ≈ 25 MB, full ≈ 68 MB) from tilawa.dev into the app support folder, sha256-checked, under the same layout
-as `https://tilawa.dev/v1/`. `TilawaServer` then serves that folder and the page from `http://127.0.0.1:<port>`
+wasm + mjs + reference ≈ 37 MB, plus the model: lite ≈ 25 MB, full ≈ 68 MB) from tilawa.dev into the app support folder, sha256-checked, under the same layout
+as `https://tilawa.dev/v3/`. `TilawaServer` then serves that folder and the page from `http://127.0.0.1:<port>`
 (a secure context, so the microphone works; Android cleartext is allowed for loopback only, iOS via
 `NSAllowsLocalNetworking`), and the listener runs with `assetBase` pointing at it, so it works fully offline.
 File names and sizes in `TilawaStore.files` must match the published ones; update them when bumping
@@ -321,6 +321,18 @@ replays captured engine traces (`test/fixtures/tilawa`) through it. The engine m
 of an ayah, and a repeated ending (like "الناس" in An-Nas) can be matched to the wrong place.
 Only hifz slips are detected, not tajweed, and the screen says so. Never use the 0.x models (NPL-1.2,
 non-commercial). Web / desktop have no WebView here, so the page shows "unavailable" there.
+
+**Where it happens.** Reciting is a mode of the Mushaf page, not a page of its own: `SurahReaderPage` owns a
+`RecitationSession` (`presentation/controllers/`), swaps its toolbar for `RecitationBar`, and wraps each paragraph in
+a `RecitationLayer`, which *paints* covers and tints over the text. Never hide a word by changing its style: a surah is
+one paragraph, and that lays all of it out again on every word. The verse menu, the toolbar and memorisation items all
+open it (`SurahReaderPage(recite: …)`). `RecitationPage` stays for "which verse is this?" and for the other readings,
+because the engine knows the Hafs text only.
+
+`telemetry: false` in `host.js` is a promise, not a preference: the library reports usage counts by default since 2.3,
+and the app says nothing leaves the phone. `test/tilawa_store_upgrade_test.dart` fails if it goes. The wording is
+"check this word", never "wrong": the engine errs, and this is the Quran. The native Android SDK
+(`dev.tilawa:tilawa-android`) was looked at and left: it adds 38 MB per ABI and runs its engine in an interpreter.
 
 ### Dua library and shareable cards
 

@@ -9,27 +9,27 @@ void main() {
     test('each choice of model needs the shared files plus its own', () {
       for (final tier in TilawaTier.values) {
         final paths = TilawaStore.filesFor(tier).map((f) => f.path).toList();
-        expect(paths, contains('reference/ref-v2.json'));
+        expect(paths, contains('reference/ref-v3.json'));
         expect(paths.where((p) => p.endsWith('.wasm')), hasLength(1));
         expect(paths.where((p) => p.endsWith('.mjs')), hasLength(1));
         expect(paths.where((p) => p.endsWith('.onnx')), hasLength(1));
       }
       expect(
         TilawaStore.filesFor(TilawaTier.lite).map((f) => f.path),
-        contains('models/spliced-clean-lite/1-int8/model.onnx'),
+        contains('models/tilawa-v3-lite-c16-l256-int8/1/model.onnx'),
       );
       expect(
         TilawaStore.filesFor(TilawaTier.full).map((f) => f.path),
-        contains('models/spliced-clean/1-int8/model.onnx'),
+        contains('models/tilawa-v3-full-c16-l256-int8/1/model.onnx'),
       );
-      // About 58 MB lite and 101 MB full, which the download screen quotes.
+      // About 62 MB lite and 105 MB full, which the download screen quotes.
       expect(
         TilawaStore.totalBytesFor(TilawaTier.lite),
-        inInclusiveRange(55e6, 60e6),
+        inInclusiveRange(59e6, 64e6),
       );
       expect(
         TilawaStore.totalBytesFor(TilawaTier.full),
-        inInclusiveRange(98e6, 104e6),
+        inInclusiveRange(102e6, 108e6),
       );
     });
 

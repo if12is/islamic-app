@@ -100,7 +100,7 @@ class AppLocalizations {
       'recite_privacy': 'Your voice stays on this phone. Nothing is uploaded.',
       'recite_download_title': 'Download the listener',
       'recite_download_desc':
-          'To recite with no internet, the app downloads what the listener needs once: the on-device engine files (about 28 MB), the Quran reference (about 5 MB) and a model. Full is the most accurate; Lite is smaller, for phones short on space. Use Wi-Fi if you can.',
+          'To recite with no internet, the app downloads what the listener needs once: the on-device engine files (about 28 MB), the Quran reference (about 9 MB) and a model. Full is the most accurate; Lite is smaller, for phones short on space. Use Wi-Fi if you can.',
       'recite_download_full': 'Full — {size} (most accurate)',
       'recite_download_lite': 'Lite — {size} (smaller)',
       'recite_download_cancel': 'Cancel',

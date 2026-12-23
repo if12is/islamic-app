@@ -208,6 +208,9 @@ const onEvent = (e) => {
       t: "position",
       state: e.state,
       expected: slimWord(e.expected),
+      // Words shown as recited that the tracker has taken back: the reciter
+      // turned out to be somewhere else in the passage.
+      withdrawn: (e.withdrawn || []).map(slimWord),
       observed: e.observed.slice(0, 1).map((o) => ({
         word: slimWord(o.word),
         // The words the engine currently believes were recited, first to last.
@@ -223,6 +226,9 @@ const onEvent = (e) => {
       errorClass: e.errorClass,
       location: slimWord(e.location),
       confidence: e.confidence,
+      // An omission the reciter has already read on past: shown at once as a
+      // word still owed, and taken down if they go back for it.
+      due: e.due === true,
     });
   }
 };
@@ -245,6 +251,11 @@ window.host = {
         // the interface stops while a window is being computed, and on a phone
         // short of graphics memory the whole app goes with it.
         providers: ["wasm"],
+        // The library reports anonymous usage counts to its authors unless
+        // told not to. The app promises that nothing leaves the phone.
+        telemetry: false,
+        // Only Pronunciation Mode uses the word verifier, and it is not on.
+        wordVerifier: false,
         onProgress: (p) => post({ t: "progress", stage: p.stage, fraction: p.fraction, fromCache: p.fromCache }),
       });
       post({ t: "ready", tier: tilawa.model.tier, backend: tilawa.model.backend });

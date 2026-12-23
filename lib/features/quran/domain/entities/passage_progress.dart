@@ -20,6 +20,8 @@ enum WordStatus { pending, tentative, recited, unverified, wrong }
 ///  * what was recited is the engine's span, not its last-word pointer, which
 ///    never names the final word of an ayah;
 ///  * a word turns green only when it is [settleWords] behind the span's end;
+///  * an omission the reciter has read on past is shown as unheard at once,
+///    and taken back if they return for it;
 ///  * only a confirmed mistake turns a word red. Suspected ones are not shown:
 ///    under noise they flickered and mostly came to nothing.
 class PassageProgress {
@@ -65,6 +67,10 @@ class PassageProgress {
   late final int _lastAyah;
   late final List<WordStatus> _status;
   final Map<String, int> _openMistakes = {};
+
+  /// Omissions the reciter has read on past, by mistake id: the word is still
+  /// owed, and is shown so until they return for it or it is confirmed.
+  final Map<String, int> _owed = {};
 
   int get length => _keys.length;
 
@@ -169,9 +175,18 @@ class PassageProgress {
           return false;
         }
         var changed = false;
+        for (final word in event.withdrawn) {
+          final index = _indexOf(word);
+          if (index != null && _status[index] == WordStatus.recited) {
+            _status[index] = WordStatus.pending;
+            changed = true;
+          }
+        }
         for (var i = 0; i < length; i++) {
           final current = _status[i];
-          if (current == WordStatus.wrong || current == WordStatus.recited) {
+          if (current == WordStatus.wrong ||
+              current == WordStatus.recited ||
+              _owed.containsValue(i)) {
             continue;
           }
           final next =
@@ -193,8 +208,26 @@ class PassageProgress {
         }
         if (event.state == CheckerState.confirmed &&
             event.confidence >= minMistakeConfidence) {
+          _owed.remove(event.id);
           _openMistakes[event.id] = index;
           _status[index] = WordStatus.wrong;
+          return true;
+        }
+        if (event.state == CheckerState.suspected && event.due) {
+          if (_status[index] == WordStatus.wrong) {
+            return false;
+          }
+          _owed[event.id] = index;
+          _status[index] = WordStatus.unverified;
+          return true;
+        }
+        if (_owed.remove(event.id) case final at?) {
+          // They went back for it, or it was too unclear to say. Either way it
+          // is no longer owed; the next position settles what it is.
+          _status[at] =
+              event.state == CheckerState.resolved
+                  ? WordStatus.recited
+                  : WordStatus.pending;
           return true;
         }
         if (event.state == CheckerState.resolved) {

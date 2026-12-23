@@ -12,7 +12,7 @@ import '../../../../core/utils/app_logger.dart';
 class TilawaFile {
   const TilawaFile(this.path, this.bytes, [this.sha256]);
 
-  /// Relative to `https://tilawa.dev/v1/`, and to the local mirror's root.
+  /// Relative to `https://tilawa.dev/v3/`, and to the local mirror's root.
   final String path;
   final int bytes;
 
@@ -44,18 +44,18 @@ class TilawaDownloadProgress {
 ///
 /// The user is asked once to download what the chosen model needs — the model
 /// itself (about 25 MB lite or 68 MB full), the inference runtime (about 28 MB)
-/// and the Quran reference (about 5 MB) — and after that listening needs no
+/// and the Quran reference (about 9 MB) — and after that listening needs no
 /// network. Nothing downloads on its own: up to about 100 MB on someone's data
 /// plan is not a decision to make quietly.
 ///
 /// Files live under the app's support folder, mirroring the layout of
-/// `https://tilawa.dev/v1/`, so [TilawaServer] can hand them to the listener
+/// `https://tilawa.dev/v3/`, so [TilawaServer] can hand them to the listener
 /// as if it were the site. They are immutable upstream (a new model gets a new
 /// path), so a file that is present at the right size is never fetched again.
 class TilawaStore {
   TilawaStore._();
 
-  static const String baseUrl = 'https://tilawa.dev/v1/';
+  static const String baseUrl = 'https://tilawa.dev/v3/';
 
   /// The ONNX Runtime Web version the listener bundle in `assets/tilawa` was
   /// built with; it names the folder the runtime files are published under.
@@ -65,30 +65,32 @@ class TilawaStore {
   /// Needed whichever model is chosen.
   static const List<TilawaFile> shared = [
     TilawaFile(
-      'reference/ref-v2.json',
-      4749281,
-      'f236384ea91e81ad554ba2777bc4073c3ff41e34120343a8a474571c577b7727',
+      'reference/ref-v3.json',
+      8517268,
+      '9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077',
     ),
     TilawaFile(
       'runtime/ort/$ortVersion/ort-wasm-simd-threaded.jsep.mjs',
       46851,
+      '709853412fd1ffc34247af1e73569227b5b79629c5ca3f59cc39cf7e500e4947',
     ),
     TilawaFile(
       'runtime/ort/$ortVersion/ort-wasm-simd-threaded.jsep.wasm',
       28312028,
+      '3ad23231b5bd6d9dda55a7f84606315e0bf35b6750c28ee993c987c54cacab0f',
     ),
   ];
 
   static const TilawaFile liteModel = TilawaFile(
-    'models/spliced-clean-lite/1-int8/model.onnx',
-    24650054,
-    '4974de78d3c35d2542e7a24d99b747e1160d6e31e366fb68492b74a789890f1b',
+    'models/tilawa-v3-lite-c16-l256-int8/1/model.onnx',
+    24869045,
+    '532f6195f75e4801ce4f99797de891debc5dc6bde27d9cfc4d9a8ab87409533a',
   );
 
   static const TilawaFile fullModel = TilawaFile(
-    'models/spliced-clean/1-int8/model.onnx',
-    67759744,
-    '714e98addee73b1b8781ad7d99b6d3c745acd9116638baf4e12891f53a15af1b',
+    'models/tilawa-v3-full-c16-l256-int8/1/model.onnx',
+    68114094,
+    '411d8e8b2767953c456bb0fe1daa937b7de8631f8e88e8fbed647c3b09c4f6b0',
   );
 
   /// Every file the listener can ever hold.
@@ -105,14 +107,42 @@ class TilawaStore {
 
   static CancelToken? _cancelToken;
 
-  /// The mirror's root folder (the equivalent of `https://tilawa.dev/v1/`).
+  /// The mirror's root folder (the equivalent of `https://tilawa.dev/v3/`).
   static Future<Directory> root() async {
     final base = await getApplicationSupportDirectory();
-    final directory = Directory('${base.path}/tilawa/v1');
+    final directory = Directory('${base.path}/tilawa/v3');
     if (!directory.existsSync()) {
       await directory.create(recursive: true);
+      await adoptRuntime(Directory('${base.path}/tilawa/v1'), directory);
     }
     return directory;
+  }
+
+  /// Move up from the first generation of the listener.
+  ///
+  /// Its models and reference are of no use to this one, but the runtime is
+  /// the same file, and at 28 MB worth not downloading twice. The rest goes:
+  /// nothing would ever read it again, and it is up to 100 MB of someone's
+  /// phone.
+  static Future<void> adoptRuntime(Directory old, Directory current) async {
+    if (!old.existsSync()) {
+      return;
+    }
+    try {
+      for (final file in shared) {
+        final from = File('${old.path}/${file.path}');
+        if (!from.existsSync() || await from.length() != file.bytes) {
+          continue;
+        }
+        final to = File('${current.path}/${file.path}');
+        await to.parent.create(recursive: true);
+        await from.rename(to.path);
+      }
+      await old.delete(recursive: true);
+    } catch (e) {
+      // Whatever is left is downloaded again; the old files cost only space.
+      AppLogger.warning('Could not move the recitation listener up: $e');
+    }
   }
 
   static Future<File> _file(TilawaFile file) async {
