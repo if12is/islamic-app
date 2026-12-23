@@ -157,9 +157,11 @@ class DuaCatalog {
     required String Function(int surah, int ayah) verseText,
     required String Function(int surah) surahNameAr,
     List<ShareableZikr> builtIn = const [],
+    String? Function(String chapter, int item, String text, int count)?
+    sourceLine,
   }) {
     final duas = jsonDecode(duasJson) as Map<String, dynamic>;
-    final hisn = _HisnBook.parse(azkarJson);
+    final hisn = _HisnBook.parse(azkarJson, sourceLine);
 
     final categories = <DuaCategory>[
       for (final raw
@@ -346,11 +348,18 @@ String normalizeArabic(String input) {
 
 /// Reads the Hisn dataset and turns one of its items into a [DuaEntry].
 class _HisnBook {
-  _HisnBook(this.chapters);
+  _HisnBook(this.chapters, this.sourceLine);
 
   final Map<String, _Chapter> chapters;
 
-  static _HisnBook parse(String azkarJson) {
+  /// A reviewed attribution and grade for items the dataset leaves without one.
+  final String? Function(String chapter, int item, String text, int count)?
+  sourceLine;
+
+  static _HisnBook parse(
+    String azkarJson,
+    String? Function(String, int, String, int)? sourceLine,
+  ) {
     final decoded = jsonDecode(azkarJson) as Map<String, dynamic>;
     final chapters = <String, _Chapter>{};
     for (final raw
@@ -365,7 +374,7 @@ class _HisnBook {
         items: items,
       );
     }
-    return _HisnBook(chapters);
+    return _HisnBook(chapters, sourceLine);
   }
 
   DuaEntry? entry(
@@ -391,8 +400,14 @@ class _HisnBook {
     } else if (own.isNotEmpty) {
       reference = _tidyReference(own);
     } else {
-      reference = 'حصن المسلم — ${chapter.nameAr}';
-      pointer = true;
+      final sourced = sourceLine?.call(
+        parts[1],
+        int.parse(parts[2]),
+        item['textAr'] as String,
+        (item['count'] as num?)?.toInt() ?? 1,
+      );
+      reference = sourced ?? 'حصن المسلم — ${chapter.nameAr}';
+      pointer = sourced == null;
     }
     return DuaEntry(
       id: id,

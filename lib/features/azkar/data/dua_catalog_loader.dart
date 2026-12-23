@@ -5,6 +5,7 @@ import '../../quran/data/services/quran_local_service.dart';
 import '../domain/azkar_share_copy.dart';
 import '../domain/azkar_share_set.dart';
 import '../domain/dua_catalog.dart';
+import 'azkar_sources_loader.dart';
 
 /// Reads the two bundled files and the bundled Mushaf into a [DuaCatalog].
 ///
@@ -21,11 +22,21 @@ class DuaCatalogLoader {
     final source = bundle ?? rootBundle;
     final duas = await source.loadString(duasAsset);
     final azkar = await source.loadString(azkarAsset);
+    final sources = await AzkarSourcesLoader.load(bundle: bundle);
     final catalog = DuaCatalog.build(
       duasJson: duas,
       azkarJson: azkar,
       verseText: QuranLocalService.verseText,
       surahNameAr: (surah) => QuranLocalService.surahInfo(surah).nameAr,
+      sourceLine: (chapter, item, text, count) {
+        final found = sources.of(chapter, item, text, count);
+        // A card states a source flatly, so only the plain, short ones.
+        if (found == null || found.wordingOnly) {
+          return null;
+        }
+        final line = found.line(arabic: true);
+        return line.length > 80 || line.contains('\n') ? null : line;
+      },
       builtIn: [
         for (final period in AzkarSharePeriod.values)
           ...AzkarShareSet.period(period).items,

@@ -8,8 +8,10 @@ import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
 import '../../../../core/widgets/arabic_text_block.dart';
 import '../../data/models/azkar_models.dart';
+import '../../domain/azkar_source.dart';
 import 'azkar_motion.dart';
 import 'ring_counter.dart';
+import 'zekr_source_line.dart';
 
 /// One dhikr: its text (revelation framed and in the Mushaf face), what it
 /// brings, where it is narrated, and a counter that answers every tap.
@@ -24,6 +26,7 @@ class ZekrCard extends StatelessWidget {
     required this.count,
     required this.onTap,
     required this.onReset,
+    this.source,
   });
 
   final int index;
@@ -31,6 +34,9 @@ class ZekrCard extends StatelessWidget {
   final int count;
   final VoidCallback onTap;
   final VoidCallback onReset;
+
+  /// Attribution, grade and explanation, when the dhikr has a reviewed one.
+  final AzkarSource? source;
 
   bool get isDone => count >= zekr.targetCount;
 
@@ -85,6 +91,10 @@ class ZekrCard extends StatelessWidget {
                     ),
                   ],
                 ),
+              ],
+              if (source case final source?) ...[
+                const SizedBox(height: AppSpacing.xs),
+                ZekrSourceLine(source: source, zekr: zekr.textAr),
               ],
               const SizedBox(height: AppSpacing.md),
               _footer(context, tokens, remaining),

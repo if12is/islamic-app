@@ -114,6 +114,17 @@ lib/features/<name>/
    (0 dashboard, 1 Quran, 2 azkar, 3 wird, 4 prayer times). Qibla opens from the dashboard. Settings is pushed.
 4. Data sources: prayer times calculated locally by `PrayerCalculationService` (Aladhan is a fallback only); Quran text, pages, and juz from the bundled `quran` package; tafsir from AlQuran Cloud (cached in Hive for good); verse audio from `cdn.islamic.network`; Azkar from bundled JSON + GitHub JSON.
 
+### Azkar sources (HadeethEnc)
+
+A dhikr card shows «رواه مسلم · صحيح» and opens «مصدر الذكر وشرحه» for items mapped in
+`tool/data/azkar_hadith_map.json` (`<chapter id>:<item id>` → hadith id, relation `same context` |
+`wording only`, a hash of the text and count, a reason). The map is reviewed by hand: the whole dhikr
+must be in the hadith, the grade صحيح or حسن, the repeat count must not differ, and an existing
+`reference` must agree. `tool/sync_azkar_sources.py --ar … --en …` copies the database fields
+verbatim into `assets/data/azkar_sources.json` and writes `docs/AZKAR_SOURCES_REVIEW.md`; never edit
+either by hand, and never type a grade or attribution from memory. If a dhikr's text changes, its
+hash no longer matches and the line disappears until it is reviewed again.
+
 ### Design system (read this before touching any screen)
 
 `lib/core/theme/design_tokens.dart` is the only place a colour may be declared. `AppTokens` is a

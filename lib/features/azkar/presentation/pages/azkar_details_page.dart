@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -15,7 +16,9 @@ import '../../../../core/widgets/custom_loader.dart';
 import '../../data/azkar_progress_store.dart';
 import '../../data/models/azkar_models.dart';
 import '../../data/tasbeeh_link.dart';
+import '../../domain/azkar_source.dart';
 import '../../domain/azkar_share_copy.dart';
+import '../providers/azkar_sources_provider.dart';
 import '../widgets/azkar_motion.dart';
 import '../widgets/zekr_card.dart';
 import 'azkar_share_compose_page.dart';
@@ -239,12 +242,27 @@ class _AzkarDetailsPageState extends State<AzkarDetailsPage> {
               index: index + 1,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: ZekrCard(
-                  index: index + 1,
-                  zekr: category.azkar[index],
-                  count: _counts[category.azkar[index].id] ?? 0,
-                  onTap: () => _increment(index),
-                  onReset: () => _reset(category.azkar[index]),
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final zekr = category.azkar[index];
+                    // Loading or failed: the card is simply without the line.
+                    final sources =
+                        ref.watch(azkarSourcesProvider).asData?.value ??
+                        AzkarSources.empty;
+                    return ZekrCard(
+                      index: index + 1,
+                      zekr: zekr,
+                      source: sources.of(
+                        category.id,
+                        zekr.id,
+                        zekr.textAr,
+                        zekr.targetCount,
+                      ),
+                      count: _counts[zekr.id] ?? 0,
+                      onTap: () => _increment(index),
+                      onReset: () => _reset(zekr),
+                    );
+                  },
                 ),
               ),
             ),
