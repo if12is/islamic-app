@@ -295,7 +295,6 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
             },
           ),
           // The engine's WebView has to be alive to listen; it draws nothing.
-          // Last, so no glass is painted over a platform view.
           if (_session.hasEngine)
             Positioned(
               left: 0,

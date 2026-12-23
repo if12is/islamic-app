@@ -201,6 +201,30 @@ void main() {
     expect(session(tester).summary, isNotNull);
   });
 
+  testWidgets('the bar changing height tells the header nothing', (
+    tester,
+  ) async {
+    final backend = _Backend();
+    await tester.pumpWidget(host(backend));
+    await settle(tester);
+    // What the glass header listens to, to know if text is behind it.
+    final heard = <ScrollMetrics>[];
+    ScrollNotificationObserver.of(
+      tester.element(find.byType(RecitationBar)),
+    ).addListener((n) => heard.add(n.metrics));
+
+    backend.listener.controller.add(
+      const TilawaFailure(
+        stage: 'load',
+        name: TilawaFailure.pageGone,
+        message: 'crashed',
+      ),
+    );
+    await settle(tester);
+    expect(find.textContaining('توقّف المستمع'), findsOneWidget);
+    expect(heard, isEmpty);
+  });
+
   testWidgets('a hint shows the next word without crediting it', (
     tester,
   ) async {

@@ -65,18 +65,27 @@ class RecitationBar extends StatelessWidget {
               ),
               child: Material(
                 type: MaterialType.transparency,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: AnimatedSize(
-                    duration:
-                        MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : AppMotion.fast,
-                    alignment: Alignment.bottomCenter,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _content(context),
+                // The glass header listens for scrolling to know whether text
+                // is behind it. This little scroll view changing height told it
+                // the page was at its top, and the header lost its frost.
+                child: NotificationListener<Notification>(
+                  onNotification:
+                      (n) =>
+                          n is ScrollNotification ||
+                          n is ScrollMetricsNotification,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: AnimatedSize(
+                      duration:
+                          MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : AppMotion.fast,
+                      alignment: Alignment.bottomCenter,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _content(context),
+                      ),
                     ),
                   ),
                 ),

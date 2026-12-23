@@ -1178,8 +1178,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                   ),
                 ),
               // The listener's own page has to be alive to listen; it draws
-              // nothing. Last, because on Android whatever is painted over a
-              // platform view loses the page behind it, and the glass its blur.
+              // nothing.
               if (_recitation case final session?)
                 Positioned(
                   left: 0,

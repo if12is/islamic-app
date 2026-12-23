@@ -6,7 +6,7 @@
     "مكتبة الأحاديث: أكثر من ٣٥٠٠ حديث مع الشرح والفوائد، بالموضوعات والبحث، بلا إنترنت.",
     "مصدر الذكر ودرجته وشرحه في الأذكار التي ثبت لها حديث.",
     "معاني الكلمات في المصحف: المس كلمة تحتها نقط ذهبية لتقرأ معناها.",
-    "قائمة بمعاني كلمات السورة كلها، مع البحث، من زر «المزيد» في المصحف.",
+    "إصلاح: لا يُغلق التطبيق إذا توقّف المستمع فجأة أثناء التسميع.",
     "نزّل المختصر أو الميسّر أو بيان المعاني مرة واحدة، واقرأها بلا إنترنت."
   ],
   "en": [
@@ -16,7 +16,7 @@
     "Hadith library: over 3,500 hadiths with explanations, by topic and search, offline.",
     "Azkar now show their source, grade and explanation where a hadith was confirmed.",
     "Word meanings in the Mushaf: tap a word with gold dots under it to read what it means.",
-    "All the word meanings of a surah in one searchable list, from the reader's More button.",
+    "Fixed: the app no longer closes if the listener stops suddenly while you recite.",
     "Download Al-Mukhtasar, Al-Muyassar or Bayan al-Maani once and read them without a connection."
   ]
 }
