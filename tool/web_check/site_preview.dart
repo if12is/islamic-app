@@ -51,6 +51,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:islamic_app/core/constants/app_constants.dart';
 import 'package:islamic_app/core/services/app_audio.dart';
@@ -124,6 +125,11 @@ import 'package:islamic_app/features/quran/presentation/pages/ayah_video_studio_
 import 'package:islamic_app/features/quran/presentation/providers/share_translation_provider.dart';
 import 'package:islamic_app/features/quran/presentation/widgets/ayah_share_card.dart';
 import 'package:islamic_app/features/quran/presentation/widgets/ayah_video_frame.dart';
+import 'package:islamic_app/features/quran/domain/word_meaning.dart';
+import 'package:islamic_app/features/quran/presentation/providers/word_meanings_provider.dart';
+import 'package:islamic_app/features/quran/presentation/widgets/tafsir_library_sheet.dart';
+import 'package:islamic_app/features/quran/presentation/widgets/tafsir_sheet.dart';
+import 'package:islamic_app/features/quran/presentation/widgets/word_meanings_sheet.dart';
 import 'package:islamic_app/main.dart';
 import 'package:islamic_app/shared/providers/app_providers.dart';
 import 'package:just_audio/just_audio.dart';
@@ -1011,6 +1017,27 @@ Future<void> main() async {
     final nav = appNavigatorKey.currentState;
     final ctx = appNavigatorKey.currentContext;
     if (nav == null || ctx == null) {
+      return;
+    }
+    if (page == 'tafsir' || page == 'tafsir_library' || page == 'meanings') {
+      final verse = QuranLocalService.verse(
+        _surah,
+        int.tryParse(_q['v'] ?? '') ?? 45,
+      );
+      if (page == 'tafsir') {
+        TafsirSheet.show(ctx, verse);
+      } else if (page == 'tafsir_library') {
+        TafsirLibrarySheet.show(ctx);
+      } else {
+        rootBundle.loadString(wordMeaningsAsset).then((source) {
+          if (!ctx.mounted) return;
+          WordMeaningsSheet.show(
+            ctx,
+            surahNumber: _surah,
+            meanings: WordMeanings.fromJson(jsonDecode(source)),
+          );
+        });
+      }
       return;
     }
     Widget? widget;

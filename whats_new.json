@@ -1,22 +1,22 @@
 {
   "ar": [
+    "معاني الكلمات في المصحف: المس كلمة تحتها نقط ذهبية لتقرأ معناها.",
+    "قائمة بمعاني كلمات السورة كلها، مع البحث، من زر «المزيد» في المصحف.",
+    "نزّل المختصر أو الميسّر أو بيان المعاني مرة واحدة، واقرأها بلا إنترنت.",
+    "الترجمة الإنجليزية مع حواشيها داخل شاشة التفسير.",
     "مظهر جديد لرمضان والعشر الأواخر والعيدين وعشر ذي الحجة، يتغيّر تلقائيًا أو تختاره من الإعدادات.",
     "بطاقات المواسم: دعاء الإفطار، الليالي الوترية ودعاء ليلة القدر، التكبير، ويوم عرفة، بنصوص موثّقة المصدر.",
     "مكتبة الأدعية: أدعية للرزق وتيسير الأمور والشفاء والوالدين وغيرها، مع مصدر كل دعاء، واصنع منها بطاقة تشاركها.",
-    "أذكار الصباح والمساء: احذف منها أو أضف إليها ورتّبها كما تحب قبل المشاركة.",
-    "صور مشاركة جديدة للآية والأذكار: خلفيات حقيقية وألوان وزخارف، وتخطيطات ومقاسات متعددة.",
-    "إمساكية رمضان: الشهر كاملًا أو كل عشرة أيام أو إمساكية اليوم، بتصاميم جديدة.",
-    "إصلاح التحديث داخل التطبيق: كان أحيانًا يقول «لا جديد» مع وجود تحديث أحدث.",
-    "صورة الأذكار تستخدم عرض الصورة كله، فتتسع لأذكار أكثر بخط واضح."
+    "أذكار الصباح والمساء: احذف منها أو أضف إليها ورتّبها كما تحب قبل المشاركة."
   ],
   "en": [
+    "Word meanings in the Mushaf: tap a word with gold dots under it to read what it means.",
+    "All the word meanings of a surah in one searchable list, from the reader's More button.",
+    "Download Al-Mukhtasar, Al-Muyassar or Bayan al-Maani once and read them without a connection.",
+    "The English translation with its footnotes, inside the tafsir screen.",
     "A new look for Ramadan, the last ten nights, both Eids and Dhul-Hijjah. It switches on its own, or pick one in Settings.",
     "Season cards: the iftar dua, the odd nights, the Laylat al-Qadr dua, the takbir and Arafah, with sourced texts.",
     "Dua library: duas for provision, ease, healing, parents and more, each with its source, ready to share as a card.",
-    "Morning and evening azkar: remove, add and reorder them before you share.",
-    "New share images for verses and azkar: real photos, colours and patterns, with several layouts and sizes.",
-    "Ramadan imsakiya: the whole month, ten days at a time, or just today, in new designs.",
-    "Fixed in-app updates sometimes saying there was nothing new when a newer build existed.",
-    "Azkar images now use the full width, so more azkar fit with clear text."
+    "Morning and evening azkar: remove, add and reorder them before you share."
   ]
 }

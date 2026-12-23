@@ -4,6 +4,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/secure_http_client.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../domain/quran_enc.dart';
+import 'quran_enc_library.dart';
 
 /// Saheeh International, one surah at a time, from alquran.cloud.
 ///
@@ -47,6 +49,18 @@ class QuranEnglishTranslation {
   Future<Map<int, String>> forSurah(int surahNumber) async {
     if (surahNumber < 1 || surahNumber > 114) {
       return const {};
+    }
+    // The downloaded translation, when there is one. Its note marks belong to
+    // the screen that shows the notes, not to a page of running text.
+    final downloaded = await QuranEncLibrary().surah(
+      QuranEncWork.saheeh.key,
+      surahNumber,
+    );
+    if (downloaded != null) {
+      return {
+        for (final MapEntry(:key, :value) in downloaded.entries)
+          key: value.withoutMarks,
+      };
     }
     final cached = await _read(surahNumber);
     if (cached != null) {

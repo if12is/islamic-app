@@ -170,6 +170,7 @@ class ReaderSettings {
     this.verseLanguage = VerseLanguage.arabic,
     this.showTajweed = false,
     this.swipeToNextSurah = true,
+    this.showWordMeanings = true,
     this.edition = MushafEdition.hafs,
     this.titleStyle = ReaderTitleStyle.auto,
   });
@@ -225,6 +226,9 @@ class ReaderSettings {
   /// At the end of a Surah, pulling the page sideways carries on to the next.
   final bool swipeToNextSurah;
 
+  /// Mark the words that have a meaning to show, and open it on a tap.
+  final bool showWordMeanings;
+
   /// Which reading the reader is reading.
   ///
   /// Not a display preference. It changes the text on the page, how the verses
@@ -249,6 +253,7 @@ class ReaderSettings {
     VerseLanguage? verseLanguage,
     bool? showTajweed,
     bool? swipeToNextSurah,
+    bool? showWordMeanings,
     MushafEdition? edition,
     ReaderTitleStyle? titleStyle,
   }) {
@@ -273,6 +278,7 @@ class ReaderSettings {
       verseLanguage: verseLanguage ?? this.verseLanguage,
       showTajweed: showTajweed ?? this.showTajweed,
       swipeToNextSurah: swipeToNextSurah ?? this.swipeToNextSurah,
+      showWordMeanings: showWordMeanings ?? this.showWordMeanings,
       edition: edition ?? this.edition,
       titleStyle: titleStyle ?? this.titleStyle,
     );
@@ -294,6 +300,7 @@ class ReaderSettings {
     'verseLanguage': verseLanguage.name,
     'showTajweed': showTajweed,
     'swipeToNextSurah': swipeToNextSurah,
+    'showWordMeanings': showWordMeanings,
     'edition': edition.id,
     'titleStyle': titleStyle.name,
   };
@@ -344,6 +351,7 @@ class ReaderSettings {
       showTajweed: json['showTajweed'] == true,
       // On unless switched off, so a reader saved before it existed gets it.
       swipeToNextSurah: json['swipeToNextSurah'] != false,
+      showWordMeanings: json['showWordMeanings'] != false,
       edition: MushafEdition.fromId(json['edition'] as String?),
       // Automatic unless chosen. A build that briefly stored a boolean
       // `showOrnaments` switch maps its "off" to the plain title.
@@ -626,6 +634,9 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
 
   Future<void> setSwipeToNextSurah(bool value) =>
       update(state.copyWith(swipeToNextSurah: value));
+
+  Future<void> setShowWordMeanings(bool value) =>
+      update(state.copyWith(showWordMeanings: value));
 
   Future<void> resetToDefaults() => update(const ReaderSettings());
 }

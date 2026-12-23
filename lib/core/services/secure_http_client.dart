@@ -46,6 +46,10 @@ class SecureHttpClient {
     // then serves to itself. Only a GET for a public file; nothing about the
     // user is sent.
     'tilawa.dev',
+    // Tafsirs and the English translation with its notes, published for
+    // developers by IslamHouse. Answers 200 directly. Only a GET for a public
+    // text; nothing about the user is sent.
+    'quranenc.com',
   };
 
   /// Hosts allowed by their ending, where the exact name cannot be known.
