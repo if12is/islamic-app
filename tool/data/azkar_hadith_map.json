@@ -1,0 +1,1034 @@
+{
+ "items": {
+  "morning:11": {
+   "hadithId": 6093,
+   "relation": "same context",
+   "textHash": "9fc7b85538a8",
+   "reason": "الحديث في قولها صباحًا ومساءً ثلاث مرات"
+  },
+  "morning:12": {
+   "hadithId": 5490,
+   "relation": "same context",
+   "textHash": "a369b170103c",
+   "reason": "الحديث في قوله إذا أصبح"
+  },
+  "morning:14": {
+   "hadithId": 5508,
+   "relation": "same context",
+   "textHash": "f5300a790fce",
+   "reason": "قاله النبي ﷺ بعد صلاة الصبح، ثلاث مرات"
+  },
+  "morning:17": {
+   "hadithId": 5485,
+   "relation": "same context",
+   "textHash": "b799a15d1ad1",
+   "reason": "الحديث صباحًا ومساءً؛ فرق يسير: «العفو و» في الدنيا"
+  },
+  "morning:21": {
+   "hadithId": 66086,
+   "relation": "wording only",
+   "textHash": "6102329cdb94",
+   "reason": "الحديث في المساء لا الصباح"
+  },
+  "morning:30": {
+   "hadithId": 5516,
+   "relation": "wording only",
+   "textHash": "7ef32915759a",
+   "reason": "الحديث في مئة مرة في اليوم، دون تخصيص الصباح أو المساء"
+  },
+  "evening:6": {
+   "hadithId": 3008,
+   "relation": "same context",
+   "textHash": "fd8fd0bc817d",
+   "reason": "الحديث في قوله إذا أمسى"
+  },
+  "evening:12": {
+   "hadithId": 6093,
+   "relation": "same context",
+   "textHash": "9fc7b85538a8",
+   "reason": "الحديث في قولها صباحًا ومساءً ثلاث مرات"
+  },
+  "evening:15": {
+   "hadithId": 5508,
+   "relation": "wording only",
+   "textHash": "f5300a790fce",
+   "reason": "الحديث في وقت الصباح لا المساء"
+  },
+  "evening:18": {
+   "hadithId": 5485,
+   "relation": "same context",
+   "textHash": "b799a15d1ad1",
+   "reason": "الحديث صباحًا ومساءً؛ فرق يسير: «العفو و» في الدنيا"
+  },
+  "evening:22": {
+   "hadithId": 66086,
+   "relation": "same context",
+   "textHash": "6102329cdb94",
+   "reason": "الحديث في قولها حين يمسي ثلاث مرات"
+  },
+  "evening:30": {
+   "hadithId": 5516,
+   "relation": "wording only",
+   "textHash": "7ef32915759a",
+   "reason": "الحديث في مئة مرة في اليوم، دون تخصيص الصباح أو المساء"
+  },
+  "wakeup:1": {
+   "hadithId": 65913,
+   "relation": "same context",
+   "textHash": "812b1b9158d7",
+   "reason": "الحديث في قوله إذا استيقظ"
+  },
+  "hisn_5:1": {
+   "hadithId": 66058,
+   "relation": "same context",
+   "textHash": "493aea1ec18a",
+   "reason": "الحديث في لبس الثوب الجديد"
+  },
+  "hisn_8:1": {
+   "hadithId": 10046,
+   "relation": "same context",
+   "textHash": "a7fa9e9bbb93",
+   "reason": "الحديث في الخروج من الخلاء"
+  },
+  "hisn_10:3": {
+   "hadithId": 66257,
+   "relation": "wording only",
+   "textHash": "3d51700e98af",
+   "reason": "الحديث في كفارة المجلس لا بعد الوضوء"
+  },
+  "hisn_11:1": {
+   "hadithId": 3504,
+   "relation": "same context",
+   "textHash": "dcfa0b7a6c93",
+   "reason": "الحديث في الخروج من البيت"
+  },
+  "salat_opening:1": {
+   "hadithId": 3104,
+   "relation": "same context",
+   "textHash": "df59d37e6c9b",
+   "reason": "الحديث في دعاء الاستفتاح"
+  },
+  "salat_opening:2": {
+   "hadithId": 10905,
+   "relation": "same context",
+   "textHash": "2f9ba736cce1",
+   "reason": "الحديث في استفتاح صلاة الليل"
+  },
+  "salat_opening:3": {
+   "hadithId": 8280,
+   "relation": "same context",
+   "textHash": "105311381289",
+   "reason": "الحديث في القيام إلى الصلاة؛ فرق يسير: «في يديك» بدل «بيديك»"
+  },
+  "salat_opening:4": {
+   "hadithId": 8311,
+   "relation": "same context",
+   "textHash": "36384a2e9cdb",
+   "reason": "الحديث في استفتاح صلاة الليل"
+  },
+  "hisn_18:2": {
+   "hadithId": 5212,
+   "relation": "same context",
+   "textHash": "111ff9831369",
+   "reason": "الحديث في الركوع والسجود"
+  },
+  "hisn_18:3": {
+   "hadithId": 6015,
+   "relation": "same context",
+   "textHash": "c64f6ced1412",
+   "reason": "الحديث في الركوع والسجود"
+  },
+  "hisn_18:5": {
+   "hadithId": 8281,
+   "relation": "same context",
+   "textHash": "bea027f10e35",
+   "reason": "الحديث في الركوع والسجود"
+  },
+  "hisn_19:1": {
+   "hadithId": 65101,
+   "relation": "same context",
+   "textHash": "aa67ce9a10bc",
+   "reason": "الحديث في الرفع من الركوع"
+  },
+  "sujood:2": {
+   "hadithId": 5212,
+   "relation": "same context",
+   "textHash": "111ff9831369",
+   "reason": "الحديث في الركوع والسجود"
+  },
+  "sujood:3": {
+   "hadithId": 6015,
+   "relation": "same context",
+   "textHash": "c64f6ced1412",
+   "reason": "الحديث في الركوع والسجود"
+  },
+  "sujood:4": {
+   "hadithId": 8280,
+   "relation": "same context",
+   "textHash": "f4f6ec91b13a",
+   "reason": "الحديث في السجود"
+  },
+  "sujood:5": {
+   "hadithId": 8281,
+   "relation": "same context",
+   "textHash": "bea027f10e35",
+   "reason": "الحديث في الركوع والسجود"
+  },
+  "sujood:6": {
+   "hadithId": 5470,
+   "relation": "same context",
+   "textHash": "82f48dca6efd",
+   "reason": "الحديث في السجود"
+  },
+  "sujood:7": {
+   "hadithId": 65729,
+   "relation": "wording only",
+   "textHash": "33bd97c29724",
+   "reason": "الحديث في آخر الوتر لا في السجود"
+  },
+  "hisn_21:1": {
+   "hadithId": 65104,
+   "relation": "same context",
+   "textHash": "de96a59a45a4",
+   "reason": "الحديث في الجلسة بين السجدتين"
+  },
+  "hisn_23:1": {
+   "hadithId": 3096,
+   "relation": "same context",
+   "textHash": "69b97ff8713b",
+   "reason": "الحديث في التشهد"
+  },
+  "hisn_25:3": {
+   "hadithId": 65461,
+   "relation": "same context",
+   "textHash": "f8866e79d072",
+   "reason": "الحديث في الدعاء في الصلاة"
+  },
+  "hisn_25:4": {
+   "hadithId": 5471,
+   "relation": "same context",
+   "textHash": "81d0105ba599",
+   "reason": "الحديث بين التشهد والتسليم"
+  },
+  "hisn_25:5": {
+   "hadithId": 3518,
+   "relation": "wording only",
+   "textHash": "84fa34e552ea",
+   "reason": "الحديث يقول «دبر كل صلاة» وليس فيه تعيين ما قبل السلام"
+  },
+  "hisn_25:11": {
+   "hadithId": 5486,
+   "relation": "wording only",
+   "textHash": "f9f364199629",
+   "reason": "سمعه النبي ﷺ من رجل، وليس فيه أنه بعد التشهد"
+  },
+  "after_prayer:1": {
+   "hadithId": 10947,
+   "relation": "same context",
+   "textHash": "17066ecb45fc",
+   "reason": "الحديث بعد الانصراف من الصلاة؛ فرق يسير: «يا ذا الجلال»"
+  },
+  "after_prayer:3": {
+   "hadithId": 6203,
+   "relation": "same context",
+   "textHash": "2a4168443993",
+   "reason": "الحديث دبر كل صلاة"
+  },
+  "sleep:4": {
+   "hadithId": 6034,
+   "relation": "same context",
+   "textHash": "c29b5fb83bd3",
+   "reason": "الحديث عند النوم؛ فرق يسير: «فإن أمسكت»"
+  },
+  "sleep:5": {
+   "hadithId": 65912,
+   "relation": "same context",
+   "textHash": "aa41a27e0005",
+   "reason": "الحديث عند أخذ المضجع؛ فرق يسير: «إنك»"
+  },
+  "sleep:6": {
+   "hadithId": 6167,
+   "relation": "same context",
+   "textHash": "4c657d79ed33",
+   "reason": "الحديث عند النوم؛ وفيه «تجمع أو تبعث»"
+  },
+  "sleep:7": {
+   "hadithId": 65913,
+   "relation": "same context",
+   "textHash": "e975b9ec8af5",
+   "reason": "الحديث عند إرادة النوم"
+  },
+  "sleep:9": {
+   "hadithId": 6335,
+   "relation": "same context",
+   "textHash": "a90f2ee6387d",
+   "reason": "الحديث عند النوم؛ فرق يسير: زيادة «السبع» في نص التطبيق"
+  },
+  "sleep:10": {
+   "hadithId": 5882,
+   "relation": "same context",
+   "textHash": "00d703a90fc7",
+   "reason": "الحديث عند الإيواء إلى الفراش"
+  },
+  "sleep:12": {
+   "hadithId": 65260,
+   "relation": "same context",
+   "textHash": "12539411337b",
+   "reason": "الحديث في ما يقرأ قبل النوم"
+  },
+  "hisn_32:2": {
+   "hadithId": 65729,
+   "relation": "same context",
+   "textHash": "33bd97c29724",
+   "reason": "الحديث في آخر الوتر"
+  },
+  "distress:1": {
+   "hadithId": 5141,
+   "relation": "same context",
+   "textHash": "887ef0d8a0ae",
+   "reason": "الحديث في دعاء الكرب"
+  },
+  "distress:3": {
+   "hadithId": 65919,
+   "relation": "same context",
+   "textHash": "c018b5654614",
+   "reason": "الحديث في دعوة ذي النون"
+  },
+  "hisn_36:2": {
+   "hadithId": 5024,
+   "relation": "same context",
+   "textHash": "b1694f271d3e",
+   "reason": "الحديث عند الغزو؛ فرق يسير: «ونصيري» و«أصول»"
+  },
+  "hisn_36:3": {
+   "hadithId": 65287,
+   "relation": "same context",
+   "textHash": "96db74e5bbb3",
+   "reason": "قالها النبي ﷺ حين خُوِّف بالعدو"
+  },
+  "hisn_38:1": {
+   "hadithId": 3303,
+   "relation": "wording only",
+   "textHash": "83c38dbec437",
+   "reason": "من قصة الغلام وأصحاب الأخدود"
+  },
+  "hisn_40:1": {
+   "hadithId": 5884,
+   "relation": "same context",
+   "textHash": "393730f5ad49",
+   "reason": "الحديث في قضاء الدين"
+  },
+  "hisn_45:1": {
+   "hadithId": 5929,
+   "relation": "same context",
+   "textHash": "8efdcc16c607",
+   "reason": "الحديث في ما يقال عند ما يصيب المرء"
+  },
+  "hisn_48:1": {
+   "hadithId": 6009,
+   "relation": "same context",
+   "textHash": "2b470af18c2a",
+   "reason": "الحديث في عيادة المريض"
+  },
+  "hisn_48:2": {
+   "hadithId": 6270,
+   "relation": "same context",
+   "textHash": "031e002045d9",
+   "reason": "الحديث في عيادة المريض سبع مرات"
+  },
+  "hisn_50:1": {
+   "hadithId": 5472,
+   "relation": "same context",
+   "textHash": "76dbb1e1173e",
+   "reason": "قاله النبي ﷺ في مرضه"
+  },
+  "hisn_51:1": {
+   "hadithId": 65547,
+   "relation": "same context",
+   "textHash": "1f7168e1b493",
+   "reason": "الحديث في آخر كلام المرء"
+  },
+  "hisn_52:1": {
+   "hadithId": 65772,
+   "relation": "same context",
+   "textHash": "59b07f9b439a",
+   "reason": "الحديث في دعاء المصيبة"
+  },
+  "hisn_54:1": {
+   "hadithId": 65560,
+   "relation": "same context",
+   "textHash": "498c217d01e5",
+   "reason": "الحديث في صلاة الجنازة؛ الشك «أو من عذاب النار»"
+  },
+  "hisn_57:1": {
+   "hadithId": 65581,
+   "relation": "same context",
+   "textHash": "ef392f01fe62",
+   "reason": "الحديث في وضع الميت في القبر"
+  },
+  "hisn_60:2": {
+   "hadithId": 8956,
+   "relation": "same context",
+   "textHash": "4ae8898ce2ea",
+   "reason": "الحديث عند عصف الريح"
+  },
+  "hisn_62:1": {
+   "hadithId": 65873,
+   "relation": "same context",
+   "textHash": "df81ddf402ee",
+   "reason": "الحديث في الاستسقاء"
+  },
+  "hisn_62:2": {
+   "hadithId": 3174,
+   "relation": "same context",
+   "textHash": "73900024582c",
+   "reason": "الحديث في الاستسقاء"
+  },
+  "hisn_62:3": {
+   "hadithId": 65490,
+   "relation": "same context",
+   "textHash": "2479e7c72d40",
+   "reason": "الحديث في الاستسقاء"
+  },
+  "hisn_63:1": {
+   "hadithId": 65527,
+   "relation": "same context",
+   "textHash": "fbf6a9745239",
+   "reason": "الحديث عند رؤية المطر"
+  },
+  "hisn_64:1": {
+   "hadithId": 65010,
+   "relation": "same context",
+   "textHash": "bb025c54009f",
+   "reason": "الحديث بعد نزول المطر"
+  },
+  "hisn_65:1": {
+   "hadithId": 3174,
+   "relation": "same context",
+   "textHash": "0ff635a449a0",
+   "reason": "الحديث في الاستصحاء"
+  },
+  "hisn_67:1": {
+   "hadithId": 65511,
+   "relation": "same context",
+   "textHash": "5426c3ab151e",
+   "reason": "الحديث عند الإفطار"
+  },
+  "hisn_69:1": {
+   "hadithId": 5431,
+   "relation": "same context",
+   "textHash": "d39c3ff7a08a",
+   "reason": "الحديث بعد الطعام"
+  },
+  "hisn_69:2": {
+   "hadithId": 4828,
+   "relation": "same context",
+   "textHash": "02aa04fe585a",
+   "reason": "الحديث عند رفع المائدة"
+  },
+  "hisn_70:1": {
+   "hadithId": 66001,
+   "relation": "same context",
+   "textHash": "12b60448b50a",
+   "reason": "دعاء الضيف لصاحب الطعام"
+  },
+  "hisn_71:1": {
+   "hadithId": 66350,
+   "relation": "same context",
+   "textHash": "9687d12ef097",
+   "reason": "قاله النبي ﷺ يطلب الطعام؛ فرق يسير: «أسقاني»"
+  },
+  "hisn_73:1": {
+   "hadithId": 58114,
+   "relation": "same context",
+   "textHash": "391ab5a8f37f",
+   "reason": "الحديث في الصائم يُدعى إلى الطعام"
+  },
+  "hisn_76:1": {
+   "hadithId": 3433,
+   "relation": "same context",
+   "textHash": "907c0baf2f32",
+   "reason": "الحديث في العطاس"
+  },
+  "hisn_78:1": {
+   "hadithId": 65951,
+   "relation": "same context",
+   "textHash": "cb6e4cec800c",
+   "reason": "الحديث في تهنئة المتزوج"
+  },
+  "hisn_79:1": {
+   "hadithId": 65952,
+   "relation": "same context",
+   "textHash": "a153db5e23a1",
+   "reason": "الحديث في الزواج وشراء الخادم والبعير؛ مع حذف «وليدع بالبركة»"
+  },
+  "hisn_80:1": {
+   "hadithId": 65955,
+   "relation": "same context",
+   "textHash": "d6eed970154d",
+   "reason": "الحديث عند إتيان الأهل"
+  },
+  "hisn_84:1": {
+   "hadithId": 66257,
+   "relation": "same context",
+   "textHash": "3d51700e98af",
+   "reason": "الحديث في كفارة المجلس"
+  },
+  "hisn_88:1": {
+   "hadithId": 3028,
+   "relation": "same context",
+   "textHash": "b0e528a51681",
+   "reason": "الحديث في جواب «إني أحبك في الله»"
+  },
+  "hisn_95:1": {
+   "hadithId": 6003,
+   "relation": "same context",
+   "textHash": "c3b3624a7bfb",
+   "reason": "الحديث في دعاء السفر؛ الحديث يزيد «والولد»"
+  },
+  "hisn_103:1": {
+   "hadithId": 5932,
+   "relation": "same context",
+   "textHash": "227a0fa1e703",
+   "reason": "الحديث في من نزل منزلًا"
+  },
+  "hisn_104:1": {
+   "hadithId": 6003,
+   "relation": "same context",
+   "textHash": "2a223978830a",
+   "reason": "الحديث في الرجوع من السفر؛ الحديث يزيد «ساجدون»"
+  },
+  "hisn_106:1": {
+   "hadithId": 65087,
+   "relation": "same context",
+   "textHash": "ed99c3eace9f",
+   "reason": "في فضل الصلاة على النبي ﷺ"
+  },
+  "hisn_106:2": {
+   "hadithId": 3350,
+   "relation": "same context",
+   "textHash": "0adb653be42d",
+   "reason": "في فضل الصلاة على النبي ﷺ"
+  },
+  "hisn_106:3": {
+   "hadithId": 5403,
+   "relation": "same context",
+   "textHash": "70adbc2f07c0",
+   "reason": "في فضل الصلاة على النبي ﷺ"
+  },
+  "hisn_106:4": {
+   "hadithId": 10553,
+   "relation": "same context",
+   "textHash": "d446de2040a6",
+   "reason": "في فضل الصلاة على النبي ﷺ"
+  },
+  "hisn_107:1": {
+   "hadithId": 3361,
+   "relation": "same context",
+   "textHash": "2a0c720a298f",
+   "reason": "في إفشاء السلام؛ فرق يسير: «لا تدخلون»"
+  },
+  "hisn_107:3": {
+   "hadithId": 5808,
+   "relation": "same context",
+   "textHash": "54bd5ca16192",
+   "reason": "في إفشاء السلام"
+  },
+  "hisn_109:1": {
+   "hadithId": 65916,
+   "relation": "same context",
+   "textHash": "8d3900e3ee6b",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_114:1": {
+   "hadithId": 4535,
+   "relation": "same context",
+   "textHash": "f7307cc44abf",
+   "reason": "تلبية النبي ﷺ"
+  },
+  "hisn_115:1": {
+   "hadithId": 65648,
+   "relation": "same context",
+   "textHash": "48401d27732d",
+   "reason": "رواية الطواف والتكبير عند الركن"
+  },
+  "hisn_116:1": {
+   "hadithId": 65646,
+   "relation": "same context",
+   "textHash": "b2caea145f4c",
+   "reason": "الحديث بين الركنين"
+  },
+  "hisn_117:1": {
+   "hadithId": 10622,
+   "relation": "same context",
+   "textHash": "267324414708",
+   "reason": "حديث جابر في الصفا والمروة، مع اختصار وسطه"
+  },
+  "hisn_119:1": {
+   "hadithId": 10622,
+   "relation": "same context",
+   "textHash": "2f7e7cd927e8",
+   "reason": "حديث جابر في المشعر الحرام"
+  },
+  "hisn_123:1": {
+   "hadithId": 6018,
+   "relation": "same context",
+   "textHash": "9c642ec16e01",
+   "reason": "الحديث في من يشتكي وجعًا"
+  },
+  "hisn_128:1": {
+   "hadithId": 4808,
+   "relation": "same context",
+   "textHash": "83a75f126758",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_128:2": {
+   "hadithId": 4809,
+   "relation": "same context",
+   "textHash": "a34f87a76f57",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_128:4": {
+   "hadithId": 3236,
+   "relation": "same context",
+   "textHash": "959ce746f04b",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_128:5": {
+   "hadithId": 5382,
+   "relation": "same context",
+   "textHash": "bc85fc55cf42",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_129:1": {
+   "hadithId": 5516,
+   "relation": "same context",
+   "textHash": "daa27876f3fe",
+   "reason": "الحديث نفسه؛ فرق يسير: «وإن كانت»"
+  },
+  "hisn_129:2": {
+   "hadithId": 5517,
+   "relation": "same context",
+   "textHash": "2a355a8eafa9",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_129:4": {
+   "hadithId": 6211,
+   "relation": "same context",
+   "textHash": "b9ea6f3e27a3",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_129:5": {
+   "hadithId": 3762,
+   "relation": "same context",
+   "textHash": "7380b5459d31",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_129:6": {
+   "hadithId": 4201,
+   "relation": "same context",
+   "textHash": "ea5701f5b184",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_129:8": {
+   "hadithId": 5475,
+   "relation": "same context",
+   "textHash": "e4f8c960c58c",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_129:9": {
+   "hadithId": 6112,
+   "relation": "same context",
+   "textHash": "d6b385cf7af5",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_129:10": {
+   "hadithId": 65910,
+   "relation": "same context",
+   "textHash": "f96cdce74787",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_130:1": {
+   "hadithId": 65908,
+   "relation": "same context",
+   "textHash": "4e56e38e3b26",
+   "reason": "الحديث في عقد التسبيح"
+  },
+  "hisn_131:1": {
+   "hadithId": 66104,
+   "relation": "same context",
+   "textHash": "700925aef56c",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_133:1": {
+   "hadithId": 8294,
+   "relation": "wording only",
+   "textHash": "5e59bd369357",
+   "reason": "الحديث في دخول المسجد لا في الرقية"
+  },
+  "hisn_133:3": {
+   "hadithId": 66082,
+   "relation": "same context",
+   "textHash": "bf76ce6408bf",
+   "reason": "كان النبي ﷺ يعوّذ بها الحسن والحسين"
+  },
+  "hisn_133:4": {
+   "hadithId": 5932,
+   "relation": "wording only",
+   "textHash": "227a0fa1e703",
+   "reason": "الحديث في نزول المنزل لا في الرقية"
+  },
+  "hisn_133:5": {
+   "hadithId": 5650,
+   "relation": "same context",
+   "textHash": "205338708a89",
+   "reason": "رقية جبريل للنبي ﷺ"
+  },
+  "hisn_133:6": {
+   "hadithId": 6018,
+   "relation": "same context",
+   "textHash": "53516a8dfaf4",
+   "reason": "الحديث في من يشتكي وجعًا"
+  },
+  "hisn_133:7": {
+   "hadithId": 6270,
+   "relation": "same context",
+   "textHash": "031e002045d9",
+   "reason": "الحديث في عيادة المريض سبع مرات"
+  },
+  "hisn_133:15": {
+   "hadithId": 6093,
+   "relation": "wording only",
+   "textHash": "9fc7b85538a8",
+   "reason": "الحديث في أذكار الصباح والمساء لا في الرقية"
+  },
+  "hisn_133:18": {
+   "hadithId": 6113,
+   "relation": "same context",
+   "textHash": "732869a38797",
+   "reason": "الحديث في رقية المريض؛ الحديث يزيد «به»"
+  },
+  "hisn_133:25": {
+   "hadithId": 5650,
+   "relation": "same context",
+   "textHash": "37acca46db84",
+   "reason": "رقية جبريل للنبي ﷺ"
+  },
+  "hisn_134:1": {
+   "hadithId": 65725,
+   "relation": "same context",
+   "textHash": "ac8f88867688",
+   "reason": "الحديث نفسه"
+  },
+  "hisn_135:1": {
+   "hadithId": 5479,
+   "relation": "same context",
+   "textHash": "e2350db52cad",
+   "reason": "في أوقات إجابة الدعاء"
+  },
+  "tasbeeh:4": {
+   "hadithId": 65905,
+   "relation": "same context",
+   "textHash": "4f9a71648c64",
+   "reason": "فضلها مئة مرة في اليوم"
+  }
+ },
+ "rejected": [
+  {
+   "refs": [
+    "morning:5"
+   ],
+   "hadithId": 3008,
+   "reason": "ألفاظ الصباح («هذا اليوم») ليست في نص الحديث، وإنما قال الراوي: «قال ذلك أيضًا»"
+  },
+  {
+   "refs": [
+    "evening:13"
+   ],
+   "hadithId": 5490,
+   "reason": "الحديث بغير «اللهم»، و«إليك المصير» رواية مذكورة بصيغة «ومرة أخرى»"
+  },
+  {
+   "refs": [
+    "morning:6",
+    "evening:7"
+   ],
+   "hadithId": 5503,
+   "reason": "«أبوء بذنبي» في التطبيق و«أبوء لك بذنبي» في الحديث؛ يحسن أن يراجعها المالك"
+  },
+  {
+   "refs": [
+    "morning:20",
+    "evening:21",
+    "sleep:11"
+   ],
+   "hadithId": 3006,
+   "reason": "ترتيب «عالم الغيب والشهادة / فاطر السموات» مختلف"
+  },
+  {
+   "refs": [
+    "morning:7",
+    "evening:8"
+   ],
+   "hadithId": 65906,
+   "reason": "الحديث ليس في أذكار الصباح والمساء، ولفظه «رسولًا» لا «نبيًا»"
+  },
+  {
+   "refs": [
+    "morning:25",
+    "evening:26",
+    "hisn_128:3"
+   ],
+   "hadithId": 10576,
+   "reason": "اللفظ فيه «العظيم» ولا عدد في الحديث"
+  },
+  {
+   "refs": [
+    "morning:31",
+    "tasbeeh:5"
+   ],
+   "hadithId": 4826,
+   "reason": "العبارة جزء من ذكر أطول، ولا يذكر الحديث مئة مرة"
+  },
+  {
+   "refs": [
+    "tasbeeh:7",
+    "hisn_129:3"
+   ],
+   "hadithId": 5507,
+   "reason": "ترتيب الجملتين معكوس"
+  },
+  {
+   "refs": [
+    "tasbeeh:1",
+    "tasbeeh:2",
+    "tasbeeh:3",
+    "hisn_121:1",
+    "hisn_121:2",
+    "hisn_125:1"
+   ],
+   "hadithId": null,
+   "reason": "عبارات قصيرة عامة لا يدل نص حديث بعينه على سياقها وعددها"
+  },
+  {
+   "refs": [
+    "hisn_6:1",
+    "hisn_9:1",
+    "hisn_98:1"
+   ],
+   "hadithId": null,
+   "reason": "«بسم الله» وحدها؛ لا حديث في قاعدة البيانات يطابق السياق"
+  },
+  {
+   "refs": [
+    "wakeup:2"
+   ],
+   "hadithId": 65725,
+   "reason": "لفظ التطبيق يزيد «العلي العظيم» و«رب» بدل «اللهم»"
+  },
+  {
+   "refs": [
+    "hisn_5:2"
+   ],
+   "hadithId": 66058,
+   "reason": "قول الصحابة بلفظ «عز وجل» لا «تعالى»، وليس من المرفوع"
+  },
+  {
+   "refs": [
+    "hisn_7:1"
+   ],
+   "hadithId": 3150,
+   "reason": "«بسم الله» في أوله ليست في الحديث"
+  },
+  {
+   "refs": [
+    "adhan:2"
+   ],
+   "hadithId": 6272,
+   "reason": "لفظ «وأنا أشهد» و«رسولًا» وترتيبه غير مطابق تمامًا"
+  },
+  {
+   "refs": [
+    "adhan:4"
+   ],
+   "hadithId": 10635,
+   "reason": "زيادة «إنك لا تخلف الميعاد» ليست في الحديث"
+  },
+  {
+   "refs": [
+    "hisn_18:4"
+   ],
+   "hadithId": 8280,
+   "reason": "زيادة «وما استقلت به قدمي» ليست في الحديث"
+  },
+  {
+   "refs": [
+    "hisn_19:2"
+   ],
+   "hadithId": null,
+   "reason": "لم يوجد حديث فيه هذا اللفظ في موضعه"
+  },
+  {
+   "refs": [
+    "hisn_21:2"
+   ],
+   "hadithId": 65910,
+   "reason": "ألفاظ «واجبرني وارفعني» ليست في الحديث"
+  },
+  {
+   "refs": [
+    "hisn_22:1"
+   ],
+   "hadithId": 8280,
+   "reason": "لفظ مختلف («بحوله وقوته» وغيرها)"
+  },
+  {
+   "refs": [
+    "hisn_24:1",
+    "hisn_24:2",
+    "hisn_133:24"
+   ],
+   "hadithId": 5377,
+   "reason": "صيغة الصلاة الإبراهيمية مختلفة"
+  },
+  {
+   "refs": [
+    "hisn_25:1"
+   ],
+   "hadithId": 3103,
+   "reason": "«جهنم» و«النار» وترتيب الأربع مختلف"
+  },
+  {
+   "refs": [
+    "hisn_25:7"
+   ],
+   "hadithId": 65917,
+   "reason": "لا يوجد حديث فيه هذا اللفظ متصلًا"
+  },
+  {
+   "refs": [
+    "after_prayer:2"
+   ],
+   "hadithId": 65102,
+   "reason": "في نص التطبيق «[ثلاثا]» ولا عدد في الحديث"
+  },
+  {
+   "refs": [
+    "after_prayer:4"
+   ],
+   "hadithId": 10948,
+   "reason": "المعنى والعدد مطابقان لكن لفظ «سبحان الله والحمد لله والله أكبر» ليس بنصه"
+  },
+  {
+   "refs": [
+    "after_prayer:7"
+   ],
+   "hadithId": null,
+   "reason": "«يحيي ويميت» بعد المغرب والصبح غير موجودة"
+  },
+  {
+   "refs": [
+    "hisn_27:1"
+   ],
+   "hadithId": 3293,
+   "reason": "نص التطبيق يضيف بعد الدعاء كلامًا ليس من الحديث («وما ندم من استخار…»)، فلا يُنسب للبخاري"
+  },
+  {
+   "refs": [
+    "hisn_30:1",
+    "hisn_81:1",
+    "hisn_133:2"
+   ],
+   "hadithId": null,
+   "reason": "لا يوجد نص مطابق (مثلًا: «أعوذ بالله من الشيطان» دون «الرجيم» في حديث 3578)"
+  },
+  {
+   "refs": [
+    "hisn_43:1",
+    "hisn_68:1",
+    "hisn_68:2",
+    "hisn_108:1",
+    "hisn_54:2",
+    "hisn_54:3",
+    "hisn_96:1",
+    "hisn_133:8",
+    "hisn_133:12",
+    "hisn_133:19"
+   ],
+   "hadithId": null,
+   "reason": "اللفظ في الحديث مختلف (ألفاظ مغيرة أو ناقصة)"
+  },
+  {
+   "refs": [
+    "hisn_47:1"
+   ],
+   "hadithId": 66082,
+   "reason": "«أعيذكما» ليست في الحديث («أعوذ»)"
+  },
+  {
+   "refs": [
+    "hisn_50:3"
+   ],
+   "hadithId": 6273,
+   "reason": "الحديث بصيغة حوار، لا بنص الذكر"
+  },
+  {
+   "refs": [
+    "hisn_53:1",
+    "hisn_58:1",
+    "hisn_60:1"
+   ],
+   "hadithId": null,
+   "reason": "لا حديث في القاعدة يطابق الذكر في موضعه"
+  },
+  {
+   "refs": [
+    "hisn_77:1"
+   ],
+   "hadithId": 3433,
+   "reason": "الحديث في تشميت المسلم لا في غير المسلم"
+  },
+  {
+   "refs": [
+    "hisn_44:2"
+   ],
+   "hadithId": null,
+   "reason": "«الأذان» ليست ذكرًا"
+  },
+  {
+   "refs": [
+    "hisn_135:2"
+   ],
+   "hadithId": 5382,
+   "reason": "«في السجود» مطابقة حرفية فقط لأحاديث في موضوع آخر"
+  },
+  {
+   "refs": [
+    "hisn_100:1"
+   ],
+   "hadithId": 3058,
+   "reason": "الحكم «صحيحان» لحديثين في صف واحد"
+  },
+  {
+   "refs": [
+    "hisn_100:2"
+   ],
+   "hadithId": 3492,
+   "reason": "الحكم «حسن غريب» خارج الدرجات المقبولة"
+  },
+  {
+   "refs": [
+    "morning:29",
+    "evening:28"
+   ],
+   "hadithId": 65905,
+   "reason": "تعارض مع مرجع التطبيق «الترمذي» (انظر أدناه)"
+  }
+ ],
+ "ownerNotes": [
+  "hisn_107:3: نص التطبيق يقول «عبد الله بن عمر» وحديث HadeethEnc (5808) «عبد الله بن عمرو».",
+  "morning:29 و evening:28: مرجع التطبيق «الترمذي» بعدد ١٠٠، وحديث المئة في HadeethEnc (65905) «متفق عليه»؛ لم يُضف شيء.",
+  "أعداد: after_prayer:2 في نصه «[ثلاثا]» ولا يذكرها الحديث 65102؛ morning:31 و tasbeeh:5 بعدد ١٠٠ ولا يذكره الحديث 4826؛ morning:25 و evening:26 بعدد ٣ ولا يذكره الحديث 10576.",
+  "hisn_27:1: نص الاستخارة في التطبيق تتبعه عبارة «وما ندم من استخار الخالق…» وليست من حديث البخاري؛ يحسن فصلها."
+ ]
+}

@@ -302,7 +302,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       expect(find.text('This session'), findsOneWidget);
-      expect(find.text('Wrong word'), findsWidgets);
+      expect(find.text('Check this word'), findsWidgets);
       expect(find.textContaining('A mirror, not a judge'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Recite again'));
@@ -407,6 +407,36 @@ void main() {
       find.textContaining('load · TilawaLoadError: model missing'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('when the listener’s page dies, trying again makes a new one', (
+    tester,
+  ) async {
+    viewport(tester);
+    final backend = _FakeBackend();
+    await tester.pumpWidget(host(backend));
+    await boot(tester);
+    await tester.tap(find.bySemanticsLabel('Start reciting'));
+    await tester.pump();
+    final dead = backend.listener;
+
+    dead.controller.add(
+      const TilawaFailure(
+        stage: 'load',
+        name: TilawaFailure.pageGone,
+        message: 'crashed',
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('The listener stopped'), findsOneWidget);
+    expect(dead.controller.isClosed, isTrue);
+
+    await tester.tap(find.text('Try again'));
+    await boot(tester);
+    expect(backend.listeners, hasLength(2));
+    expect(backend.listener.loaded, TilawaTier.full);
+    expect(find.bySemanticsLabel('Start reciting'), findsOneWidget);
   });
 
   testWidgets('the download card offers full and lite and starts one', (

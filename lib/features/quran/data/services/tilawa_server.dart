@@ -7,7 +7,7 @@ import '../../../../core/utils/app_logger.dart';
 /// WebView finds its page and files where it expects them.
 ///
 /// It stands in for tilawa.dev: `/` is the listener page, `/host.js` the
-/// bundled engine and `/v1/...` the files [TilawaStore] downloaded. Serving
+/// bundled engine and `/v3/...` the files [TilawaStore] downloaded. Serving
 /// over `http://127.0.0.1` also makes the page a secure context, which the
 /// microphone requires, without any file ever leaving the device. It listens
 /// on loopback only and serves nothing outside [mirror].
@@ -35,8 +35,8 @@ class TilawaServer {
 
   Uri get origin => Uri.parse('http://127.0.0.1:${_server.port}/');
 
-  /// Where the listener expects tilawa.dev/v1/ to be.
-  String get assetBase => '${origin}v1/';
+  /// Where the listener expects tilawa.dev/v3/ to be.
+  String get assetBase => '${origin}v3/';
 
   Future<void> _handle(HttpRequest request) async {
     final response = request.response;
@@ -55,7 +55,7 @@ class TilawaServer {
         );
       } else if (path == '/host.js') {
         _text(response, 'text/javascript; charset=utf-8', _hostJs);
-      } else if (path.startsWith('/v1/')) {
+      } else if (path.startsWith('/v3/')) {
         await _file(request, response, path.substring(4));
       } else {
         response.statusCode = HttpStatus.notFound;

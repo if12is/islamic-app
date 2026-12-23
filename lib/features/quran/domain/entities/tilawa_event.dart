@@ -107,6 +107,11 @@ sealed class TilawaEvent {
           expected: WordPosition.fromJson(json['expected']),
           observed: top == null ? null : WordPosition.fromJson(top['word']),
           confidence: (top?['confidence'] as num?)?.toDouble() ?? 0,
+          withdrawn: [
+            if (json['withdrawn'] case final List list)
+              for (final item in list)
+                if (WordPosition.fromJson(item) case final at?) at,
+          ],
         );
       case 'checker':
         final kind = mistakeKindFrom(json['errorClass'] as String?);
@@ -125,6 +130,7 @@ sealed class TilawaEvent {
           kind: kind,
           location: location,
           confidence: (json['confidence'] as num?)?.toDouble() ?? 0,
+          due: json['due'] == true,
         );
       case 'done':
         final list = json['mistakes'];
@@ -193,7 +199,12 @@ class TilawaPosition extends TilawaEvent {
     required this.confidence,
     this.spanStart,
     this.spanEnd,
+    this.withdrawn = const [],
   });
+
+  /// Words shown as recited earlier that were not: the reciter began at
+  /// another verse than the engine first thought.
+  final List<WordPosition> withdrawn;
 
   final TrackState state;
 
@@ -217,7 +228,12 @@ class TilawaChecker extends TilawaEvent {
     required this.kind,
     required this.location,
     this.confidence = 0,
+    this.due = false,
   });
+
+  /// An omission the reciter has already read on past. Worth showing at once
+  /// as a word still owed, and taken back if they return for it.
+  final bool due;
 
   final String id;
   final CheckerState state;
@@ -246,6 +262,10 @@ class TilawaFailure extends TilawaEvent {
     required this.name,
     required this.message,
   });
+
+  /// The [name] of a failure where the page the listener ran in died, and only
+  /// a new listener can start again.
+  static const String pageGone = 'PageGone';
 
   /// `load`, `microphone` or `stop`.
   final String stage;

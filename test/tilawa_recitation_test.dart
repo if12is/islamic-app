@@ -199,6 +199,76 @@ void main() {
       expect(progress.wrongCount, 0);
     });
 
+    test('a word read past is owed at once, and forgiven on return', () {
+      final progress = PassageProgress(
+        surah: 114,
+        words: {
+          1: ['قل', 'أعوذ', 'برب', 'الناس'],
+          2: ['ملك', 'الناس'],
+        },
+      );
+      TilawaChecker omission(CheckerState state, {bool due = false}) =>
+          TilawaChecker(
+            id: 'm1',
+            state: state,
+            kind: MistakeKind.omittedWord,
+            location: const WordPosition(114, 1, 3),
+            confidence: 0.9,
+            due: due,
+          );
+      const past = TilawaPosition(
+        state: TrackState.locked,
+        expected: null,
+        observed: WordPosition(114, 2, 2),
+        spanStart: WordPosition(114, 1, 1),
+        spanEnd: WordPosition(114, 2, 2),
+        confidence: 1,
+      );
+
+      expect(progress.apply(omission(CheckerState.suspected)), isFalse);
+      expect(
+        progress.apply(omission(CheckerState.suspected, due: true)),
+        isTrue,
+      );
+      progress.apply(past);
+      expect(progress.statusAt(2), WordStatus.unverified);
+      expect(progress.statusAt(1), WordStatus.recited);
+
+      progress.apply(omission(CheckerState.resolved));
+      expect(progress.statusAt(2), WordStatus.recited);
+    });
+
+    test('words the tracker takes back go dark again', () {
+      final event =
+          TilawaEvent.parse(
+                '{"t":"position","state":"locked","expected":null,'
+                '"withdrawn":[{"s":114,"a":1,"w":1}],"observed":[{"word":'
+                '{"s":114,"a":2,"w":2},"span":{"start":{"s":114,"a":2,"w":1},'
+                '"end":{"s":114,"a":2,"w":2}},"confidence":1}]}',
+              )!
+              as TilawaPosition;
+      expect(event.withdrawn, const [WordPosition(114, 1, 1)]);
+      final progress = PassageProgress(
+        surah: 114,
+        words: {
+          1: ['قل', 'أعوذ', 'برب', 'الناس'],
+          2: ['ملك', 'الناس'],
+        },
+      )..apply(
+        const TilawaPosition(
+          state: TrackState.locked,
+          expected: null,
+          observed: WordPosition(114, 1, 2),
+          spanStart: WordPosition(114, 1, 1),
+          spanEnd: WordPosition(114, 1, 2),
+          confidence: 1,
+        ),
+      );
+      expect(progress.statusAt(0), WordStatus.recited);
+      progress.apply(event);
+      expect(progress.statusAt(0), isNot(WordStatus.recited));
+    });
+
     test('ignores another surah and clamps a word past the ayah end', () {
       final progress = _passage();
       final other = jsonEncode({

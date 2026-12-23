@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/azkar/data/tasbeeh_store.dart';
+import '../../features/hadith/data/hadith_favourites_store.dart';
 import '../constants/app_constants.dart';
 import '../utils/app_logger.dart';
 
@@ -109,6 +110,7 @@ class BackupService {
     // Every earlier place read from, and the pinned wird among them.
     'reading_history_v1',
     'location_is_manual',
+    HadithFavouritesStore.key,
   ];
 
   /// Whether a key belongs in the backup.

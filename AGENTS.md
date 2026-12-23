@@ -114,6 +114,17 @@ lib/features/<name>/
    (0 dashboard, 1 Quran, 2 azkar, 3 wird, 4 prayer times). Qibla opens from the dashboard. Settings is pushed.
 4. Data sources: prayer times calculated locally by `PrayerCalculationService` (Aladhan is a fallback only); Quran text, pages, and juz from the bundled `quran` package; tafsir from AlQuran Cloud (cached in Hive for good); verse audio from `cdn.islamic.network`; Azkar from bundled JSON + GitHub JSON.
 
+### Azkar sources (HadeethEnc)
+
+A dhikr card shows «رواه مسلم · صحيح» and opens «مصدر الذكر وشرحه» for items mapped in
+`tool/data/azkar_hadith_map.json` (`<chapter id>:<item id>` → hadith id, relation `same context` |
+`wording only`, a hash of the text and count, a reason). The map is reviewed by hand: the whole dhikr
+must be in the hadith, the grade صحيح or حسن, the repeat count must not differ, and an existing
+`reference` must agree. `tool/sync_azkar_sources.py --ar … --en …` copies the database fields
+verbatim into `assets/data/azkar_sources.json` and writes `docs/AZKAR_SOURCES_REVIEW.md`; never edit
+either by hand, and never type a grade or attribution from memory. If a dhikr's text changes, its
+hash no longer matches and the line disappears until it is reviewed again.
+
 ### Design system (read this before touching any screen)
 
 `lib/core/theme/design_tokens.dart` is the only place a colour may be declared. `AppTokens` is a
@@ -282,10 +293,10 @@ known place) fall back to the geocoder, then to the stored label.
 
 ### Recitation check (experimental)
 
-Listening is done by [Tilawa](https://github.com/yazinsai/tilawa) (`@tilawa/core` 1.x, MIT code, CC BY 4.0
-model weights), an on-device streaming engine that follows the reciter word by word and flags memorisation
+Listening is done by [Tilawa](https://github.com/yazinsai/tilawa) (`@tilawa/core` 2.5.1 with the v3 models, code and
+weights MIT), an on-device streaming engine that follows the reciter word by word and flags memorisation
 slips (wrong / missed / extra word, skipped passage). It is JavaScript, so `TilawaEngine`
-(`data/services/tilawa_engine.dart`) runs it in a hidden `WebView` that `RecitationPage` keeps in its tree;
+(`data/services/tilawa_engine.dart`) runs it in a hidden `WebView` that the page keeps in its tree;
 the page is loaded with base URL `https://tilawa.dev/` so it is a secure context (the microphone needs one)
 and same-origin with the model files. The bundle is `assets/tilawa/host.js`, **generated** from
 `tool/tilawa` (`cd tool/tilawa && npm install && npm run build`); do not hand-edit it. Bump
@@ -294,22 +305,34 @@ Messages cross the `TilawaChannel` JavaScript channel as JSON and are parsed by 
 (`domain/entities/tilawa_event.dart`); `PassageProgress` (pure Dart, unit-tested) turns them into per-word
 status. Audio is captured and recognised in the WebView and never uploaded. Nothing downloads quietly: on
 first use the page asks Full or Lite, then `TilawaStore` fetches that tier's files once (shared ORT `jsep`
-wasm + mjs + reference ≈ 33 MB, plus the model: lite ≈ 25 MB, full ≈ 68 MB) from tilawa.dev into the app support folder, sha256-checked, under the same layout
-as `https://tilawa.dev/v1/`. `TilawaServer` then serves that folder and the page from `http://127.0.0.1:<port>`
+wasm + mjs + reference ≈ 37 MB, plus the model: lite ≈ 25 MB, full ≈ 68 MB) from tilawa.dev into the app support folder, sha256-checked, under the same layout
+as `https://tilawa.dev/v3/`. `TilawaServer` then serves that folder and the page from `http://127.0.0.1:<port>`
 (a secure context, so the microphone works; Android cleartext is allowed for loopback only, iOS via
 `NSAllowsLocalNetworking`), and the listener runs with `assetBase` pointing at it, so it works fully offline.
 File names and sizes in `TilawaStore.files` must match the published ones; update them when bumping
 `@tilawa/core`/`onnxruntime-web` (the `ortVersion` constant too).
 Android still needs the OS `RECORD_AUDIO` grant, which `TilawaEngine.start` obtains through `record`.
 How slips are shown was tuned on real recitations (Alafasy/Husary/Minshawy An-Nas, spliced and with noise):
-`host.js` uses `confirm: delay 2000 ms` and `minConfidence 0.75` (confirming on the next word, or a lower floor, gave
-false mistakes under noise), and `PassageProgress` colours words from the engine's *span* only for locked positions
+`host.js` confirms on the next word at `minConfidence 0.6` (measured with the v3 models on 138 takes: no false warning,
+74 of 90 slips, shown in about 2 s; see the comment there), and `PassageProgress` colours words from the engine's *span* only for locked positions
 at confidence >= 0.7, turns a word green only two words behind the span end, shows only *confirmed* mistakes, and
 shows words the reciter moved past unheard as "not heard clearly" instead of correct. `test/tilawa_replay_test.dart`
 replays captured engine traces (`test/fixtures/tilawa`) through it. The engine misses an omission at the very end
 of an ayah, and a repeated ending (like "الناس" in An-Nas) can be matched to the wrong place.
 Only hifz slips are detected, not tajweed, and the screen says so. Never use the 0.x models (NPL-1.2,
 non-commercial). Web / desktop have no WebView here, so the page shows "unavailable" there.
+
+**Where it happens.** Reciting is a mode of the Mushaf page, not a page of its own: `SurahReaderPage` owns a
+`RecitationSession` (`presentation/controllers/`), swaps its toolbar for `RecitationBar`, and wraps each paragraph in
+a `RecitationLayer`, which *paints* covers and tints over the text. Never hide a word by changing its style: a surah is
+one paragraph, and that lays all of it out again on every word. The verse menu, the toolbar and memorisation items all
+open it (`SurahReaderPage(recite: …)`). `RecitationPage` stays for "which verse is this?" and for the other readings,
+because the engine knows the Hafs text only.
+
+`telemetry: false` in `host.js` is a promise, not a preference: the library reports usage counts by default since 2.3,
+and the app says nothing leaves the phone. `test/tilawa_store_upgrade_test.dart` fails if it goes. The wording is
+"check this word", never "wrong": the engine errs, and this is the Quran. The native Android SDK
+(`dev.tilawa:tilawa-android`) was looked at and left: it adds 38 MB per ABI and runs its engine in an interpreter.
 
 ### Dua library and shareable cards
 
@@ -408,6 +431,21 @@ bundled or imported — gets its own channel via `adhanChannelFor`.
   versions weekly. The Arabic works are missing from the site's `translations/list`; their keys are
   in `QuranEncWork`.
 - **Preview:** `site_preview.dart` takes `p=tafsir|tafsir_library|meanings&s=18&v=45`.
+
+## Hadith of the day and hadith library (HadeethEnc.com)
+
+`lib/features/hadith/`, fully offline. Data in `assets/data/hadith/` is **generated** by
+`python3 tool/sync_hadith.py [ar.sqlite en.sqlite]` (no arguments downloads them): an
+index plus 200-hadith text chunks. Never edit those files or a hadith's text.
+
+* Terms of the source: text verbatim; «HadeethEnc.com», grade and attribution beside every
+  hadith; version kept; free access. The picture card therefore has no source-line switch.
+* Only sahih / hasan and their qualified forms ship; weak, mixed, partial ("صحيح دون …")
+  and unruled ones are excluded and listed by the script.
+* The daily card picks from `tool/data/daily_hadith_ids.json`, a **hand-reviewed** list
+  (general ≤ 220 characters; Ramadan, last ten, Dhul-Hijjah and Friday pools). After a data
+  update the script fails if an id is gone, too long or (general) no longer plainly sahih.
+  Read every hadith before adding it: nothing that needs context to stand alone.
 
 ## Keep Flutter and packages current
 

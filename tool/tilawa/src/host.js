@@ -30,11 +30,15 @@ const memoryStorage = () => ({
   keys: async () => [],
 });
 
-// Measured on real recitations (three reciters, clean and noisy): confirming
-// after a short delay with a 0.75 floor gave no false "mistake" on correct
-// recitation even with heavy noise, while still catching a skipped or wrong
-// verse. Confirming on the next word, or a lower floor, did give false ones.
-const POLICY = { confirm: { after: "delay", ms: 2000 }, minConfidence: 0.75 };
+// Measured on the v3 lite model with 138 takes, 104 minutes: Alafasy, Husary's
+// teaching Mushaf and a low-quality Minshawy, clean, noisy and cut to a
+// phone's band, 90 of them with a word left out, swapped or a verse skipped.
+// No false warning on any correct take, 74 of the 90 caught, and shown about
+// two seconds after the slip. The first generation's lite model caught the same
+// 74 but took twelve seconds (its full model caught 82, as slowly); waiting a
+// fixed delay, or a 0.75 floor, catches 65 to 69. Pronunciation Mode stays off:
+// it flagged 11 of 12 clean takes by professional reciters.
+const POLICY = { confirm: { after: "next-word" }, minConfidence: 0.6 };
 
 // ---------------------------------------------------------------------------
 // Listening, made light enough for a mid-range phone.
@@ -208,6 +212,9 @@ const onEvent = (e) => {
       t: "position",
       state: e.state,
       expected: slimWord(e.expected),
+      // Words shown as recited that the tracker has taken back: the reciter
+      // turned out to be somewhere else in the passage.
+      withdrawn: (e.withdrawn || []).map(slimWord),
       observed: e.observed.slice(0, 1).map((o) => ({
         word: slimWord(o.word),
         // The words the engine currently believes were recited, first to last.
@@ -223,6 +230,9 @@ const onEvent = (e) => {
       errorClass: e.errorClass,
       location: slimWord(e.location),
       confidence: e.confidence,
+      // An omission the reciter has already read on past: shown at once as a
+      // word still owed, and taken down if they go back for it.
+      due: e.due === true,
     });
   }
 };
@@ -245,6 +255,11 @@ window.host = {
         // the interface stops while a window is being computed, and on a phone
         // short of graphics memory the whole app goes with it.
         providers: ["wasm"],
+        // The library reports anonymous usage counts to its authors unless
+        // told not to. The app promises that nothing leaves the phone.
+        telemetry: false,
+        // Only Pronunciation Mode uses the word verifier, and it is not on.
+        wordVerifier: false,
         onProgress: (p) => post({ t: "progress", stage: p.stage, fraction: p.fraction, fromCache: p.fromCache }),
       });
       post({ t: "ready", tier: tilawa.model.tier, backend: tilawa.model.backend });

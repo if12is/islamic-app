@@ -56,6 +56,14 @@ const Map<String, String> kEnAzkar = {
   'dua_share_more': 'Show all',
   'dua_share_less': 'Show less',
   'dua_share_load_failed': 'The dua library could not be opened',
+  'azkar_source_title': 'Source and explanation',
+  'azkar_source_attribution': 'Narrated',
+  'azkar_source_grade': 'Grade',
+  'azkar_source_explanation': 'Explanation',
+  'azkar_source_wording': 'Wording',
+  'azkar_source_wording_note':
+      'This hadith is the source of the words only; it does not assign them to this occasion.',
+  'azkar_source_credit': 'Source: HadeethEnc.com',
 };
 
 const Map<String, String> kArAzkar = {
@@ -109,4 +117,12 @@ const Map<String, String> kArAzkar = {
   'dua_share_more': 'عرض الكل',
   'dua_share_less': 'عرض أقل',
   'dua_share_load_failed': 'تعذّر فتح مكتبة الأدعية',
+  'azkar_source_title': 'مصدر الذكر وشرحه',
+  'azkar_source_attribution': 'التخريج',
+  'azkar_source_grade': 'الحكم',
+  'azkar_source_explanation': 'الشرح',
+  'azkar_source_wording': 'مصدر اللفظ',
+  'azkar_source_wording_note':
+      'هذا الحديث مصدر لِلَفظ الذكر فقط، وليس فيه تخصيصه بهذا الموضع.',
+  'azkar_source_credit': 'المصدر: HadeethEnc.com',
 };

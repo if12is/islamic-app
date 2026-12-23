@@ -19,7 +19,8 @@
 //   p=         reader | recitation | recitation_done | identify | hifz | qibla |
 //              hijri | monthly | mosques | prayer_settings | travel | settings |
 //              notifications | zakat | haramain | broadcasts | player | quiz | gallery |
-//              dua_library | dua_category | dua_morning | dua_custom | dua_card
+//              dua_library | dua_category | dua_morning | dua_custom | dua_card |
+//              hadith (id=N) | hadith_library
 //   c=         dua_category: the shelf id (default rizq)
 //   audio=1    a surah is playing (mini-player visible)
 //   s=18&v=1   reader: surah and verse
@@ -74,6 +75,8 @@ import 'package:islamic_app/core/services/notification_router.dart';
 import 'package:islamic_app/features/home/data/custom_wird_store.dart';
 import 'package:islamic_app/features/home/domain/custom_wird.dart';
 import 'package:islamic_app/features/home/presentation/providers/ayah_provider.dart';
+import 'package:islamic_app/features/hadith/presentation/pages/hadith_library_page.dart';
+import 'package:islamic_app/features/hadith/presentation/pages/hadith_page.dart';
 import 'package:islamic_app/features/haramain/data/haramain_schedule_repository.dart';
 import 'package:islamic_app/features/haramain/domain/haramain_week.dart';
 import 'package:islamic_app/features/haramain/presentation/pages/haramain_imams_page.dart';
@@ -102,6 +105,7 @@ import 'package:islamic_app/features/quran/domain/entities/hifz_item.dart';
 import 'package:islamic_app/features/quran/domain/entities/khatmah_plan.dart';
 import 'package:islamic_app/features/quran/domain/entities/passage_progress.dart';
 import 'package:islamic_app/features/quran/domain/entities/tilawa_event.dart';
+import 'package:islamic_app/features/quran/presentation/controllers/recitation_session.dart';
 import 'package:islamic_app/features/quran/presentation/pages/hifz_page.dart';
 import 'package:islamic_app/features/quran/presentation/pages/hifz_quiz_page.dart';
 import 'package:islamic_app/features/quran/presentation/pages/now_playing_page.dart';
@@ -971,6 +975,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         if (_audio) surahAudioProvider.overrideWith(_FakeSurah.new),
+        tilawaBackendProvider.overrideWithValue(_FakeBackend()),
         if (_q['sim'] == '1')
           quranAudioProvider.overrideWith(_FakeVerseAudio.new),
         if (_q['h'] != null) seasonalNowProvider.overrideWithValue(_fakeNow),
@@ -1046,6 +1051,20 @@ Future<void> main() async {
         widget = SurahReaderPage(
           surahNumber: _surah,
           initialVerse: int.tryParse(_q['v'] ?? ''),
+        );
+      case 'reader_recite':
+        // Reciting in the Mushaf page: `s`, `v` and `to`; `stop=N` halts the
+        // scripted reciter after N words.
+        final from = int.tryParse(_q['v'] ?? '') ?? 1;
+        widget = SurahReaderPage(
+          surahNumber: _surah,
+          initialVerse: from,
+          recite: RecitationPassage(
+            _surah,
+            from,
+            int.tryParse(_q['to'] ?? '') ??
+                QuranLocalService.surahInfo(_surah).versesCount,
+          ),
         );
       case 'recitation':
         widget = RecitationPage(
@@ -1134,6 +1153,10 @@ Future<void> main() async {
         ProviderScope.containerOf(
           ctx,
         ).read(mainTabIndexProvider.notifier).setIndex(4);
+      case 'hadith':
+        widget = HadithPage(id: int.tryParse(_q['id'] ?? '') ?? 4196);
+      case 'hadith_library':
+        widget = const HadithLibraryPage();
       case 'dua_library':
         widget = const DuaShareLibraryPage();
       case 'dua_category':
