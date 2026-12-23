@@ -1015,21 +1015,6 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
             // the stack ended with the text, and the bar floated with it.
             fit: StackFit.expand,
             children: [
-              // The listener's own page has to be alive to listen; it draws
-              // nothing.
-              if (_recitation case final session?)
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  width: 1,
-                  height: 1,
-                  child: IgnorePointer(
-                    child: ListenableBuilder(
-                      listenable: session,
-                      builder: (_, _) => session.engineView,
-                    ),
-                  ),
-                ),
               if (_loading)
                 Center(
                   child: _ChromeTheme(
@@ -1190,6 +1175,22 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                   child: _EditionNotice(
                     palette: palette,
                     edition: settings.edition,
+                  ),
+                ),
+              // The listener's own page has to be alive to listen; it draws
+              // nothing. Last, because on Android whatever is painted over a
+              // platform view loses the page behind it, and the glass its blur.
+              if (_recitation case final session?)
+                Positioned(
+                  left: 0,
+                  bottom: 0,
+                  width: 1,
+                  height: 1,
+                  child: IgnorePointer(
+                    child: ListenableBuilder(
+                      listenable: session,
+                      builder: (_, _) => session.engineView,
+                    ),
                   ),
                 ),
             ],

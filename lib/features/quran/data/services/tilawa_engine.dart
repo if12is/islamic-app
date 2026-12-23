@@ -7,6 +7,7 @@ import 'package:record/record.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../../../../core/services/webview_guard.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../domain/entities/tilawa_event.dart';
 import 'tilawa_backend.dart';
@@ -33,6 +34,7 @@ class TilawaEngine implements TilawaListener {
       unawaited(platform.setMediaPlaybackRequiresUserGesture(false));
     }
     _controller = controller;
+    _unwatch = WebViewGuard.watch(controller, _onGone);
   }
 
   static const String _channelName = 'TilawaChannel';
@@ -49,6 +51,10 @@ class TilawaEngine implements TilawaListener {
   Completer<void>? _booted;
   TilawaServer? _server;
   bool _disposed = false;
+  late final VoidCallback _unwatch;
+
+  /// The page's process ended: nothing sent to it will ever be answered.
+  bool _gone = false;
 
   @override
   Stream<TilawaEvent> get events => _events.stream;
@@ -73,6 +79,19 @@ class TilawaEngine implements TilawaListener {
     _events.add(event);
   }
 
+  void _onGone({required bool crashed}) {
+    _gone = true;
+    if (!_disposed) {
+      _events.add(
+        TilawaFailure(
+          stage: 'load',
+          name: TilawaFailure.pageGone,
+          message: crashed ? 'crashed' : 'out of memory',
+        ),
+      );
+    }
+  }
+
   Future<void> _ensureBooted() async {
     final existing = _booted;
     if (existing != null) {
@@ -87,10 +106,14 @@ class TilawaEngine implements TilawaListener {
     );
     _server = server;
     await _controller.loadRequest(server.origin);
-    return booted.future.timeout(const Duration(seconds: 20));
+    // A slow phone can take half a minute to start its first web page.
+    return booted.future.timeout(const Duration(seconds: 60));
   }
 
   Future<void> _call(String expression) async {
+    if (_gone) {
+      return;
+    }
     try {
       await _controller.runJavaScript(expression);
     } catch (e, stack) {
@@ -117,7 +140,7 @@ class TilawaEngine implements TilawaListener {
       _booted = null;
       await _server?.close();
       _server = null;
-      if (_events.isClosed) {
+      if (_gone || _events.isClosed) {
         return;
       }
       _events.add(
@@ -158,6 +181,7 @@ class TilawaEngine implements TilawaListener {
     if (_disposed) {
       return;
     }
+    _unwatch();
     if (_booted?.isCompleted == true) {
       await _call('window.host.dispose()');
     }

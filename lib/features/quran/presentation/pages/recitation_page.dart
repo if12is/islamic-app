@@ -212,15 +212,6 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
               : null,
       body: Stack(
         children: [
-          // The engine's WebView has to be alive to listen; it draws nothing.
-          if (_session.hasEngine)
-            Positioned(
-              left: 0,
-              top: 0,
-              width: 1,
-              height: 1,
-              child: IgnorePointer(child: _session.engineView),
-            ),
           Builder(
             builder: (context) {
               final padding = AppScaffold.scrollPaddingOf(
@@ -303,6 +294,16 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
               );
             },
           ),
+          // The engine's WebView has to be alive to listen; it draws nothing.
+          // Last, so no glass is painted over a platform view.
+          if (_session.hasEngine)
+            Positioned(
+              left: 0,
+              bottom: 0,
+              width: 1,
+              height: 1,
+              child: IgnorePointer(child: _session.engineView),
+            ),
         ],
       ),
     );
@@ -339,10 +340,7 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
           TilawaErrorCard(
             messageKey: _session.errorKey!,
             detail: _session.errorDetail,
-            onRetry:
-                phase == RecitationPhase.failed && _session.hasEngine
-                    ? _session.retryLoad
-                    : null,
+            onRetry: _session.canRetry ? _session.retryLoad : null,
           ),
         ),
       if (phase == RecitationPhase.ready || listening) ...[

@@ -136,6 +136,9 @@ class RecitationSession extends ChangeNotifier {
   Widget get engineView => _engine?.view ?? const SizedBox.shrink();
   bool get hasEngine => _engine != null;
 
+  /// Whether trying again could work: not where the phone cannot listen at all.
+  bool get canRetry => _phase == RecitationPhase.failed && _backend.isSupported;
+
   int bytesFor(TilawaTier tier) => _backend.totalBytesFor(tier);
 
   void _changed() {
@@ -147,6 +150,14 @@ class RecitationSession extends ChangeNotifier {
   void _attach(TilawaListener listener) {
     _engine = listener;
     _events = listener.events.listen(_onEvent);
+  }
+
+  /// Let go of the listener: its page leaves the tree with it.
+  void _detach() {
+    unawaited(_events?.cancel());
+    unawaited(_engine?.dispose());
+    _events = null;
+    _engine = null;
   }
 
   /// Load the listener if everything is already on the phone; otherwise ask
@@ -258,10 +269,16 @@ class RecitationSession extends ChangeNotifier {
     final denied =
         failure.name == 'MicrophoneError' &&
         failure.message.toLowerCase().contains('denied');
+    final gone = failure.name == TilawaFailure.pageGone;
     errorKey =
-        failure.stage != 'load' && denied
+        gone
+            ? 'recite_page_gone'
+            : failure.stage != 'load' && denied
             ? 'recite_no_permission'
             : 'recite_failed';
+    if (gone) {
+      _detach();
+    }
     // A failed load leaves nothing to listen with; anything else can be
     // retried straight away.
     _phase =
@@ -311,6 +328,9 @@ class RecitationSession extends ChangeNotifier {
     _phase = RecitationPhase.checking;
     errorKey = null;
     loadFraction = 0;
+    // A page that failed to load may never load; a new one starts clean.
+    _detach();
+    _attach(_backend.createListener());
     _changed();
     await _prepare();
   }

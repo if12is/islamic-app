@@ -6,6 +6,8 @@ library;
 
 const Map<String, String> kEnQuran = {
   // Reciting in the Mushaf page.
+  'recite_page_gone':
+      'The listener stopped, most likely because the phone ran short of memory. Close other apps and try again.',
   'recite_scope_verse': 'This verse',
   'recite_scope_page': 'To end of page',
   'recite_scope_surah': 'To end of surah',
@@ -63,6 +65,8 @@ const Map<String, String> kEnQuran = {
 };
 
 const Map<String, String> kArQuran = {
+  'recite_page_gone':
+      'توقّف المستمع، والأغلب أن ذاكرة الهاتف لم تكفِ. أغلق التطبيقات الأخرى وحاول مرة أخرى.',
   'recite_scope_verse': 'هذه الآية',
   'recite_scope_page': 'لآخر الصفحة',
   'recite_scope_surah': 'لآخر السورة',

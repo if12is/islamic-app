@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -322,11 +323,12 @@ class RenderRecitationLayer extends RenderProxyBox {
     super.paint(context, offset);
 
     // Over the text: covers, and the line under a word not heard clearly.
+    final visible = _visible(progress);
     int? from;
     int? to;
     void cover() {
       if (from != null) {
-        _cover(canvas, offset, from!, to!);
+        _cover(canvas, offset, from!, to!, visible);
       }
       from = null;
     }
@@ -368,7 +370,62 @@ class RenderRecitationLayer extends RenderProxyBox {
     line.bottom - line.height * 0.07,
   );
 
-  void _cover(Canvas canvas, Offset offset, int start, int end) {
+  /// Where words can be read: those already heard or shown, and the text either
+  /// side of the passage. A cover never spills over these.
+  List<Rect> _visible(PassageProgress progress) {
+    if (!_concealed || _words.isEmpty) {
+      return const [];
+    }
+    final rects = <Rect>[];
+    int? from = 0;
+    var to = _words.first.start;
+    for (final word in _words) {
+      if (word.index >= progress.length) {
+        break;
+      }
+      if (_isHidden(progress.statusAt(word.index), word.index)) {
+        if (from != null && to > from) {
+          rects.addAll(_rects(from, to));
+        }
+        from = null;
+        // The number that ends a verse is not a word to protect.
+        to = word.end;
+      } else {
+        from ??= word.start;
+        to = word.end;
+      }
+    }
+    if (from != null && to > from) {
+      rects.addAll(_rects(from, to));
+    }
+    return rects;
+  }
+
+  /// The part of [strip] no readable word stands in.
+  static Iterable<Rect> _clear(Rect strip, List<Rect> visible) sync* {
+    var left = strip.left;
+    final standing = [
+      for (final rect in visible)
+        if (rect.overlaps(strip)) rect,
+    ]..sort((a, b) => a.left.compareTo(b.left));
+    for (final rect in standing) {
+      if (rect.left > left) {
+        yield Rect.fromLTRB(left, strip.top, rect.left, strip.bottom);
+      }
+      left = math.max(left, rect.right);
+    }
+    if (left < strip.right) {
+      yield Rect.fromLTRB(left, strip.top, strip.right, strip.bottom);
+    }
+  }
+
+  void _cover(
+    Canvas canvas,
+    Offset offset,
+    int start,
+    int end,
+    List<Rect> visible,
+  ) {
     final paper = Paint()..color = _ink.paper;
     final rule =
         Paint()
@@ -388,6 +445,17 @@ class RenderRecitationLayer extends RenderProxyBox {
         ),
         paper,
       );
+      // A deep kasra or a high madda leaves its line altogether, and would show
+      // beside the verse number above or below.
+      final spill = box.height * 0.16;
+      for (final strip in [
+        Rect.fromLTRB(box.left, box.top - spill, box.right, box.top),
+        Rect.fromLTRB(box.left, box.bottom, box.right, box.bottom + spill),
+      ]) {
+        for (final part in _clear(strip, visible)) {
+          canvas.drawRect(part.shift(offset), paper);
+        }
+      }
       final y = rect.top + rect.height * 0.74;
       if (rect.width > 8) {
         canvas.drawLine(

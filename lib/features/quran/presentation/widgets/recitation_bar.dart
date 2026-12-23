@@ -100,9 +100,7 @@ class RecitationBar extends StatelessWidget {
             messageKey: key,
             detail: session.errorDetail,
             onRetry:
-                phase == RecitationPhase.failed && session.hasEngine
-                    ? () => unawaited(session.retryLoad())
-                    : null,
+                session.canRetry ? () => unawaited(session.retryLoad()) : null,
           ),
         ),
       if (session.suggestsLite)

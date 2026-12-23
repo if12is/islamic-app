@@ -263,6 +263,10 @@ class TilawaFailure extends TilawaEvent {
     required this.message,
   });
 
+  /// The [name] of a failure where the page the listener ran in died, and only
+  /// a new listener can start again.
+  static const String pageGone = 'PageGone';
+
   /// `load`, `microphone` or `stop`.
   final String stage;
 
