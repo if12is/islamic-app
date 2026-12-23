@@ -19,7 +19,8 @@
 //   p=         reader | recitation | recitation_done | identify | hifz | qibla |
 //              hijri | monthly | mosques | prayer_settings | travel | settings |
 //              notifications | zakat | haramain | broadcasts | player | quiz | gallery |
-//              dua_library | dua_category | dua_morning | dua_custom | dua_card
+//              dua_library | dua_category | dua_morning | dua_custom | dua_card |
+//              hadith (id=N) | hadith_library
 //   c=         dua_category: the shelf id (default rizq)
 //   audio=1    a surah is playing (mini-player visible)
 //   s=18&v=1   reader: surah and verse
@@ -74,6 +75,8 @@ import 'package:islamic_app/core/services/notification_router.dart';
 import 'package:islamic_app/features/home/data/custom_wird_store.dart';
 import 'package:islamic_app/features/home/domain/custom_wird.dart';
 import 'package:islamic_app/features/home/presentation/providers/ayah_provider.dart';
+import 'package:islamic_app/features/hadith/presentation/pages/hadith_library_page.dart';
+import 'package:islamic_app/features/hadith/presentation/pages/hadith_page.dart';
 import 'package:islamic_app/features/haramain/data/haramain_schedule_repository.dart';
 import 'package:islamic_app/features/haramain/domain/haramain_week.dart';
 import 'package:islamic_app/features/haramain/presentation/pages/haramain_imams_page.dart';
@@ -1150,6 +1153,10 @@ Future<void> main() async {
         ProviderScope.containerOf(
           ctx,
         ).read(mainTabIndexProvider.notifier).setIndex(4);
+      case 'hadith':
+        widget = HadithPage(id: int.tryParse(_q['id'] ?? '') ?? 4196);
+      case 'hadith_library':
+        widget = const HadithLibraryPage();
       case 'dua_library':
         widget = const DuaShareLibraryPage();
       case 'dua_category':

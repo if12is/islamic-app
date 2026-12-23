@@ -55,6 +55,8 @@ import 'wird_page.dart';
 import '../../../settings/presentation/widgets/app_update_dialog.dart';
 import '../../../../shared/providers/app_update_provider.dart';
 import '../providers/daily_wird_provider.dart';
+import '../../../hadith/presentation/pages/hadith_library_page.dart';
+import '../../../hadith/presentation/widgets/hadith_of_day_card.dart';
 import '../widgets/ayah_of_day_card.dart';
 import '../widgets/daily_wird_card.dart';
 import '../widgets/last_read_card.dart';
@@ -407,6 +409,11 @@ class _HomeDashboard extends ConsumerWidget {
                           index: 5,
                           child: AyahOfDayCard(),
                         ),
+                        const SizedBox(height: AppSpacing.lg),
+                        const StaggeredEntrance(
+                          index: 6,
+                          child: HadithOfDayCard(),
+                        ),
                         if (context.isAppRtl) ...[
                           const SizedBox(height: AppSpacing.lg),
                           Center(
@@ -580,6 +587,11 @@ class _DashboardRail extends ConsumerWidget {
                   builder: (_) => const HijriCalendarPage(),
                 ),
               ),
+        ),
+        ShortcutItem(
+          icon: Icons.local_library_outlined,
+          label: context.tr('hadith_shortcut'),
+          onTap: () => HadithLibraryPage.open(context),
         ),
         // These three were whole features filed as settings, behind an
         // unlabelled 36px avatar and six hundred pixels of scrolling. Zakat is
