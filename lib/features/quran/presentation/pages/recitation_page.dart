@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/services/app_audio.dart';
-import '../../../../core/utils/app_logger.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
@@ -17,10 +15,8 @@ import '../../data/services/audio_download_service.dart';
 import '../../data/services/quran_local_service.dart';
 import '../../data/services/tilawa_backend.dart';
 import '../../data/services/tilawa_store.dart';
-import '../../domain/entities/lag_watch.dart';
 import '../../domain/entities/passage_progress.dart';
-import '../../domain/entities/recitation_summary.dart';
-import '../../domain/entities/tilawa_event.dart';
+import '../controllers/recitation_session.dart';
 import '../widgets/tilawa_cards.dart';
 import '../widgets/tilawa_identify_view.dart';
 import '../widgets/tilawa_mic_button.dart';
@@ -28,19 +24,9 @@ import '../widgets/tilawa_passage_view.dart';
 import '../widgets/tilawa_summary_card.dart';
 import 'surah_reader_page.dart';
 
-enum _Phase {
-  checking,
-  needsDownload,
-  downloading,
-  loading,
-  ready,
-  listening,
-  failed,
-}
-
 /// Recite out loud and watch the Mushaf follow you, word by word.
 ///
-/// Listening is done by [TilawaEngine]: entirely on the phone, no audio leaves
+/// Listening is done by `TilawaEngine`: entirely on the phone, no audio leaves
 /// it. Two ways in:
 ///
 ///  * a known passage — the words are hidden (Tarteel-style, switchable) and
@@ -85,198 +71,48 @@ class RecitationPage extends ConsumerStatefulWidget {
   ConsumerState<RecitationPage> createState() => _RecitationPageState();
 }
 
-/// The live meter's inputs, kept apart from the page state so the ten-a-second
-/// level events repaint the mic and the status card only.
-class _Live {
-  const _Live(this.db, this.lagMs);
-
-  final double db;
-  final int? lagMs;
-}
-
 class _RecitationPageState extends ConsumerState<RecitationPage> {
-  late final TilawaBackend _backend =
-      widget.backend ?? const DeviceTilawaBackend();
-  TilawaListener? _engine;
-  StreamSubscription<TilawaEvent>? _sub;
+  late final RecitationSession _session = RecitationSession(
+    widget.backend ?? ref.read(tilawaBackendProvider),
+    passage: widget.startInIdentifyMode ? null : _passage,
+    lagSustain: widget.lagSustain,
+  )..addListener(_onSession);
 
-  _Phase _phase = _Phase.checking;
-  double _loadFraction = 0;
-  double _downloadFraction = 0;
-  StreamSubscription<TilawaDownloadProgress>? _download;
-  String? _errorKey;
+  RecitationPassage get _passage =>
+      RecitationPassage(widget.surahNumber, widget.fromAyah, widget.toAyah);
 
-  /// The engine's own words for what went wrong, shown small under the
-  /// message so a failure on a phone can be reported precisely.
-  String? _errorDetail;
-
-  final ValueNotifier<_Live> _live = ValueNotifier(const _Live(-90, null));
-
-  /// The model the listener is running on, once loaded.
-  TilawaTier? _tier;
-  late final LagWatch _lag = LagWatch(sustain: widget.lagSustain);
-  bool _lagHintDismissed = false;
-
-  bool _identify = false;
-  late PassageProgress _progress;
+  bool get _identify => _session.passage == null;
+  PassageProgress get _progress => _session.progress!;
 
   /// Tarteel-style: words stay hidden until they are recited.
   bool _concealed = true;
   bool _firstLetterHint = false;
 
-  /// Free recitation: the verses heard, newest last.
-  final List<(int, int)> _trail = [];
-  List<TilawaMistake>? _finalMistakes;
-  RecitationSummary? _summary;
-
   final ScrollController _scroll = ScrollController();
   final Map<int, GlobalKey> _verseKeys = {};
   int _scrolledToAyah = -1;
 
-  @override
-  void initState() {
-    super.initState();
-    _identify = widget.startInIdentifyMode;
-    _progress = _buildProgress();
-    if (!_backend.isSupported) {
-      _phase = _Phase.failed;
-      _errorKey = 'recite_unavailable';
-      return;
-    }
-    _attach(_backend.createListener());
-    unawaited(_prepare());
-  }
-
-  void _attach(TilawaListener listener) {
-    _engine = listener;
-    _sub = listener.events.listen(_onEvent);
-  }
-
-  /// Load the listener if everything is already on the phone; otherwise ask
-  /// before downloading it.
-  Future<void> _prepare() async {
-    final tier = await _backend.installedTier();
+  void _onSession() {
     if (!mounted) {
       return;
     }
-    if (tier != null) {
-      setState(() {
-        _phase = _Phase.loading;
-        _tier = tier;
-      });
-      await _engine?.load(tier);
-    } else {
-      setState(() => _phase = _Phase.needsDownload);
+    setState(() {});
+    if (!_identify) {
+      _followReciter();
     }
-  }
-
-  /// Fetch every file the listener needs, once.
-  void _startDownload(TilawaTier tier) {
-    setState(() {
-      _phase = _Phase.downloading;
-      _downloadFraction = 0;
-      _errorKey = null;
-    });
-    unawaited(_download?.cancel());
-    _download = _backend.download(tier).listen((progress) {
-      if (!mounted) {
-        return;
-      }
-      switch (progress.state) {
-        case TilawaDownloadState.downloading:
-          setState(() => _downloadFraction = progress.ratio);
-        case TilawaDownloadState.installed:
-          unawaited(_prepare());
-        case TilawaDownloadState.failed:
-          setState(() {
-            _phase = _Phase.needsDownload;
-            _errorKey = 'recite_download_failed';
-          });
-        case TilawaDownloadState.cancelled:
-          setState(() => _phase = _Phase.needsDownload);
-      }
-    });
   }
 
   @override
   void dispose() {
-    if (_phase == _Phase.downloading) {
-      _backend.cancelDownload();
-    }
-    unawaited(_download?.cancel());
-    unawaited(_sub?.cancel());
-    unawaited(_engine?.dispose());
-    _live.dispose();
+    _session.dispose();
     _scroll.dispose();
     super.dispose();
-  }
-
-  PassageProgress _buildProgress() => PassageProgress(
-    surah: widget.surahNumber,
-    words: {
-      for (var ayah = widget.fromAyah; ayah <= widget.toAyah; ayah++)
-        ayah: PassageProgress.splitWords(
-          QuranLocalService.verse(widget.surahNumber, ayah).text,
-        ),
-    },
-  );
-
-  void _onEvent(TilawaEvent event) {
-    if (!mounted) {
-      return;
-    }
-    switch (event) {
-      case TilawaLevel():
-        final raised = _lag.update(event.lagMs, DateTime.now());
-        _live.value = _Live(event.db, _lag.smoothedMs);
-        if (raised) {
-          setState(() {});
-        }
-        return;
-      case TilawaProgress():
-        setState(() => _loadFraction = event.fraction);
-      case TilawaReady():
-        setState(() => _phase = _Phase.ready);
-      case TilawaListening():
-        setState(() => _phase = _Phase.listening);
-      case TilawaPosition():
-        if (_identify) {
-          final at = event.observed;
-          if (at != null &&
-              (_trail.isEmpty || _trail.last != (at.surah, at.ayah))) {
-            setState(() => _trail.add((at.surah, at.ayah)));
-          }
-        } else if (_progress.apply(event)) {
-          setState(() {});
-          _followReciter();
-        }
-      case TilawaChecker():
-        if (!_identify && _progress.apply(event)) {
-          setState(() {});
-        }
-      case TilawaDone():
-        setState(() {
-          _phase = _Phase.ready;
-          _finalMistakes = event.mistakes;
-          if (!_identify) {
-            _progress.finish();
-            _summary = RecitationSummary.of(
-              _progress,
-              mistakes: event.mistakes,
-            );
-          }
-        });
-      case TilawaFailure():
-        setState(() => _fail(event));
-      case TilawaBooted():
-        break;
-    }
   }
 
   /// Keep the verse the reciter is at on screen.
   void _followReciter() {
     final furthest = _progress.furthestHeard;
-    if (furthest < 0 || _phase != _Phase.listening) {
+    if (furthest < 0 || !_session.isListening) {
       return;
     }
     final ayah = _progress.keyAt(furthest).ayah;
@@ -315,121 +151,23 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
     });
   }
 
-  void _fail(TilawaFailure failure) {
-    _errorDetail = '${failure.stage} · ${failure.name}: ${failure.message}';
-    final denied =
-        failure.name == 'MicrophoneError' &&
-        failure.message.toLowerCase().contains('denied');
-    _errorKey = switch (failure.stage) {
-      'load' => 'recite_failed',
-      _ => denied ? 'recite_no_permission' : 'recite_failed',
-    };
-    // A failed load leaves nothing to listen with; anything else can be
-    // retried straight away.
-    _phase = failure.stage == 'load' ? _Phase.failed : _Phase.ready;
-  }
-
-  void _reset() {
-    _progress = _buildProgress();
-    _trail.clear();
-    _finalMistakes = null;
-    _summary = null;
-    _errorKey = null;
-    _errorDetail = null;
-    _scrolledToAyah = -1;
-    _lag.reset();
-    _lagHintDismissed = false;
-  }
-
-  Future<void> _retryLoad() async {
-    setState(() {
-      _phase = _Phase.checking;
-      _errorKey = null;
-      _loadFraction = 0;
-    });
-    await _prepare();
-  }
-
   Future<void> _toggle() async {
-    final engine = _engine;
-    if (engine == null) {
-      return;
-    }
-    if (_phase == _Phase.listening) {
-      await engine.stop();
-      return;
-    }
-    if (_phase != _Phase.ready) {
-      return;
-    }
-    setState(_reset);
-    // Whatever the app is playing stops first. A recitation playing out of the
-    // speaker is heard by the microphone (and mistaken for the reciter), and
-    // two things competing for the audio session at the same moment is where
-    // some phones stutter.
-    await _pausePlayback();
-    if (_scroll.hasClients) {
-      unawaited(
-        _scroll.animateTo(
-          0,
-          duration:
-              MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : AppMotion.slow,
-          curve: AppMotion.enter,
-        ),
-      );
-    }
-    final granted = await engine.start(
-      surah: _identify ? null : widget.surahNumber,
-      fromAyah: widget.fromAyah,
-      toAyah: widget.toAyah,
-    );
-    if (!granted && mounted) {
-      setState(() => _errorKey = 'recite_no_permission');
-    }
-  }
-
-  Future<void> _pausePlayback() async {
-    try {
-      if (AppAudio.isCreated && AppAudio.player.playing) {
-        await AppAudio.player.pause();
+    if (_session.phase == RecitationPhase.ready) {
+      _scrolledToAyah = -1;
+      if (_scroll.hasClients) {
+        unawaited(
+          _scroll.animateTo(
+            0,
+            duration:
+                MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : AppMotion.slow,
+            curve: AppMotion.enter,
+          ),
+        );
       }
-    } catch (e) {
-      AppLogger.warning('Could not pause playback before listening: $e');
     }
-  }
-
-  /// The reciter chose the lighter model after the lag hint. Never automatic.
-  Future<void> _switchToLite() async {
-    await _backend.preferTier(TilawaTier.lite);
-    if (_phase == _Phase.listening) {
-      await _engine?.stop();
-    }
-    final installed = await _backend.isInstalled(TilawaTier.lite);
-    if (!mounted) {
-      return;
-    }
-    if (!installed) {
-      _startDownload(TilawaTier.lite);
-      return;
-    }
-    // A fresh listener: simplest way to be sure the heavy model is gone.
-    await _sub?.cancel();
-    await _engine?.dispose();
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _phase = _Phase.loading;
-      _loadFraction = 0;
-      _tier = TilawaTier.lite;
-      _lag.reset();
-      _lagHintDismissed = false;
-    });
-    final listener = _backend.createListener();
-    _attach(listener);
-    await listener.load(TilawaTier.lite);
+    await _session.toggle();
   }
 
   void _openReader(int surah, int ayah) {
@@ -446,8 +184,8 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
   @override
   Widget build(BuildContext context) {
     final surah = QuranLocalService.surahInfo(widget.surahNumber);
-    final listening = _phase == _Phase.listening;
-    final active = _phase == _Phase.ready || listening;
+    final listening = _session.isListening;
+    final active = _session.phase == RecitationPhase.ready || listening;
 
     return AppScaffold(
       showBack: true,
@@ -458,8 +196,8 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton:
           active
-              ? ValueListenableBuilder<_Live>(
-                valueListenable: _live,
+              ? ValueListenableBuilder<RecitationLevel>(
+                valueListenable: _session.level,
                 builder:
                     (context, live, _) => TilawaMicButton(
                       listening: listening,
@@ -475,13 +213,13 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
       body: Stack(
         children: [
           // The engine's WebView has to be alive to listen; it draws nothing.
-          if (_engine != null)
+          if (_session.hasEngine)
             Positioned(
               left: 0,
               top: 0,
               width: 1,
               height: 1,
-              child: IgnorePointer(child: _engine!.view),
+              child: IgnorePointer(child: _session.engineView),
             ),
           Builder(
             builder: (context) {
@@ -545,13 +283,8 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
                         scrollable: false,
                         value: _identify,
                         onChanged:
-                            (value) => setState(() {
-                              if (_phase == _Phase.listening) {
-                                return;
-                              }
-                              _identify = value;
-                              _reset();
-                            }),
+                            (value) =>
+                                _session.setPassage(value ? null : _passage),
                         options: [
                           PillOption(
                             value: false,
@@ -576,8 +309,9 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
   }
 
   List<Widget> _body(BuildContext context, bool listening) {
+    final phase = _session.phase;
     String size(TilawaTier tier) =>
-        AudioDownloadService.formatBytes(_backend.totalBytesFor(tier));
+        AudioDownloadService.formatBytes(_session.bytesFor(tier));
 
     Widget gap(Widget child) => Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -585,35 +319,38 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
     );
 
     return [
-      if (_phase == _Phase.needsDownload || _phase == _Phase.downloading)
+      if (phase == RecitationPhase.needsDownload ||
+          phase == RecitationPhase.downloading)
         gap(
           TilawaDownloadCard(
-            downloading: _phase == _Phase.downloading,
-            fraction: _downloadFraction,
+            downloading: phase == RecitationPhase.downloading,
+            fraction: _session.downloadFraction,
             fullSize: size(TilawaTier.full),
             liteSize: size(TilawaTier.lite),
-            onFull: () => _startDownload(TilawaTier.full),
-            onLite: () => _startDownload(TilawaTier.lite),
-            onCancel: _backend.cancelDownload,
+            onFull: () => _session.startDownload(TilawaTier.full),
+            onLite: () => _session.startDownload(TilawaTier.lite),
+            onCancel: _session.cancelDownload,
           ),
         ),
-      if (_phase == _Phase.loading)
-        gap(TilawaLoadingCard(fraction: _loadFraction)),
-      if (_errorKey != null)
+      if (phase == RecitationPhase.loading)
+        gap(TilawaLoadingCard(fraction: _session.loadFraction)),
+      if (_session.errorKey != null)
         gap(
           TilawaErrorCard(
-            messageKey: _errorKey!,
-            detail: _errorDetail,
+            messageKey: _session.errorKey!,
+            detail: _session.errorDetail,
             onRetry:
-                _phase == _Phase.failed && _engine != null ? _retryLoad : null,
+                phase == RecitationPhase.failed && _session.hasEngine
+                    ? _session.retryLoad
+                    : null,
           ),
         ),
-      if (_phase == _Phase.ready || listening) ...[
+      if (phase == RecitationPhase.ready || listening) ...[
         if (_identify) ...[
           if (listening) gap(_statusCard(listening, showProgress: false)),
-          if (_showLiteHint) gap(_liteHint()),
+          if (_session.suggestsLite) gap(_liteHint()),
           TilawaIdentifyView(
-            trail: _trail,
+            trail: _session.trail,
             listening: listening,
             onOpen: _openReader,
           ),
@@ -651,9 +388,9 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
               ],
             ),
           ),
-          if (listening || _progress.heardCount > 0 || _summary != null)
+          if (listening || _progress.heardCount > 0 || _session.summary != null)
             gap(_statusCard(listening)),
-          if (_showLiteHint) gap(_liteHint()),
+          if (_session.suggestsLite) gap(_liteHint()),
           AppCard(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
@@ -662,7 +399,9 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!listening && _summary == null && _progress.heardCount == 0)
+                if (!listening &&
+                    _session.summary == null &&
+                    _progress.heardCount == 0)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: Text(
@@ -686,13 +425,13 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
           ),
           const SizedBox(height: AppSpacing.lg),
           _legend(context),
-          if (_summary != null && !listening)
+          if (_session.summary != null && !listening)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.lg),
               child: TilawaEntrance(
                 child: TilawaSummaryCard(
-                  summary: _summary!,
-                  mistakes: _finalMistakes ?? const [],
+                  summary: _session.summary!,
+                  mistakes: _session.mistakes ?? const [],
                   concealed: _concealed,
                   onAgain: _toggle,
                   onToggleText: () => setState(() => _concealed = !_concealed),
@@ -704,24 +443,21 @@ class _RecitationPageState extends ConsumerState<RecitationPage> {
     ];
   }
 
-  bool get _showLiteHint =>
-      _lag.raised && !_lagHintDismissed && _tier != TilawaTier.lite;
-
   Widget _liteHint() => TilawaLiteHint(
-    onSwitch: () => unawaited(_switchToLite()),
-    onDismiss: () => setState(() => _lagHintDismissed = true),
+    onSwitch: () => unawaited(_session.switchToLite()),
+    onDismiss: () => _session.dismissLiteHint(),
   );
 
   Widget _statusCard(bool listening, {bool showProgress = true}) {
-    return ValueListenableBuilder<_Live>(
-      valueListenable: _live,
+    return ValueListenableBuilder<RecitationLevel>(
+      valueListenable: _session.level,
       builder:
           (context, live, _) => TilawaStatusCard(
             listening: listening,
-            reached: _progress.heardCount,
-            total: _progress.length,
-            lagMs: listening && _lag.hasReading ? live.lagMs : null,
-            lagHigh: _lag.over,
+            reached: _session.progress?.heardCount ?? 0,
+            total: _session.progress?.length ?? 0,
+            lagMs: listening && _session.lag.hasReading ? live.lagMs : null,
+            lagHigh: _session.lag.over,
             showProgress: showProgress && !_identify,
           ),
     );

@@ -18,7 +18,6 @@ import '../providers/hifz_provider.dart';
 import '../providers/reader_settings_provider.dart';
 import '../pages/ayah_share_page.dart';
 import '../pages/ayah_video_studio_page.dart';
-import '../pages/recitation_page.dart';
 import 'ayah_share_card.dart';
 import 'tafsir_sheet.dart';
 
@@ -31,15 +30,20 @@ class AyahActionsSheet extends ConsumerStatefulWidget {
     super.key,
     required this.verse,
     required this.onPlayFromHere,
+    required this.onRecite,
   });
 
   final QuranVerse verse;
   final VoidCallback onPlayFromHere;
 
+  /// Recite from this verse, in the page it was tapped on.
+  final VoidCallback onRecite;
+
   static Future<void> show(
     BuildContext context, {
     required QuranVerse verse,
     required VoidCallback onPlayFromHere,
+    required VoidCallback onRecite,
   }) {
     return AppSheet.show<void>(
       context: context,
@@ -54,7 +58,11 @@ class AyahActionsSheet extends ConsumerStatefulWidget {
         AppSpacing.lg,
       ),
       builder:
-          (_) => AyahActionsSheet(verse: verse, onPlayFromHere: onPlayFromHere),
+          (_) => AyahActionsSheet(
+            verse: verse,
+            onPlayFromHere: onPlayFromHere,
+            onRecite: onRecite,
+          ),
     );
   }
 
@@ -203,19 +211,7 @@ class _AyahActionsSheetState extends ConsumerState<AyahActionsSheet> {
         labelKey: 'recite_title',
         onTap: () {
           Navigator.of(context).pop();
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder:
-                  // Hafs, like everything handed to another screen: the number
-                  // on this page is the reading's own, and every screen that
-                  // takes a verse reference reads it as Hafs.
-                  (_) => RecitationPage(
-                    surahNumber: verse.surahNumber,
-                    fromAyah: verse.hafsVerseNumber,
-                    toAyah: verse.hafsVerseNumber,
-                  ),
-            ),
-          );
+          widget.onRecite();
         },
       ),
       _Action(
