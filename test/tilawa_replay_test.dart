@@ -12,7 +12,10 @@ import 'package:islamic_app/features/quran/domain/entities/tilawa_event.dart';
 ///
 /// The traces in test/fixtures/tilawa were captured by running the Tilawa
 /// full model over the audio in a browser; they are the engine's own events,
-/// slimmed to what the host page forwards.
+/// slimmed to what the host page forwards. Those named `v3-` are from
+/// @tilawa/core 2.5.1 and its v3 lite model, the listener the app now ships;
+/// the rest are the first generation's, kept because the rules must hold for
+/// a less certain engine too.
 PassageProgress _replay(String name) {
   final trace =
       jsonDecode(File('test/fixtures/tilawa/$name.json').readAsStringSync())
@@ -41,6 +44,7 @@ PassageProgress _replay(String name) {
           _ => 'acquiring',
         },
         'expected': w(p['exp']),
+        'withdrawn': [for (final at in p['wd'] as List? ?? const []) w(at)],
         'observed': [
           {
             'word': w(p['obs']),
@@ -63,6 +67,7 @@ PassageProgress _replay(String name) {
         'errorClass': c['cls'],
         'location': w(c['at']),
         'confidence': c['conf'],
+        'due': c['due'] == true,
       }),
     ));
   }
@@ -101,6 +106,10 @@ void main() {
       'correct-husary_noisy12',
       'correct-husary_noisy6',
       'correct-minshawy_noisy6',
+      'v3-correct-alafasy',
+      'v3-correct-alafasy_phone',
+      'v3-correct-husary_noisy10',
+      'v3-correct-minshawy_noisy5',
     ]) {
       test(name, () {
         final progress = _replay(name);
@@ -143,6 +152,18 @@ void main() {
         progress.statusAt(_indexOfWord(progress, 2, 1)),
         WordStatus.recited,
       );
+    });
+
+    test('the shipped listener marks the word left out, and only it', () {
+      final progress = _replay('v3-omit-4-3');
+      expect(progress.statusAt(_indexOfWord(progress, 4, 3)), WordStatus.wrong);
+      expect(progress.wrongCount, 1);
+    });
+
+    test('the shipped listener marks a skipped verse', () {
+      final progress = _replay('v3-skip-ayah3');
+      expect(progress.statusAt(_indexOfWord(progress, 3, 1)), WordStatus.wrong);
+      expect(progress.wrongCount, 1);
     });
 
     test('a wrong verse is marked on its first word', () {

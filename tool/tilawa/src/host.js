@@ -34,9 +34,10 @@ const memoryStorage = () => ({
 // teaching Mushaf and a low-quality Minshawy, clean, noisy and cut to a
 // phone's band, 90 of them with a word left out, swapped or a verse skipped.
 // No false warning on any correct take, 74 of the 90 caught, and shown about
-// two seconds after the slip. The first generation, on its best settings,
-// caught the same 74 but took twelve seconds; waiting a fixed delay, or a 0.75
-// floor, catches 65 to 69.
+// two seconds after the slip. The first generation's lite model caught the same
+// 74 but took twelve seconds (its full model caught 82, as slowly); waiting a
+// fixed delay, or a 0.75 floor, catches 65 to 69. Pronunciation Mode stays off:
+// it flagged 11 of 12 clean takes by professional reciters.
 const POLICY = { confirm: { after: "next-word" }, minConfidence: 0.6 };
 
 // ---------------------------------------------------------------------------
