@@ -69,7 +69,8 @@ class ZekrCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.lg),
                 _virtue(context, tokens),
               ],
-              if (zekr.reference.isNotEmpty) ...[
+              if (zekr.reference.isNotEmpty &&
+                  !(source?.covers(zekr.reference) ?? false)) ...[
                 const SizedBox(height: AppSpacing.md),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

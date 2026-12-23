@@ -35,6 +35,16 @@ class AzkarSource {
   final int hadithId;
   final String textHash;
 
+  /// Whether this already says what a dhikr's own short [reference] says —
+  /// «مسلم» under «رواه مسلم · صحيح» — so the card need not say it twice. A
+  /// reference this one does not name stays on the card.
+  bool covers(String reference) {
+    String plain(String text) => text.replaceAll('ة', 'ه').trim();
+    return !wordingOnly &&
+        reference.isNotEmpty &&
+        plain(attribution).contains(plain(reference));
+  }
+
   /// The hadith carries these words but not in this chapter's occasion, and
   /// the app must say so.
   final bool wordingOnly;

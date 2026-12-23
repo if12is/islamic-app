@@ -140,4 +140,21 @@ void main() {
     expect(find.text('المصدر: HadeethEnc.com'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('a source names what the short reference named, or both are shown', () {
+    AzkarSource source({bool wordingOnly = false}) => AzkarSource.fromJson({
+      'hadithId': 1,
+      'textHash': '',
+      'relation': wordingOnly ? 'wording only' : 'same context',
+      'grade': 'صحيح',
+      'attribution': 'رواه مسلم وابن ماجه',
+      'explanation': '',
+      'version': 1,
+    });
+    expect(source().covers('مسلم'), isTrue);
+    expect(source().covers('ابن ماجة'), isTrue);
+    expect(source().covers('الترمذي'), isFalse);
+    expect(source().covers(''), isFalse);
+    expect(source(wordingOnly: true).covers('مسلم'), isFalse);
+  });
 }
