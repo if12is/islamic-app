@@ -15,6 +15,7 @@ import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../quran/data/services/audio_download_service.dart';
+import '../../../quran/data/services/quran_enc_library.dart';
 import '../../../quran/data/services/tilawa_store.dart';
 import '../widgets/staggered_entrance.dart';
 
@@ -108,8 +109,13 @@ class _StoragePageState extends State<StoragePage> {
         titleKey: 'storage_tafsir',
         descriptionKey: 'storage_tafsir_desc',
         icon: Icons.menu_book_outlined,
-        bytes: await _boxBytes('tafsir_cache'),
-        clear: () => _clearBox('tafsir_cache'),
+        bytes:
+            await _boxBytes('tafsir_cache') +
+            await QuranEncLibrary().installedBytes(),
+        clear: () async {
+          await _clearBox('tafsir_cache');
+          await QuranEncLibrary().removeAll();
+        },
       ),
     );
 

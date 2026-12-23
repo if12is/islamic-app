@@ -389,6 +389,26 @@ MediaStore notifications collection and returns a `content://` URI, because Andr
 sound the system itself can read. Android freezes a channel's sound at creation, so every sound —
 bundled or imported — gets its own channel via `adhanChannelFor`.
 
+## Word meanings and offline tafsirs (QuranEnc.com)
+
+- **Terms** (IslamHouse / QuranEnc): never change the text, show the source and its **version**
+  beside it, follow new versions, no unsuitable ads. The app only takes off a verse number the file
+  repeats in front of the text; everything else is shown as published.
+- **Word meanings:** `assets/data/word_meanings.json` («السراج في بيان غريب القرآن»), written by
+  `python3 tool/sync_word_meanings.py`. Each entry is `[start, count, word, meaning]`, placed in the
+  `quran` package's Hafs text by `split(' ')`; `start` is -1 where it could not be placed (listed, not
+  marked). Re-run it after upgrading `quran`: `test/word_meanings_test.dart` fails when a mark no
+  longer sits on its word. Hafs only.
+- **Marks:** `WordMarks.apply` underlines words in the runs the verse already has (plain or tajweed)
+  and splits them only at word edges. The mark is a dotted line, never a letter colour: tajweed owns
+  those.
+- **Downloads:** `QuranEncLibrary` fetches a work's CSV (falling back to the documented per-surah
+  API), refuses anything short of 6236 verses, and only then replaces the older copy (Hive:
+  `quranenc_texts`, `quranenc_meta`). `tafsirLibraryProvider` drives the sheet and checks for new
+  versions weekly. The Arabic works are missing from the site's `translations/list`; their keys are
+  in `QuranEncWork`.
+- **Preview:** `site_preview.dart` takes `p=tafsir|tafsir_library|meanings&s=18&v=45`.
+
 ## Keep Flutter and packages current
 
 Agents MUST use the latest stable Flutter SDK and the newest compatible package versions.

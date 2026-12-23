@@ -4,6 +4,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/secure_http_client.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../domain/quran_enc.dart';
+import 'quran_enc_library.dart';
 
 /// A tafsir the reader can switch between.
 class TafsirEdition {
@@ -11,11 +13,34 @@ class TafsirEdition {
     required this.id,
     required this.nameAr,
     required this.nameEn,
+    this.work,
+    this.isTranslation = false,
   });
 
   final String id;
   final String nameAr;
   final String nameEn;
+
+  /// The QuranEnc work behind it, when it can be downloaded whole.
+  final QuranEncWork? work;
+
+  /// English, so it is laid out left to right.
+  final bool isTranslation;
+
+  /// On alquran.cloud too, which serves it when nothing is downloaded.
+  bool get _onAlQuranCloud => id.startsWith('ar.');
+}
+
+/// What one edition says about one verse, and where it came from.
+class TafsirText {
+  const TafsirText(this.text, {this.footnotes = '', this.version});
+
+  final String text;
+  final String footnotes;
+
+  /// QuranEnc's version number, shown with the source. Null for a text that
+  /// came from somewhere else.
+  final String? version;
 }
 
 /// Verse-level tafsir, fetched a whole surah at a time and cached for good.
@@ -23,21 +48,36 @@ class TafsirEdition {
 /// Tafsir text never changes, so the first time a surah is opened online it is
 /// stored permanently — every later visit, online or not, is instant.
 class TafsirService {
-  TafsirService({Dio? dio})
+  TafsirService({Dio? dio, QuranEncLibrary? library})
     : _dio =
           dio ??
-          SecureHttpClient.create(baseUrl: AppConstants.alQuranCloudApiBaseUrl);
+          SecureHttpClient.create(baseUrl: AppConstants.alQuranCloudApiBaseUrl),
+      _library = library ?? QuranEncLibrary();
 
   final Dio _dio;
+  final QuranEncLibrary _library;
 
   static const String _boxName = 'tafsir_cache';
 
-  /// Editions verified against the alquran.cloud tafsir list.
+  /// The `ar.` ids are alquran.cloud's; the rest are read from QuranEnc.com.
   static const List<TafsirEdition> editions = [
     TafsirEdition(
       id: 'ar.muyassar',
       nameAr: 'التفسير الميسّر',
       nameEn: 'Al-Muyassar',
+      work: QuranEncWork.moyassar,
+    ),
+    TafsirEdition(
+      id: 'qe.mokhtasar',
+      nameAr: 'المختصر في التفسير',
+      nameEn: 'Al-Mukhtasar',
+      work: QuranEncWork.mokhtasar,
+    ),
+    TafsirEdition(
+      id: 'qe.bayan',
+      nameAr: 'بيان معاني القرآن',
+      nameEn: 'Bayan Maani al-Quran',
+      work: QuranEncWork.bayan,
     ),
     TafsirEdition(
       id: 'ar.jalalayn',
@@ -59,6 +99,13 @@ class TafsirService {
       nameAr: 'تفسير القرطبي',
       nameEn: 'Al-Qurtubi',
     ),
+    TafsirEdition(
+      id: 'qe.saheeh',
+      nameAr: 'الترجمة الإنجليزية',
+      nameEn: 'English, with notes',
+      work: QuranEncWork.saheeh,
+      isTranslation: true,
+    ),
   ];
 
   static TafsirEdition editionById(String id) {
@@ -78,17 +125,61 @@ class TafsirService {
     return Hive.openBox<Map>(_boxName);
   }
 
-  /// Tafsir for one verse, or null when it is neither cached nor reachable.
-  Future<String?> forVerse({
+  /// Tafsir for one verse, or null when it is neither on the phone nor
+  /// reachable.
+  Future<TafsirText?> forVerse({
     required String editionId,
     required int surahNumber,
     required int verseNumber,
   }) async {
+    if (!isKnownEdition(editionId)) {
+      return null;
+    }
+    final edition = editionById(editionId);
+    final work = edition.work;
+    if (work != null) {
+      // The downloaded copy first: no connection, and the current version.
+      final verse = (await _library.surah(work.key, surahNumber))?[verseNumber];
+      if (verse != null) {
+        return TafsirText(
+          verse.text,
+          footnotes: verse.footnotes,
+          version: (await _library.installed())[work.key]?.version,
+        );
+      }
+      if (!edition._onAlQuranCloud) {
+        return _online(work, surahNumber, verseNumber);
+      }
+    }
     final surah = await forSurah(
       editionId: editionId,
       surahNumber: surahNumber,
     );
-    return surah[verseNumber];
+    final text = surah[verseNumber];
+    return text == null ? null : TafsirText(text);
+  }
+
+  /// The last surah read online, so moving between its verses asks once.
+  (String, Map<int, QuranEncVerse>)? _lastOnline;
+
+  Future<TafsirText?> _online(QuranEncWork work, int surah, int ayah) async {
+    final id = '${work.key}:$surah';
+    try {
+      if (_lastOnline?.$1 != id) {
+        _lastOnline = (id, await _library.onlineSurah(work.key, surah));
+      }
+      final verse = _lastOnline!.$2[ayah];
+      return verse == null
+          ? null
+          : TafsirText(
+            verse.text,
+            footnotes: verse.footnotes,
+            version: _library.knownVersion(work.key),
+          );
+    } catch (e) {
+      AppLogger.warning('QuranEnc fetch failed for $id: $e');
+      return null;
+    }
   }
 
   /// Whole-surah tafsir keyed by verse number.

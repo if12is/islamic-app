@@ -216,6 +216,12 @@ class ReaderSettingsSheet extends ConsumerWidget {
                     ),
               ),
             AppSwitchTile(
+              title: context.tr('word_meanings'),
+              subtitle: context.tr('word_meanings_desc'),
+              value: settings.showWordMeanings,
+              onChanged: notifier.setShowWordMeanings,
+            ),
+            AppSwitchTile(
               title: context.tr('swipe_next_surah'),
               subtitle: context.tr('swipe_next_surah_desc'),
               value: settings.swipeToNextSurah,

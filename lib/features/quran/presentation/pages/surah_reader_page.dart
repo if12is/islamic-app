@@ -36,11 +36,13 @@ import '../../data/services/quran_english_translation.dart';
 import '../../data/services/quran_local_service.dart';
 import '../../domain/entities/riwaya.dart';
 import '../../domain/tajweed_palette.dart';
+import '../../domain/word_meaning.dart';
 import '../providers/bookmarks_provider.dart';
 import '../providers/quran_audio_provider.dart';
 import '../providers/reader_settings_provider.dart';
 import '../providers/reading_history_provider.dart';
 import '../providers/reading_progress_provider.dart';
+import '../providers/word_meanings_provider.dart';
 import '../widgets/ayah_actions_sheet.dart';
 import '../widgets/player_sheet.dart';
 import '../widgets/reader_settings_sheet.dart';
@@ -48,7 +50,11 @@ import '../widgets/reader_tour.dart';
 import '../widgets/mushaf_ornament.dart';
 import '../widgets/reader_zoom.dart';
 import '../widgets/swipe_to_next_surah.dart';
+import '../widgets/tafsir_sheet.dart';
 import '../widgets/tajweed_text.dart';
+import '../widgets/word_marks.dart';
+import '../widgets/word_meaning_bubble.dart';
+import '../widgets/word_meanings_sheet.dart';
 import 'bookmarks_page.dart';
 import 'hifz_page.dart';
 import 'notes_page.dart';
@@ -219,7 +225,10 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     _pageDwell?.cancel();
     _readingClock?.cancel();
     _autoScrollTicker?.dispose();
-    for (final recognizer in _tapRecognizers.values) {
+    for (final recognizer in [
+      ..._tapRecognizers.values,
+      ..._wordRecognizers.values,
+    ]) {
       recognizer.dispose();
     }
     _pageController?.dispose();
@@ -717,6 +726,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
   Widget build(BuildContext context) {
     final settings = ref.watch(readerSettingsProvider);
     final palette = settings.paletteFor(context);
+    _meanings = _wordMeanings(settings);
     // Only the verse being recited. The whole audio state changes several times
     // a second while a voice plays (buffering, position, the queue), and the
     // whole surah is one paragraph: rebuilding it for each of those made a long
@@ -1098,6 +1108,71 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     });
   }
 
+  /// One recognizer per marked word, kept like the verses' own.
+  final Map<String, TapGestureRecognizer> _wordRecognizers = {};
+
+  /// The word whose meaning is open, tinted while it is.
+  String? _openWord;
+
+  /// What this build marks; read once in [build], since the pages of the
+  /// page view are laid out after it.
+  WordMeanings _meanings = WordMeanings.empty;
+
+  /// The meanings to mark on a page of the bundled Hafs text. They are placed
+  /// in that text word by word, so no other reading and no translation can
+  /// carry them.
+  WordMeanings _wordMeanings(ReaderSettings settings) {
+    if (!settings.showWordMeanings || settings.edition != MushafEdition.hafs) {
+      return WordMeanings.empty;
+    }
+    return ref.watch(wordMeaningsProvider).value ?? WordMeanings.empty;
+  }
+
+  TapGestureRecognizer _wordRecognizerFor(
+    WordMeaning meaning,
+    QuranVerse verse,
+  ) {
+    return _wordRecognizers.putIfAbsent(meaning.id, () {
+      return TapGestureRecognizer()
+        ..onTapUp =
+            (details) => _openMeaning(meaning, verse, details.globalPosition);
+    });
+  }
+
+  Future<void> _openMeaning(
+    WordMeaning meaning,
+    QuranVerse verse,
+    Offset at,
+  ) async {
+    final settings = ref.read(readerSettingsProvider);
+    setState(() => _openWord = meaning.id);
+    await WordMeaningBubble.show(
+      context,
+      meaning: meaning,
+      surahName: verse.surahNameAr,
+      anchor: at,
+      lineHeight: settings.fontSize * settings.lineHeight,
+      onTafsir: () => TafsirSheet.show(context, verse),
+    );
+    if (mounted) {
+      setState(() => _openWord = null);
+    }
+  }
+
+  /// The surah the reader is on, for the list of its meanings.
+  Future<void> _openMeaningsList() async {
+    final meanings = await ref.read(wordMeaningsProvider.future);
+    if (!mounted || _verses.isEmpty) {
+      return;
+    }
+    final verse = _firstVisibleVerse() ?? _verses.first;
+    await WordMeaningsSheet.show(
+      context,
+      surahNumber: verse.surahNumber,
+      meanings: meanings,
+    );
+  }
+
   /// Saheeh International for every surah on this page. A juz crosses surahs,
   /// so each one is fetched on its own and kept.
   Future<void> _loadEnglish(List<QuranVerse> verses) async {
@@ -1232,25 +1307,36 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
       // The runs are the same either way: only their colour changes. Dropping
       // the runs for the playing verse changed the shape of the text, which
       // meant the whole surah was measured again each time the voice moved on.
+      final List<InlineSpan> runs;
       if (settings.showTajweed && translated == null) {
-        spans.addAll(
-          TajweedText.spansFor(
-            text: body.endsWith(' ') ? body : '$body ',
-            baseStyle: verseStyle,
-            palette: TajweedPalette.forGround(isDark: palette.isDark),
-            recognizer: recognizer,
-            flatten: isPlaying ? playingInk : null,
-          ),
+        runs = TajweedText.spansFor(
+          text: body.endsWith(' ') ? body : '$body ',
+          baseStyle: verseStyle,
+          palette: TajweedPalette.forGround(isDark: palette.isDark),
+          recognizer: recognizer,
+          flatten: isPlaying ? playingInk : null,
         );
       } else {
-        spans.add(
+        runs = [
           TextSpan(
             text: body.endsWith(' ') ? body : '$body ',
             style: verseStyle,
             recognizer: recognizer,
           ),
-        );
+        ];
       }
+      spans.addAll(
+        translated != null
+            ? runs
+            : WordMarks.apply(
+              spans: runs,
+              verseText: verse.text,
+              meanings: _meanings.of(verse.surahNumber, verse.numberInSurah),
+              gold: palette.accent,
+              recognizerFor: (meaning) => _wordRecognizerFor(meaning, verse),
+              openId: _openWord,
+            ),
+      );
 
       if (settings.showVerseNumbers) {
         spans.add(
@@ -1779,6 +1865,12 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                   );
                   _openActions(verse);
                 },
+              ),
+              lg.GlassMenuItem(
+                icon: Icon(Icons.auto_stories_outlined, color: tokens.ink),
+                title: context.tr('word_meanings_surah'),
+                titleStyle: _menuTitleStyle(tokens),
+                onTap: _openMeaningsList,
               ),
               lg.GlassMenuItem(
                 icon: Icon(Icons.graphic_eq_rounded, color: tokens.ink),
