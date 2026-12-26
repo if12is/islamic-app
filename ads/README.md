@@ -59,3 +59,17 @@ node ads/build_cards.js
 الوضع الفاتح لأنه ما يراه أكثر الناس. اللقطات تُلتقط بالضغط على مفتاح المظهر في
 التطبيق نفسه، لا بزرع القيمة: ترميز `SharedPreferences` على الويب تفصيلة داخلية في
 إضافة، وزرعها يدوياً تخمين، أما الضغط على الزر فهو ما يفعله المستخدم ولا يخطئ.
+
+## Building the images
+
+```bash
+# puppeteer-core goes outside the repo
+npm i puppeteer-core --prefix /tmp/ads-deps
+export NODE_PATH=/tmp/ads-deps/node_modules
+
+node ads/build_cards.js     # ads/cards/*.png, 1080x1920
+node ads/build_feature.js   # store/play/feature-graphic.png, 1024x500
+```
+
+Chrome is looked up in the usual macOS, Windows and Linux places; set `CHROME_PATH` to override.
+`screens/reader.png` is from an Android emulator, not the web build: 1170x2532 at density 480, light theme, system bars cropped off.

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+  /* The Play feature graphic, 1024x500. The app's own faces: El Messiri is
+     its display font, Cairo its body font. */
+  @font-face {
+    font-family: 'ElMessiri';
+    src: url('../assets/fonts/ElMessiri-Bold.ttf') format('truetype');
+    font-weight: 700;
+  }
+  @font-face {
+    font-family: 'Cairo';
+    src: url('../assets/fonts/Cairo-Variable.ttf') format('truetype');
+    font-weight: 200 900;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1024px; height: 500px; overflow: hidden; }
+
+  body {
+    position: relative;
+    font-family: 'Cairo', sans-serif;
+    background:
+      radial-gradient(270px 250px at 0 400px, rgba(175,123,33,0.17), transparent 100%),
+      radial-gradient(900px 900px at 870px 80px,
+        #147559 0%, #0f6049 25%, #0a4c38 50%, #094231 72%, #083b2a 100%);
+  }
+
+  /* Each phone is placed by the middle of its top edge and tilted about it. */
+  .phone {
+    position: absolute;
+    padding: 6px;
+    background: rgba(255,255,255,0.13);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    transform-origin: 50% 0;
+  }
+  .phone img { display: block; width: 100%; }
+  .front {
+    left: 19.5px; top: 43.5px; width: 243px;
+    border-radius: 36px; transform: rotate(-5.5deg); z-index: 2;
+  }
+  .front img { border-radius: 30px; }
+  .back {
+    left: 244px; top: 119px; width: 202px;
+    border-radius: 30px; transform: rotate(5.8deg); z-index: 1;
+  }
+  .back img { border-radius: 24px; }
+
+  /* The text column, centred in the space the phones leave. */
+  .column {
+    position: absolute;
+    left: 476px; width: 548px; top: 0; height: 500px;
+  }
+  .brand {
+    position: absolute;
+    top: 107px; left: -12px; width: 100%; height: 136px;
+    display: flex; justify-content: center; align-items: center;
+    gap: 20px;
+  }
+  .wordmark {
+    font-family: 'ElMessiri', serif;
+    font-weight: 700;
+    font-size: 78px;
+    line-height: 136px;
+    color: #FFF6E4;
+    white-space: nowrap;
+  }
+  .mark { flex-shrink: 0; margin-top: -2px; }
+  .tagline {
+    position: absolute;
+    top: 259px; width: 100%;
+    text-align: center; white-space: nowrap;
+    font-size: 30px; line-height: 52px; font-weight: 400;
+    color: #F3E6CB;
+  }
+  .pills {
+    position: absolute;
+    top: 333px; width: 100%;
+    display: flex; justify-content: center; gap: 10px;
+  }
+  .pill {
+    height: 50px; padding: 0 17px;
+    border-radius: 999px;
+    background: #F3E6CB; color: #0A4A37;
+    font-size: 22px; line-height: 48px; font-weight: 800;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone back"><img src="screens/quran.png" alt=""></div>
+<div class="phone front"><img src="screens/home.png" alt=""></div>
+
+<div class="column">
+  <div class="brand">
+    <!-- First in an RTL row, so it sits to the right of the name. -->
+    <svg class="mark" width="84" height="54" viewBox="847.5 148.5 95 61" aria-hidden="true">
+      <clipPath id="sun">
+        <path d="M847 140 H943 V172 L895 186.5 L847 172 Z"/>
+      </clipPath>
+      <circle cx="895" cy="174.5" r="25.7" fill="#fff" clip-path="url(#sun)"/>
+      <path fill="#fff" d="M848 176.5 L895 190.7 L942 176.5 L942 194 L895 208.5 L848 194 Z"/>
+    </svg>
+    <div class="wordmark">فجر المسلم</div>
+  </div>
+  <div class="tagline">مواقيت الصلاة · المصحف · الأذكار</div>
+  <div class="pills">
+    <div class="pill">بلا إنترنت</div>
+    <div class="pill">بلا إعلانات</div>
+    <div class="pill">بلا حساب</div>
+  </div>
+</div>
+
+</body>
+</html>

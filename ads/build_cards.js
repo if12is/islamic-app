@@ -13,8 +13,9 @@
 const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
+const chromePath = require('./chrome');
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const ADS = __dirname;
 const SCREENS = path.join(ADS, 'screens');
 const OUT = path.join(ADS, 'cards');
@@ -151,7 +152,7 @@ async function main() {
   }
 
   const browser = await puppeteer.launch({
-    executablePath: CHROME,
+    executablePath: chromePath(),
     headless: 'new',
     // The card loads the screenshots and the fonts off disk, which a browser
     // will not do from a file:// page without being told.
@@ -160,7 +161,7 @@ async function main() {
   });
 
   const page = await browser.newPage();
-  await page.goto('file://' + path.join(ADS, 'card.html'), {
+  await page.goto(pathToFileURL(path.join(ADS, 'card.html')).href, {
     waitUntil: 'networkidle0',
   });
 
