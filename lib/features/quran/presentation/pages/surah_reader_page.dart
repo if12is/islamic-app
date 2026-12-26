@@ -1600,27 +1600,28 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
 
       final translated = useEnglish ? _english[verse.key] : null;
       final body = translated ?? '${verse.text} ';
+      final useTajweed = settings.showTajweed && translated == null;
       final verseStyle = TextStyle(
-        color: isPlaying ? playingInk : palette.text,
+        color: isPlaying && !useTajweed ? playingInk : palette.text,
         backgroundColor: background,
       );
 
-      // Tajweed colouring gives way to the playing highlight: while a verse is
-      // being recited the reader is following the voice, and two colour
-      // systems fighting over the same letters helps with neither.
+      // A recited verse keeps its tajweed colours: the reader is following
+      // the voice to learn those rules, so the tint alone marks the verse. Its
+      // other letters stay in the page's ink, because the playing gold would
+      // read as the amber of a madd. Without tajweed the whole verse is inked.
       // English is a translation, so the tajweed colours do not apply.
       //
-      // The runs are the same either way: only their colour changes. Dropping
-      // the runs for the playing verse changed the shape of the text, which
-      // meant the whole surah was measured again each time the voice moved on.
+      // The runs are the same playing or not: changing them would change the
+      // shape of the text, and the whole surah would be measured again each
+      // time the voice moved on.
       final List<InlineSpan> runs;
-      if (settings.showTajweed && translated == null) {
+      if (useTajweed) {
         runs = TajweedText.spansFor(
           text: body.endsWith(' ') ? body : '$body ',
           baseStyle: verseStyle,
           palette: TajweedPalette.forGround(isDark: palette.isDark),
           recognizer: recognizer,
-          flatten: isPlaying ? playingInk : null,
         );
       } else {
         runs = [

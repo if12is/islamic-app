@@ -36,16 +36,11 @@ class TajweedText {
   /// The recognizer is attached to every run, so tapping a coloured letter
   /// selects the verse exactly like tapping an uncoloured one — a reader
   /// should not have to aim between the colours.
-  ///
-  /// [flatten] paints every coloured run in one colour while leaving the runs
-  /// exactly where they were, so a highlighted verse keeps the shape of its
-  /// text and only repaints.
   static List<InlineSpan> spansFor({
     required String text,
     required TextStyle baseStyle,
     required TajweedPalette palette,
     GestureRecognizer? recognizer,
-    Color? flatten,
   }) {
     final rules = _analysed(text);
     if (rules.isEmpty) {
@@ -68,7 +63,7 @@ class TajweedText {
       spans.add(
         TextSpan(
           text: text.substring(span.start, span.end),
-          style: baseStyle.copyWith(color: flatten ?? palette.of(span.rule)),
+          style: baseStyle.copyWith(color: palette.of(span.rule)),
           recognizer: recognizer,
         ),
       );
