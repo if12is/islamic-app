@@ -155,10 +155,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p whatsnew
-          # Play allows 500 characters per language.
-          jq -r '.ar | map("• " + .) | join("\n")' whats_new.json | head -c 500 > whatsnew/whatsnew-ar
-          jq -r '.en | map("• " + .) | join("\n")' whats_new.json | head -c 500 > whatsnew/whatsnew-en-US
-          cat whatsnew/*
+          # Play allows 500 characters per language: keep as many whole lines,
+          # from the top, as fit. jq counts characters; `head -c` counts bytes,
+          # which halved the Arabic and cut it in the middle of a word.
+          fit='map("• " + .) as $lines
+            | [range($lines | length; 0; -1) as $n
+               | $lines[:$n] | join("\n") | select(length <= 500)]
+            | first // ""'
+          jq -j ".ar | $fit" whats_new.json > whatsnew/whatsnew-ar
+          jq -j ".en | $fit" whats_new.json > whatsnew/whatsnew-en-US
+          tail -n +1 whatsnew/*
 
       - name: Keep the bundle (Actions artifact)
         uses: actions/upload-artifact@v4
