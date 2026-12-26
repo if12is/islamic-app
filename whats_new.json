@@ -1,22 +1,22 @@
 {
   "ar": [
+    "اسم جديد للتطبيق: فجر المسلم. نفس التطبيق ونفس بياناتك.",
+    "إصلاح: ألوان التجويد تبقى ظاهرة على الآية أثناء تلاوتها، في الوضعين الفاتح والداكن.",
     "التسميع صار داخل صفحة السورة نفسها: الكلمات مخفية، وتظهر وأنت تتلو.",
     "مستمع جديد للتسميع: ينبّهك إلى الكلمة بعد نحو ثانيتين، ويحتاج تنزيلًا لمرة واحدة.",
     "حديث اليوم في الرئيسية: حديث صحيح بمصدره ودرجته وشرحه.",
     "مكتبة الأحاديث: أكثر من ٣٥٠٠ حديث مع الشرح والفوائد، بالموضوعات والبحث، بلا إنترنت.",
     "مصدر الذكر ودرجته وشرحه في الأذكار التي ثبت لها حديث.",
-    "معاني الكلمات في المصحف: المس كلمة تحتها نقط ذهبية لتقرأ معناها.",
-    "إصلاح: لا يُغلق التطبيق إذا توقّف المستمع فجأة أثناء التسميع.",
-    "نزّل المختصر أو الميسّر أو بيان المعاني مرة واحدة، واقرأها بلا إنترنت."
+    "معاني الكلمات في المصحف: المس كلمة تحتها نقط ذهبية لتقرأ معناها."
   ],
   "en": [
+    "A new name: Fajr Al-Muslim. Same app, and all your data stays.",
+    "Fixed: tajweed colours stay visible on a verse while it is being recited, in light and dark.",
     "Recite from memory inside the surah's own page: words are hidden and appear as you recite.",
     "A new listener points out a word about two seconds after it. It needs one download.",
     "Hadith of the day on the home page, with its source, grade and explanation.",
     "Hadith library: over 3,500 hadiths with explanations, by topic and search, offline.",
     "Azkar now show their source, grade and explanation where a hadith was confirmed.",
-    "Word meanings in the Mushaf: tap a word with gold dots under it to read what it means.",
-    "Fixed: the app no longer closes if the listener stops suddenly while you recite.",
-    "Download Al-Mukhtasar, Al-Muyassar or Bayan al-Maani once and read them without a connection."
+    "Word meanings in the Mushaf: tap a word with gold dots under it to read what it means."
   ]
 }

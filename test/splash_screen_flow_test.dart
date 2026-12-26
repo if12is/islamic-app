@@ -90,7 +90,7 @@ void main() {
       // Both exist at once: that is what makes it a reveal, not a replace.
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.byType(SplashCover), findsOneWidget);
-      expect(find.text('AL - FAJR'), findsOneWidget);
+      expect(find.text('FAJR AL-MUSLIM'), findsOneWidget);
 
       // The 600 ms hold, then the pop.
       await tester.pump(const Duration(milliseconds: 700));

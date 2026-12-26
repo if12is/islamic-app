@@ -323,7 +323,7 @@ class WeeklyReportPoster extends StatelessWidget {
                   ),
                   const SizedBox(height: 32),
                   Text(
-                    'الفجر · تطبيق إسلامي',
+                    'فجر المسلم · تطبيق إسلامي',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.caption(
                       inner,

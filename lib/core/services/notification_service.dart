@@ -795,7 +795,7 @@ class NotificationService {
     String? body,
   }) async {
     await showNow(
-      title: title ?? 'Fajr',
+      title: title ?? 'Fajr Al-Muslim',
       body: body ?? 'This is a test notification.',
     );
   }
@@ -822,7 +822,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
         channelId,
         _channelNameFor(channelId),
-        channelDescription: 'Fajr reminders',
+        channelDescription: 'Fajr Al-Muslim reminders',
         importance:
             mode == PrayerAlertMode.adhan
                 ? Importance.max

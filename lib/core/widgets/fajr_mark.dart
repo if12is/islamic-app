@@ -150,6 +150,10 @@ class FajrLockup extends StatelessWidget {
 
   final double markSize;
 
+  /// The name is wider than the mark: it shrinks before it wraps.
+  static Widget _fit(Widget line) =>
+      FittedBox(fit: BoxFit.scaleDown, child: line);
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -162,15 +166,17 @@ class FajrLockup extends StatelessWidget {
         FajrMark(size: markSize),
         if (showArabic) ...[
           SizedBox(height: markSize * 0.18),
-          Text(
-            'الفجر',
-            textDirection: TextDirection.rtl,
-            style: TextStyle(
-              fontFamily: AppTextStyles.displayFamily,
-              fontSize: markSize * 0.42,
-              height: 1,
-              fontWeight: FontWeight.w600,
-              color: tokens.brand,
+          _fit(
+            Text(
+              'فجر المسلم',
+              textDirection: TextDirection.rtl,
+              style: TextStyle(
+                fontFamily: AppTextStyles.displayFamily,
+                fontSize: markSize * 0.42,
+                height: 1,
+                fontWeight: FontWeight.w600,
+                color: tokens.brand,
+              ),
             ),
           ),
         ],
@@ -179,18 +185,20 @@ class FajrLockup extends StatelessWidget {
           // Letter spacing is added after every glyph, the last one included,
           // so a tracked word carries a trailing gap and hangs left of centre.
           // Padding the leading edge by the same amount puts it back.
-          Padding(
-            padding: EdgeInsets.only(left: markSize * 0.105 * 0.44),
-            child: Text(
-              'FAJR',
-              textDirection: TextDirection.ltr,
-              style: TextStyle(
-                fontFamily: AppTextStyles.bodyFamily,
-                fontSize: markSize * 0.105,
-                fontWeight: FontWeight.w600,
-                // Tracking is part of the wordmark, not a flourish.
-                letterSpacing: markSize * 0.105 * 0.44,
-                color: tokens.gold,
+          _fit(
+            Padding(
+              padding: EdgeInsets.only(left: markSize * 0.105 * 0.44),
+              child: Text(
+                'FAJR AL-MUSLIM',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontFamily: AppTextStyles.bodyFamily,
+                  fontSize: markSize * 0.105,
+                  fontWeight: FontWeight.w600,
+                  // Tracking is part of the wordmark, not a flourish.
+                  letterSpacing: markSize * 0.105 * 0.44,
+                  color: tokens.gold,
+                ),
               ),
             ),
           ),

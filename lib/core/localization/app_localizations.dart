@@ -26,7 +26,7 @@ class AppLocalizations {
       'weekday_saturday': 'Saturday',
       'ramadan_month': 'Ramadan',
       'imsakiya_footer':
-          'Calculated on your device for your own location — Fajr.',
+          'Calculated on your device for your own location — Fajr Al-Muslim.',
       // Seasonal theme, qibla compass, location picking.
       'last_read_position': 'Verse {verse} of {total} · page {page}',
       'season_ramadan_greeting': 'Ramadan Kareem',
@@ -225,31 +225,31 @@ class AppLocalizations {
           'Battery saving is on, and it may stop the adhan while the phone is asleep.',
       'delivery_how_to': 'How to fix this on your phone',
       'delivery_steps_xiaomi':
-          '1. Open Settings → Apps → Fajr → Autostart, and turn it on.\n2. On that same app screen open Battery and choose No restrictions.\n3. Do not swipe Fajr closed from the recent-apps list.\n4. Come back here and tap Check now.',
+          '1. Open Settings → Apps → Fajr Al-Muslim → Autostart, and turn it on.\n2. On that same app screen open Battery and choose No restrictions.\n3. Do not swipe Fajr Al-Muslim closed from the recent-apps list.\n4. Come back here and tap Check now.',
       'delivery_steps_huawei':
-          '1. Open Settings → Apps → App launch → Fajr (on older phones: Settings → Battery → App launch).\n2. Turn off Manage automatically, then turn on all three options.\n3. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → Apps → App launch → Fajr Al-Muslim (on older phones: Settings → Battery → App launch).\n2. Turn off Manage automatically, then turn on all three options.\n3. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_honor':
-          '1. Open Settings → Apps → App launch → Fajr.\n2. Turn off Manage automatically, then turn on all three: Auto-launch, Secondary launch and Run in background.\n3. In the recent-apps list, pull Fajr’s card down to lock it, and do not swipe it away.\n4. Come back here and tap Check now.',
+          '1. Open Settings → Apps → App launch → Fajr Al-Muslim.\n2. Turn off Manage automatically, then turn on all three: Auto-launch, Secondary launch and Run in background.\n3. In the recent-apps list, pull Fajr Al-Muslim’s card down to lock it, and do not swipe it away.\n4. Come back here and tap Check now.',
       'delivery_steps_oppo':
-          '1. Open Settings → App management → App list → Fajr.\n2. Turn on Auto-launch and allow it to run in the background.\n3. Under Battery choose Do not optimise for this app.\n4. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → App management → App list → Fajr Al-Muslim.\n2. Turn on Auto-launch and allow it to run in the background.\n3. Under Battery choose Do not optimise for this app.\n4. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_vivo':
-          '1. Open Settings → Battery → High background power consumption.\n2. Find Fajr and choose Allow.\n3. On the app screen turn Auto-start on.\n4. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → Battery → High background power consumption.\n2. Find Fajr Al-Muslim and choose Allow.\n3. On the app screen turn Auto-start on.\n4. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_samsung':
-          '1. Open Settings → Battery → Background usage limits.\n2. Open Never sleeping apps and add Fajr.\n3. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → Battery → Background usage limits.\n2. Open Never sleeping apps and add Fajr Al-Muslim.\n3. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_oneplus':
-          '1. Open Settings → Battery → Battery optimisation.\n2. Find Fajr and choose Don’t optimise.\n3. Open Apps → Auto-launch and add Fajr.\n4. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → Battery → Battery optimisation.\n2. Find Fajr Al-Muslim and choose Don’t optimise.\n3. Open Apps → Auto-launch and add Fajr Al-Muslim.\n4. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_tecno':
-          '1. Open Phone Master or Settings → Battery.\n2. Set Fajr’s battery use to No restrictions.\n3. Allow Auto-start for Fajr.\n4. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Phone Master or Settings → Battery.\n2. Set Fajr Al-Muslim’s battery use to No restrictions.\n3. Allow Auto-start for Fajr Al-Muslim.\n4. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_motorola':
-          '1. Open Settings → Apps → Fajr → Battery.\n2. Choose Unrestricted.\n3. Turn battery saving off for this app.\n4. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → Apps → Fajr Al-Muslim → Battery.\n2. Choose Unrestricted.\n3. Turn battery saving off for this app.\n4. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_nothing':
-          '1. Open Settings → Battery → Battery usage → Fajr.\n2. Choose Unrestricted.\n3. Allow the app to run while the screen is off.\n4. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → Battery → Battery usage → Fajr Al-Muslim.\n2. Choose Unrestricted.\n3. Allow the app to run while the screen is off.\n4. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_asus':
-          '1. Open Settings → Battery → Power management.\n2. Turn Auto-start on for Fajr.\n3. Turn battery optimisation off for this app.\n4. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → Battery → Power management.\n2. Turn Auto-start on for Fajr Al-Muslim.\n3. Turn battery optimisation off for this app.\n4. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_meizu':
-          '1. Open Settings → Security → Permissions → Auto-start.\n2. Allow Auto-start for Fajr.\n3. Under Battery turn smart saving off for this app.\n4. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → Security → Permissions → Auto-start.\n2. Allow Auto-start for Fajr Al-Muslim.\n3. Under Battery turn smart saving off for this app.\n4. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'delivery_steps_generic':
-          '1. Open Settings → Apps → Fajr.\n2. Allow Auto-start and allow it to run while the screen is off.\n3. Under Battery choose No restrictions, or Don’t optimise.\n4. Do not swipe Fajr closed from the recent-apps list.',
+          '1. Open Settings → Apps → Fajr Al-Muslim.\n2. Allow Auto-start and allow it to run while the screen is off.\n3. Under Battery choose No restrictions, or Don’t optimise.\n4. Do not swipe Fajr Al-Muslim closed from the recent-apps list.',
       'wird_not_due': 'Later today',
       'download_queued': 'Waiting its turn…',
       'tasbeeh_grand_total': 'All phrases',
@@ -1065,7 +1065,7 @@ class AppLocalizations {
       'preparing_image': 'Preparing the image…',
       'share_failed': 'Sharing failed. Please try again.',
       'all': 'All',
-      'app_title': 'Fajr',
+      'app_title': 'Fajr Al-Muslim',
       'home': 'Home',
       'quran': 'Quran',
       'prayer': 'Prayer',
@@ -1170,7 +1170,7 @@ class AppLocalizations {
       'count': 'Count',
       'reset': 'Reset',
       'no_fixed_target': 'No fixed target count',
-      'onboarding_welcome_title': 'Welcome to Fajr',
+      'onboarding_welcome_title': 'Welcome to Fajr Al-Muslim',
       'onboarding_welcome_body':
           'Your companion for daily Islamic practices, prayer times, and the Holy Quran.',
       'onboarding_location_title': 'Enable Location',
@@ -1186,7 +1186,7 @@ class AppLocalizations {
       'skip': 'Skip',
       'prayer_reminder_title': 'Prayer Reminder',
       'prayer_reminder_body': 'It is now time for prayer',
-      'islamic_app_version': 'Fajr v1.0.0',
+      'islamic_app_version': 'Fajr Al-Muslim v1.0.0',
       'search_surah': 'Search for a Surah...',
       'continue_reading': 'Continue Reading',
       'monthly_khatmah': 'Monthly Khatmah',
@@ -1260,7 +1260,7 @@ class AppLocalizations {
       'dark_mode_on': 'Dark Mode',
       'contact_us': 'Contact Us',
       'contact_us_desc':
-          'We are always happy to receive your suggestions to improve the Al-Fajr app experience.',
+          'We are always happy to receive your suggestions to improve the Fajr Al-Muslim app experience.',
       'send_message': 'Send Message',
       'logout': 'Log Out',
       'prayer_label_prefix': 'Prayer',
@@ -1348,7 +1348,7 @@ class AppLocalizations {
       'contact_message_hint': 'Write your suggestion or issue...',
       'contact_message_invalid':
           'Please write a message of at least 8 characters.',
-      'contact_email_subject': 'Al-Fajr app feedback',
+      'contact_email_subject': 'Fajr Al-Muslim app feedback',
       'contact_launch_failed': 'Could not open the mail app.',
       'logout_confirm': 'Clear your saved profile name and location?',
       'logged_out': 'Signed out of the profile',
@@ -1701,31 +1701,31 @@ class AppLocalizations {
           'توفير الطاقة يعمل، وقد يمنع الأذان والهاتف نائم.',
       'delivery_how_to': 'كيف تصلحها على هاتفك',
       'delivery_steps_xiaomi':
-          '1. افتح الإعدادات ← التطبيقات ← الفجر ← التشغيل التلقائي، وفعّله.\n2. من شاشة التطبيق افتح البطارية واختر بلا قيود.\n3. لا تغلق الفجر من قائمة التطبيقات الحديثة.\n4. ارجع إلى هنا واضغط افحص الآن.',
+          '1. افتح الإعدادات ← التطبيقات ← فجر المسلم ← التشغيل التلقائي، وفعّله.\n2. من شاشة التطبيق افتح البطارية واختر بلا قيود.\n3. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.\n4. ارجع إلى هنا واضغط افحص الآن.',
       'delivery_steps_huawei':
-          '1. افتح الإعدادات ← التطبيقات ← تشغيل التطبيقات ← الفجر (في الهواتف الأقدم: الإعدادات ← البطارية ← تشغيل التطبيقات).\n2. أوقف الإدارة التلقائية، ثم فعّل الخيارات الثلاثة.\n3. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← التطبيقات ← تشغيل التطبيقات ← فجر المسلم (في الهواتف الأقدم: الإعدادات ← البطارية ← تشغيل التطبيقات).\n2. أوقف الإدارة التلقائية، ثم فعّل الخيارات الثلاثة.\n3. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_honor':
-          '1. افتح الإعدادات ← التطبيقات ← تشغيل التطبيقات ← الفجر.\n2. أوقف الإدارة التلقائية، وفعّل الخيارات الثلاثة: التشغيل التلقائي، والتشغيل الثانوي، والتشغيل في الخلفية.\n3. في قائمة التطبيقات الحديثة اسحب بطاقة الفجر إلى الأسفل لقفلها، ولا تغلقها.\n4. ارجع إلى هنا واضغط افحص الآن.',
+          '1. افتح الإعدادات ← التطبيقات ← تشغيل التطبيقات ← فجر المسلم.\n2. أوقف الإدارة التلقائية، وفعّل الخيارات الثلاثة: التشغيل التلقائي، والتشغيل الثانوي، والتشغيل في الخلفية.\n3. في قائمة التطبيقات الحديثة اسحب بطاقة فجر المسلم إلى الأسفل لقفلها، ولا تغلقها.\n4. ارجع إلى هنا واضغط افحص الآن.',
       'delivery_steps_oppo':
-          '1. افتح الإعدادات ← إدارة التطبيقات ← قائمة التطبيقات ← الفجر.\n2. فعّل التشغيل التلقائي والسماح بالعمل والشاشة مطفأة.\n3. من البطارية اختر عدم التحسين لهذا التطبيق.\n4. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← إدارة التطبيقات ← قائمة التطبيقات ← فجر المسلم.\n2. فعّل التشغيل التلقائي والسماح بالعمل والشاشة مطفأة.\n3. من البطارية اختر عدم التحسين لهذا التطبيق.\n4. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_vivo':
-          '1. افتح الإعدادات ← البطارية ← إدارة استهلاك الطاقة في الخلفية.\n2. ابحث عن الفجر واختر اسمح.\n3. من شاشة التطبيق فعّل التشغيل التلقائي.\n4. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← البطارية ← إدارة استهلاك الطاقة في الخلفية.\n2. ابحث عن فجر المسلم واختر اسمح.\n3. من شاشة التطبيق فعّل التشغيل التلقائي.\n4. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_samsung':
-          '1. افتح الإعدادات ← البطارية ← حدود استخدام التطبيق في الخلفية.\n2. افتح التطبيقات غير النائمة وأضف الفجر.\n3. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← البطارية ← حدود استخدام التطبيق في الخلفية.\n2. افتح التطبيقات غير النائمة وأضف فجر المسلم.\n3. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_oneplus':
-          '1. افتح الإعدادات ← البطارية ← تحسين البطارية.\n2. ابحث عن الفجر واختر لا تحسّن.\n3. من التطبيقات افتح التشغيل التلقائي وأضف الفجر.\n4. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← البطارية ← تحسين البطارية.\n2. ابحث عن فجر المسلم واختر لا تحسّن.\n3. من التطبيقات افتح التشغيل التلقائي وأضف فجر المسلم.\n4. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_tecno':
-          '1. افتح مدير الهاتف أو الإعدادات ← البطارية.\n2. ضع استخدام بطارية الفجر على بلا قيود.\n3. اسمح بالتشغيل التلقائي للفجر.\n4. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح مدير الهاتف أو الإعدادات ← البطارية.\n2. ضع استخدام بطارية فجر المسلم على بلا قيود.\n3. اسمح بالتشغيل التلقائي لفجر المسلم.\n4. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_motorola':
-          '1. افتح الإعدادات ← التطبيقات ← الفجر ← البطارية.\n2. اختر بلا قيود.\n3. أوقف توفير الطاقة عن هذا التطبيق.\n4. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← التطبيقات ← فجر المسلم ← البطارية.\n2. اختر بلا قيود.\n3. أوقف توفير الطاقة عن هذا التطبيق.\n4. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_nothing':
-          '1. افتح الإعدادات ← البطارية ← استخدام البطارية ← الفجر.\n2. اختر بلا قيود.\n3. اسمح للتطبيق بالعمل والشاشة مطفأة.\n4. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← البطارية ← استخدام البطارية ← فجر المسلم.\n2. اختر بلا قيود.\n3. اسمح للتطبيق بالعمل والشاشة مطفأة.\n4. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_asus':
-          '1. افتح الإعدادات ← البطارية ← إدارة الطاقة.\n2. فعّل التشغيل التلقائي للفجر.\n3. أوقف تحسين البطارية عن هذا التطبيق.\n4. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← البطارية ← إدارة الطاقة.\n2. فعّل التشغيل التلقائي لفجر المسلم.\n3. أوقف تحسين البطارية عن هذا التطبيق.\n4. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_meizu':
-          '1. افتح الإعدادات ← الأمان ← الأذونات ← التشغيل التلقائي.\n2. اسمح للفجر بالتشغيل التلقائي.\n3. من البطارية أوقف التوفير الذكي عن هذا التطبيق.\n4. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← الأمان ← الأذونات ← التشغيل التلقائي.\n2. اسمح لفجر المسلم بالتشغيل التلقائي.\n3. من البطارية أوقف التوفير الذكي عن هذا التطبيق.\n4. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'delivery_steps_generic':
-          '1. افتح الإعدادات ← التطبيقات ← الفجر.\n2. اسمح بالتشغيل التلقائي والعمل والشاشة مطفأة.\n3. من البطارية اختر بلا قيود أو لا تحسّن.\n4. لا تغلق الفجر من قائمة التطبيقات الحديثة.',
+          '1. افتح الإعدادات ← التطبيقات ← فجر المسلم.\n2. اسمح بالتشغيل التلقائي والعمل والشاشة مطفأة.\n3. من البطارية اختر بلا قيود أو لا تحسّن.\n4. لا تغلق فجر المسلم من قائمة التطبيقات الحديثة.',
       'wird_not_due': 'لاحقاً اليوم',
       'download_queued': 'في انتظار دوره…',
       'tasbeeh_grand_total': 'الإجمالي الكلي',
@@ -2516,7 +2516,7 @@ class AppLocalizations {
       'preparing_image': 'جارٍ تجهيز الصورة…',
       'share_failed': 'تعذّرت المشاركة، حاول مرة أخرى.',
       'all': 'الكل',
-      'app_title': 'الفجر',
+      'app_title': 'فجر المسلم',
       'home': 'الرئيسية',
       'quran': 'القرآن',
       'prayer': 'الصلاة',
@@ -2615,7 +2615,7 @@ class AppLocalizations {
       'count': 'تسبيح',
       'reset': 'إعادة',
       'no_fixed_target': 'لا يوجد عدد محدد',
-      'onboarding_welcome_title': 'مرحبا بك في تطبيق الفجر',
+      'onboarding_welcome_title': 'مرحبا بك في تطبيق فجر المسلم',
       'onboarding_welcome_body':
           'رفيقك اليومي للعبادات ومواقيت الصلاة والقرآن الكريم.',
       'onboarding_location_title': 'تفعيل الموقع',
@@ -2631,7 +2631,7 @@ class AppLocalizations {
       'skip': 'تخطي',
       'prayer_reminder_title': 'تذكير صلاة',
       'prayer_reminder_body': 'حان الآن وقت الصلاة',
-      'islamic_app_version': 'الفجر v1.0.0',
+      'islamic_app_version': 'فجر المسلم v1.0.0',
       'search_surah': 'ابحث عن سورة...',
       'continue_reading': 'استمر في التلاوة',
       'monthly_khatmah': 'الورد الشهري',
@@ -2700,7 +2700,7 @@ class AppLocalizations {
       'dark_mode_on': 'الوضع الداكن',
       'contact_us': 'تواصل معنا',
       'contact_us_desc':
-          'نسعد دائماً باستقبال اقتراحاتكم لتطوير تجربة تطبيق الفجر.',
+          'نسعد دائماً باستقبال اقتراحاتكم لتطوير تجربة تطبيق فجر المسلم.',
       'send_message': 'إرسال رسالة',
       'logout': 'تسجيل الخروج',
       'prayer_label_prefix': 'صلاة',
@@ -2785,7 +2785,7 @@ class AppLocalizations {
       'customize_prayer_alerts': 'تخصيص تنبيهات الصلوات',
       'contact_message_hint': 'اكتب اقتراحك أو المشكلة...',
       'contact_message_invalid': 'اكتب رسالة من 8 أحرف على الأقل.',
-      'contact_email_subject': 'ملاحظات تطبيق الفجر',
+      'contact_email_subject': 'ملاحظات تطبيق فجر المسلم',
       'contact_launch_failed': 'تعذر فتح تطبيق البريد.',
       'logout_confirm': 'مسح الاسم والمدينة المحفوظين؟',
       'logged_out': 'تم تسجيل الخروج من الملف الشخصي',

@@ -132,15 +132,15 @@ void main() {
     ) async {
       // A wordmark too small to read is noise, so it goes rather than shrinks.
       await tester.pumpWidget(_wrap(const FajrLockup(markSize: 96)));
-      expect(find.text('الفجر'), findsOneWidget);
-      expect(find.text('FAJR'), findsOneWidget);
+      expect(find.text('فجر المسلم'), findsOneWidget);
+      expect(find.text('FAJR AL-MUSLIM'), findsOneWidget);
 
       await tester.pumpWidget(_wrap(const FajrLockup(markSize: 48)));
-      expect(find.text('الفجر'), findsOneWidget);
-      expect(find.text('FAJR'), findsNothing);
+      expect(find.text('فجر المسلم'), findsOneWidget);
+      expect(find.text('FAJR AL-MUSLIM'), findsNothing);
 
       await tester.pumpWidget(_wrap(const FajrLockup(markSize: 24)));
-      expect(find.text('الفجر'), findsNothing);
+      expect(find.text('فجر المسلم'), findsNothing);
     });
   });
 

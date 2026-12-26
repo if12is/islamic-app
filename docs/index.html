@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الفجر — تطبيق الصلاة والقرآن</title>
-<meta name="description" content="الفجر: مواقيت تُحسب على جهازك، أذان يصل في وقته، المصحف كاملاً بالتلاوة والتجويد، تسميع بصوتك يعمل على جهازك، الأذكار، الورد اليومي، وأئمة الحرمين، بتصميم زجاجي سائل. بلا إعلانات ولا حساب.">
+<title>فجر المسلم — تطبيق الصلاة والقرآن</title>
+<meta name="description" content="فجر المسلم: مواقيت تُحسب على جهازك، أذان يصل في وقته، المصحف كاملاً بالتلاوة والتجويد، تسميع بصوتك يعمل على جهازك، الأذكار، الورد اليومي، وأئمة الحرمين، بتصميم زجاجي سائل. بلا إعلانات ولا حساب.">
 <meta name="theme-color" content="#0A4A37">
 <!-- The page is light unless the visitor picks dark with the toggle. "only light"
      tells Chrome's Auto Dark Mode, Samsung Internet, Opera and Dark Reader not to
@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="only light" id="color-scheme">
 <meta name="supported-color-schemes" content="light">
 <meta name="darkreader-lock">
-<meta property="og:title" content="الفجر — تطبيق الصلاة والقرآن">
+<meta property="og:title" content="فجر المسلم — تطبيق الصلاة والقرآن">
 <meta property="og:description" content="مواقيت على جهازك، أذان في وقته، المصحف والتلاوة، تسميع بصوتك على جهازك، الأذكار، والورد اليومي، بتصميم زجاجي سائل.">
 <meta property="og:image" content="https://if12is.github.io/islamic-app/assets/cards/home.jpg">
 <meta property="og:type" content="website">
@@ -539,9 +539,9 @@ footer a { color: var(--ink-muted); }
 
 <header class="top" id="top-bar">
   <div class="bar">
-    <a class="brand" href="#top" aria-label="الفجر، أعلى الصفحة">
+    <a class="brand" href="#top" aria-label="فجر المسلم، أعلى الصفحة">
       <img src="assets/brand/icon-192.png" alt="" width="38" height="38">
-      <div><b>الفجر</b><span>FAJR</span></div>
+      <div><b>فجر المسلم</b><span>FAJR AL-MUSLIM</span></div>
     </a>
     <nav class="nav" aria-label="الأقسام">
       <a href="#features" data-section="features">المميزات</a>
@@ -647,7 +647,7 @@ footer a { color: var(--ink-muted); }
       <rect x="1050" y="126" width="110" height="22"/><path d="M1062 128a43 34 0 0 1 86 0z"/>
       <path d="M0 148v-26h30v26zM1170 148v-26h30v26z"/>
     </svg>
-    <p class="greeting" aria-live="polite"><b data-greeting>بيوت الله</b><span data-greeting-sub>الفجر يلبس مواسمه: تابع المشهد</span></p>
+    <p class="greeting" aria-live="polite"><b data-greeting>بيوت الله</b><span data-greeting-sub>فجر المسلم يلبس مواسمه: تابع المشهد</span></p>
     <div class="scene-picker" role="group" aria-label="اختر المشهد">
       <button type="button" data-pick="mosque" aria-pressed="true">مساجد</button>
       <button type="button" data-pick="ramadan" aria-pressed="false">رمضان</button>
@@ -950,7 +950,7 @@ footer a { color: var(--ink-muted); }
   <div class="wrap">
     <div class="head">
       <div class="eyebrow">التحميل</div>
-      <h2 id="download-title">حمّل الفجر مجاناً</h2>
+      <h2 id="download-title">حمّل فجر المسلم مجاناً</h2>
       <p>الإصدار <b id="dl-version">١٫٧٫٢</b><span id="dl-date"></span>. الروابط تشير دائماً إلى آخر إصدار.</p>
     </div>
     <div class="downloads">
@@ -985,7 +985,7 @@ footer a { color: var(--ink-muted); }
         <ol>
           <li>اضغط «تحميل لأندرويد» وافتح الملف بعد اكتمال التنزيل.</li>
           <li>إن طلب الهاتف ذلك، اسمح بـ«تثبيت التطبيقات من هذا المصدر».</li>
-          <li>اضغط «تثبيت»، ثم افتح الفجر مرة واحدة ليجهّز التنبيهات.</li>
+          <li>اضغط «تثبيت»، ثم افتح فجر المسلم مرة واحدة ليجهّز التنبيهات.</li>
           <li>التحديثات القادمة تصلك من داخل التطبيق نفسه.</li>
         </ol>
       </details>
@@ -1031,7 +1031,7 @@ footer a { color: var(--ink-muted); }
 
 <footer>
   <div class="wrap">
-    <span>الفجر · بلا إعلانات، بلا تتبّع، ولا يخرج من جهازك شيء إلا حين تطلب.</span>
+    <span>فجر المسلم · بلا إعلانات، بلا تتبّع، ولا يخرج من جهازك شيء إلا حين تطلب.</span>
     <span><a href="https://github.com/if12is/islamic-app">الشيفرة المصدرية على GitHub</a></span>
   </div>
 </footer>
@@ -1341,7 +1341,7 @@ footer a { color: var(--ink-muted); }
   const strip = document.getElementById('seasons-strip');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SCENES = {
-    mosque: ['بيوت الله', 'الفجر يلبس مواسمه: تابع المشهد'],
+    mosque: ['بيوت الله', 'فجر المسلم يلبس مواسمه: تابع المشهد'],
     ramadan: ['رمضان كريم', 'شهر القرآن: وردك ومواقيتك وقيامك في مكان واحد'],
     'last-ten': ['العشر الأواخر', 'ليلة القدر تُلتمس في الأوتار'],
     fitr: ['عيد فطر مبارك', 'تقبّل الله منا ومنكم صالح الأعمال'],

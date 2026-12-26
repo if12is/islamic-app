@@ -7,11 +7,14 @@
 
 ## الاسم
 
-**العربية:** `الفجر`
-**English:** `Fajr`
+**الاسم داخل التطبيق:** `فجر المسلم` · `Fajr Al-Muslim`
 
-> اسم واحد قصير، لا «الفجر — مواقيت الصلاة والقرآن». المتاجر تقصّ ما زاد، والوصف
-> القصير تحته هو مكان الشرح.
+**عنوان Google Play (٣٠ حرف):**
+
+**العربية:** `فجر المسلم: قرآن ومواقيت صلاة`
+**English:** `Fajr Al-Muslim: Quran & Prayer`
+
+> تحت أيقونة الهاتف يظهر الاسم القصير وحده؛ العنوان الأطول لصفحة المتجر فقط.
 
 ## المعرّف
 
@@ -53,7 +56,7 @@ The whole Mushaf, prayer times computed on your device, azkar, and a daily wird.
 **العربية**
 
 ```
-الفجر تطبيق للصلاة والقرآن، مبنيّ على أن يعمل حين لا يعمل غيره: المصحف كاملاً
+فجر المسلم تطبيق للصلاة والقرآن، مبنيّ على أن يعمل حين لا يعمل غيره: المصحف كاملاً
 والمواقيت والأذكار كلها على جهازك، بلا إنترنت وبلا حساب.
 
 ━━ مواقيت الصلاة
@@ -95,7 +98,7 @@ The whole Mushaf, prayer times computed on your device, azkar, and a daily wird.
 **English**
 
 ```
-Fajr is a prayer and Quran app built to work when nothing else does: the whole
+Fajr Al-Muslim is a prayer and Quran app built to work when nothing else does: the whole
 Mushaf, the prayer times and the azkar all live on your device, with no
 connection and no account.
 

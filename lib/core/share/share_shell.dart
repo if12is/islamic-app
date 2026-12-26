@@ -709,41 +709,44 @@ class ShareFooter extends StatelessWidget {
     final ink = ShareCardScope.of(context).ink;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 50),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          FajrMark(size: 46, book: ink.text, sun: ink.accent),
-          const SizedBox(width: 14),
-          Text(
-            'الفجر',
-            style: TextStyle(
-              fontFamily: 'ReemKufi',
-              fontSize: 36,
-              height: 1,
-              color: ink.text,
-            ),
-          ),
-          if (sub != null && sub!.isNotEmpty) ...[
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FajrMark(size: 46, book: ink.text, sun: ink.accent),
             const SizedBox(width: 14),
-            Container(
-              padding: const EdgeInsetsDirectional.only(start: 14),
-              decoration: BoxDecoration(
-                border: BorderDirectional(
-                  start: BorderSide(color: ink.line, width: 1.5),
-                ),
-              ),
-              child: Text(
-                sub!,
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 26,
-                  height: 1,
-                  color: ink.muted,
-                ),
+            Text(
+              'فجر المسلم',
+              style: TextStyle(
+                fontFamily: 'ReemKufi',
+                fontSize: 36,
+                height: 1,
+                color: ink.text,
               ),
             ),
+            if (sub != null && sub!.isNotEmpty) ...[
+              const SizedBox(width: 14),
+              Container(
+                padding: const EdgeInsetsDirectional.only(start: 14),
+                decoration: BoxDecoration(
+                  border: BorderDirectional(
+                    start: BorderSide(color: ink.line, width: 1.5),
+                  ),
+                ),
+                child: Text(
+                  sub!,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 26,
+                    height: 1,
+                    color: ink.muted,
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -583,7 +583,7 @@ void main() {
         app(const OnboardingPage(), language: 'en', dark: false),
         size: const Size(390, 844),
       );
-      expect(find.text('Welcome to Fajr'), findsOneWidget);
+      expect(find.text('Welcome to Fajr Al-Muslim'), findsOneWidget);
       expect(find.text('Next'), findsOneWidget);
       expect(find.text('Skip'), findsOneWidget);
       await swipeThrough(tester, false);

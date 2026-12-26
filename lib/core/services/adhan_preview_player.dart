@@ -114,7 +114,7 @@ class AdhanPreviewPlayer {
       id: 'adhan_preview_${selection.id}',
       album: 'Adhan',
       title: selection.title ?? selection.id,
-      artist: 'الفجر',
+      artist: 'فجر المسلم',
     );
     if (source.startsWith('assets/')) {
       return AudioSource.asset(source, tag: tag);

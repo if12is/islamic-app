@@ -251,7 +251,7 @@ class AlarmHealth {
     final out =
         StringBuffer()
           ..writeln(
-            'Fajr alarm log, ${stamp(DateTime.now().millisecondsSinceEpoch)}',
+            'Fajr Al-Muslim alarm log, ${stamp(DateTime.now().millisecondsSinceEpoch)}',
           )
           ..writeln(
             'device: ${raw['brand'] ?? manufacturer} ${raw['model'] ?? ''}, '

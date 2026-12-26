@@ -33,7 +33,7 @@
 
 Play Console ← **Create app**:
 
-- App name: `الفجر - مواقيت الصلاة والقرآن` · Package: `com.if12is.alfajr` · Default language: **Arabic – ar**
+- App name: `فجر المسلم: قرآن ومواقيت صلاة` (اتعمل وقتها باسم `الفجر - مواقيت الصلاة والقرآن`) · Package: `com.if12is.alfajr` · Default language: **Arabic – ar**
 - App or game: **App** · Free or paid: **Free**
 - وافق على الإقرارات ← **Create app**
 
@@ -72,7 +72,7 @@ Play Console ← **Create app**:
 Play Console ← **Users and permissions** ← **Invite new users**:
 
 - Email: إيميل حساب الخدمة.
-- **App permissions** ← اختار «الفجر» ← فعّل:
+- **App permissions** ← اختار «فجر المسلم» ← فعّل:
   - Release to production, exclude devices, and use Play App Signing
   - Release apps to testing tracks
   - Manage testing tracks and edit tester lists
@@ -95,7 +95,7 @@ Play Console ← **Users and permissions** ← **Invite new users**:
 
 1. افتح <https://github.com/if12is/islamic-app/actions/workflows/play-store.yml> ← آخر تشغيل
    ← **Artifacts** ← نزّل `Fajr-play-…` وفكّ الضغط ← هتلاقي `app-release.aab`.
-2. Play Console ← الفجر ← **Test and release → Testing → Internal testing** ← **Create new release**
+2. Play Console ← فجر المسلم ← **Test and release → Testing → Internal testing** ← **Create new release**
    ← ارفع الـ `app-release.aab` ← اختار طريقة التوقيع (البند ٣) ← **Next** ← **Save and publish**.
 3. من بعد كده كل push على `master` يرفع لوحده على المسار اللي في `PLAY_TRACK`، ومعاه
    «ما الجديد» بالعربي والإنجليزي من `whats_new.json`.
@@ -178,7 +178,7 @@ Play Console ← **Policy and programs → App content**. جاوب كده:
 
 | الحقل | منين |
 |---|---|
-| App name | `الفجر` |
+| App name | `فجر المسلم: قرآن ومواقيت صلاة` |
 | Short description (٨٠ حرف) | `store/listing.md` ← «الوصف القصير» |
 | Full description | `store/listing.md` ← «الوصف الطويل» |
 | App icon 512×512 | `store/play/icon-512.png` |

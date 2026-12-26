@@ -224,26 +224,42 @@ class _Scene extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'الفجر',
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.displayFamily,
-                      fontSize: 58,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.ink,
-                      decoration: TextDecoration.none,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'فجر المسلم',
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.displayFamily,
+                          fontSize: 58,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.ink,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
                     ),
                   ),
-                  Text(
-                    'AL - FAJR',
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.bodyFamily,
-                      fontSize: 13,
-                      letterSpacing: 7,
-                      fontWeight: FontWeight.w600,
-                      color: tokens.goldInk,
-                      decoration: TextDecoration.none,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'FAJR AL-MUSLIM',
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.bodyFamily,
+                          fontSize: 13,
+                          letterSpacing: 7,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.goldInk,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxl + AppSpacing.lg),

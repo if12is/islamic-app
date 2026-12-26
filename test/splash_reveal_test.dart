@@ -100,8 +100,8 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(host(const AlwaysStoppedAnimation(0)));
-      expect(find.text('الفجر'), findsOneWidget);
-      expect(find.text('AL - FAJR'), findsOneWidget);
+      expect(find.text('فجر المسلم'), findsOneWidget);
+      expect(find.text('FAJR AL-MUSLIM'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -114,7 +114,7 @@ void main() {
 
     testWidgets('at 1 it is gone and no longer blocks touches', (tester) async {
       await tester.pumpWidget(host(const AlwaysStoppedAnimation(1)));
-      expect(find.text('الفجر'), findsNothing);
+      expect(find.text('فجر المسلم'), findsNothing);
       expect(find.text('the app'), findsOneWidget);
     });
 
@@ -162,7 +162,7 @@ void main() {
         host(const AlwaysStoppedAnimation(0.5), reduce: true),
       );
       expect(tester.takeException(), isNull);
-      expect(find.text('الفجر'), findsOneWidget);
+      expect(find.text('فجر المسلم'), findsOneWidget);
     });
   });
 }

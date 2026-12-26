@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/assets/brand/icon-192.png" width="96" alt="Fajr app icon">
+<img src="docs/assets/brand/icon-192.png" width="96" alt="Fajr Al-Muslim app icon">
 
-# الفجر · Fajr
+# فجر المسلم · Fajr Al-Muslim
 
 **يومك يبدأ من هنا** — prayer times computed on your device, an adhan that arrives on time,
 the whole Mushaf, a recitation check that listens on the phone, azkar, and a daily wird, all in a
