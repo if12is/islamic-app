@@ -281,7 +281,13 @@ final currentLocationCoordinatesProvider = FutureProvider<UserCoordinates>((
     }
 
     var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied && !_askedForPermission) {
+    // The welcome pages explain the location before asking for it; the dialog
+    // must not land on top of them.
+    final welcomed =
+        _globalPrefs.getBool(AppConstants.isFirstLaunchKey) == false;
+    if (permission == LocationPermission.denied &&
+        welcomed &&
+        !_askedForPermission) {
       // Once per run: a retry loop must not keep re-raising the dialog.
       _askedForPermission = true;
       permission = await Geolocator.requestPermission();

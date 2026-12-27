@@ -77,8 +77,12 @@ Position _at(double lat, double lon, {Duration age = Duration.zero}) =>
 Future<UserCoordinates> _locate(
   _FakePhone phone, {
   Map<String, Object> stored = const {},
+  bool welcomed = true,
 }) async {
-  SharedPreferences.setMockInitialValues(stored);
+  SharedPreferences.setMockInitialValues({
+    AppConstants.isFirstLaunchKey: !welcomed,
+    ...stored,
+  });
   await initializeThemeProvider();
   resetLocationStateForTests();
   GeolocatorPlatform.instance = phone;
@@ -101,6 +105,18 @@ void main() {
       expect(result.isGuess, isFalse);
       // No cold GPS start was needed.
       expect(phone.fixAttempts, 0);
+    });
+
+    test('behind the welcome pages it does not ask by itself', () async {
+      final phone = _FakePhone(
+        permission: LocationPermission.denied,
+        afterRequest: LocationPermission.whileInUse,
+        last: _at(30.0444, 31.2357),
+      );
+      final result = await _locate(phone, welcomed: false);
+
+      expect(phone.requests, 0);
+      expect(result.issue, LocationIssue.denied);
     });
 
     test('the place found is remembered for the next launch', () async {

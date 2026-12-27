@@ -265,6 +265,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         type: AppToastType.warning,
       );
     } else {
+      retryLocation(ref);
       unawaited(runStartupSync(force: true));
     }
 
@@ -306,6 +307,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
     try {
       await ref.read(firstLaunchProvider.notifier).completeOnboarding();
+      // It may have been read behind these pages, before the permission.
+      if (mounted) {
+        retryLocation(ref);
+      }
     } catch (error, stackTrace) {
       AppLogger.error(
         'Failed to persist onboarding completion',
