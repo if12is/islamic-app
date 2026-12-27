@@ -41,12 +41,9 @@ class TafsirSheet extends ConsumerWidget {
           '${context.tr('tafsir')} · ${context.tr('surah_word')} '
           '${verse.surahNameAr} '
           '${localizeDigits(context, MushafReader.numberLabelOf(verse.surahNumber, verse.hafsVerseNumber))}',
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        0,
-        AppSpacing.page,
-        0,
-      ),
+      // None at the sides: the row of editions runs edge to edge, and the
+      // rest keeps the page padding itself.
+      padding: EdgeInsets.zero,
       builder: (_) => TafsirSheet(verse: verse),
     );
   }
@@ -90,25 +87,29 @@ class TafsirSheet extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
       children: [
-        AppCard(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Text.rich(
-            TextSpan(
-              children: WordMarks.apply(
-                spans: [TextSpan(text: verse.text, style: verseStyle)],
-                verseText: verse.text,
-                meanings: meanings,
-                gold: tokens.gold,
+        _inset(
+          AppCard(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Text.rich(
+              TextSpan(
+                children: WordMarks.apply(
+                  spans: [TextSpan(text: verse.text, style: verseStyle)],
+                  verseText: verse.text,
+                  meanings: meanings,
+                  gold: tokens.gold,
+                ),
               ),
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.rtl,
             ),
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.rtl,
           ),
         ),
         if (meanings.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.page + AppSpacing.xs,
+            ),
             child: Text(
               context.tr('word_meanings'),
               style: AppTextStyles.display(
@@ -119,63 +120,67 @@ class TafsirSheet extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          WordMeaningsCard(meanings: meanings),
+          _inset(WordMeaningsCard(meanings: meanings)),
           const SizedBox(height: AppSpacing.xs),
         ],
-        const SizedBox(height: AppSpacing.md),
-        SizedBox(
-          height: 44,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: TafsirService.editions.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-            itemBuilder: (context, index) {
-              final edition = TafsirService.editions[index];
-              return Center(
-                child: AppChip(
-                  selected: edition.id == editionId,
-                  onChanged:
-                      (_) => ref
-                          .read(tafsirEditionProvider.notifier)
-                          .select(edition.id),
-                  icon:
-                      library[edition.work?.key]?.isInstalled ?? false
-                          ? Icons.download_done_rounded
-                          : null,
-                  label: context.isAppRtl ? edition.nameAr : edition.nameEn,
+        const SizedBox(height: AppSpacing.xs),
+        AppChipRow(
+          selectedIndex: TafsirService.editions.indexWhere(
+            (edition) => edition.id == editionId,
+          ),
+          children: [
+            for (final edition in TafsirService.editions)
+              AppChip(
+                selected: edition.id == editionId,
+                onChanged:
+                    (_) => ref
+                        .read(tafsirEditionProvider.notifier)
+                        .select(edition.id),
+                icon:
+                    library[edition.work?.key]?.isInstalled ?? false
+                        ? Icons.download_done_rounded
+                        : null,
+                label: context.isAppRtl ? edition.nameAr : edition.nameEn,
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _inset(
+          tafsir.when(
+            loading:
+                () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+                  child: Center(child: AppProgress.circular(size: 28)),
                 ),
-              );
+            error: (_, _) => _unavailable(context, ref, edition, library),
+            data: (found) {
+              if (found == null || found.text.isEmpty) {
+                return _unavailable(context, ref, edition, library);
+              }
+              return _commentary(context, edition, found);
             },
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        tafsir.when(
-          loading:
-              () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-                child: Center(child: AppProgress.circular(size: 28)),
-              ),
-          error: (_, _) => _unavailable(context, ref, edition, library),
-          data: (found) {
-            if (found == null || found.text.isEmpty) {
-              return _unavailable(context, ref, edition, library);
-            }
-            return _commentary(context, edition, found);
-          },
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: AppListTile(
-            icon: Icons.download_for_offline_outlined,
-            title: context.tr('tafsir_library'),
-            chevron: true,
-            onTap: () => TafsirLibrarySheet.show(context),
+        _inset(
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: AppListTile(
+              icon: Icons.download_for_offline_outlined,
+              title: context.tr('tafsir_library'),
+              chevron: true,
+              onTap: () => TafsirLibrarySheet.show(context),
+            ),
           ),
         ),
       ],
     );
   }
+
+  static Widget _inset(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+    child: child,
+  );
 
   Widget _commentary(
     BuildContext context,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     hide GlassContainer;
@@ -106,7 +108,6 @@ class _SheetBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final bottom = MediaQuery.viewInsetsOf(context).bottom;
 
     final header =
         title == null
@@ -128,8 +129,9 @@ class _SheetBody extends StatelessWidget {
               ),
             );
 
-    final content = Padding(
-      padding: padding.add(EdgeInsets.only(bottom: bottom)),
+    final content = _ClearOfScreenBottom(
+      padding: padding,
+      measured: !fitted,
       child: child,
     );
 
@@ -143,6 +145,77 @@ class _SheetBody extends StatelessWidget {
           fitted ? Flexible(child: content) : Expanded(child: content),
         ],
       ),
+    );
+  }
+}
+
+/// Keeps a sheet's content clear of the keyboard and the system's gesture bar.
+///
+/// An expandable sheet at its full height reaches *below* the screen (the glass
+/// sinks its bottom corners out of sight), so a fixed inset is not enough there:
+/// [measured] asks how much of the content really is off the visible screen.
+class _ClearOfScreenBottom extends StatefulWidget {
+  const _ClearOfScreenBottom({
+    required this.padding,
+    required this.measured,
+    required this.child,
+  });
+
+  final EdgeInsetsGeometry padding;
+  final bool measured;
+  final Widget child;
+
+  @override
+  State<_ClearOfScreenBottom> createState() => _ClearOfScreenBottomState();
+}
+
+class _ClearOfScreenBottomState extends State<_ClearOfScreenBottom> {
+  double? _hidden;
+
+  void _measure(double covered) {
+    if (!mounted) {
+      return;
+    }
+    // Against the sheet's own route, so its slide-in does not count.
+    final route = ModalRoute.of(context)?.subtreeContext?.findRenderObject();
+    final box = context.findRenderObject();
+    if (route is! RenderBox || box is! RenderBox || !box.hasSize) {
+      return;
+    }
+    final bottom =
+        box.localToGlobal(Offset(0, box.size.height), ancestor: route).dy;
+    final hidden = math.max(0.0, bottom - (route.size.height - covered));
+    if (_hidden == null || (hidden - _hidden!).abs() > 0.5) {
+      setState(() => _hidden = hidden);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final covered = math.max(
+      MediaQuery.viewInsetsOf(context).bottom,
+      MediaQuery.viewPaddingOf(context).bottom,
+    );
+
+    Widget padded(double bottom) => Padding(
+      padding: widget.padding.add(EdgeInsets.only(bottom: bottom)),
+      // Spent here, so nothing inside adds it a second time.
+      child: MediaQuery.removeViewPadding(
+        context: context,
+        removeBottom: true,
+        child: widget.child,
+      ),
+    );
+
+    if (!widget.measured) {
+      return padded(covered);
+    }
+    // Rebuilt whenever the sheet changes height, which is whenever it moves.
+    return LayoutBuilder(
+      builder: (_, _) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measure(covered));
+        return padded(_hidden ?? covered);
+      },
     );
   }
 }

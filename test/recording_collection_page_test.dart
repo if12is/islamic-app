@@ -6,6 +6,7 @@ import 'package:islamic_app/core/localization/app_localizations.dart';
 import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:islamic_app/core/theme/design_tokens.dart';
 import 'package:islamic_app/core/widgets/app_controls.dart';
+import 'package:islamic_app/core/widgets/glass_container.dart';
 import 'package:islamic_app/core/utils/arabic_numerals.dart';
 import 'package:islamic_app/features/broadcasts/domain/recording.dart';
 import 'package:islamic_app/features/broadcasts/presentation/pages/recording_collection_page.dart';
@@ -153,6 +154,23 @@ void main() {
     expect(find.text(_shown('التسجيل 12')), findsOneWidget);
     expect(find.text(_shown('التسجيل 1')), findsNothing);
     expect(find.text(_shown('التسجيل 13')), findsNothing);
+  });
+
+  testWidgets('the nights run edge to edge, the first in line with the page', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    final page = tester.getRect(find.byType(RecordingCollectionPage));
+    final row = tester.getRect(find.byType(AppChipRow));
+    final field = tester.getRect(find.byType(GlassSearchField));
+    expect(row.left, closeTo(page.left, 0.5));
+    expect(row.right, closeTo(page.right, 0.5));
+    // Arabic: the first chip starts at the right, where the field does.
+    expect(
+      tester.getRect(find.byType(AppChip).first).right,
+      closeTo(field.right, 0.5),
+    );
   });
 
   testWidgets('tapping a filtered row plays the full-list index', (

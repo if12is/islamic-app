@@ -349,41 +349,64 @@ class _TrackListState extends ConsumerState<_TrackList> {
         // Search and nights sit under the header, not above it: the header
         // is this page's title, and the first thing read should be what the
         // collection is.
+        // Each item keeps the page padding itself, so that the row of nights
+        // can run edge to edge.
+        final page = AppScaffold.scrollPaddingOf(context);
+        Widget inset(Widget child) => Padding(
+          padding: EdgeInsets.only(left: page.left, right: page.right),
+          child: child,
+        );
+
         return RefreshIndicator(
           onRefresh: _refresh,
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: AppScaffold.scrollPaddingOf(context),
+            padding: EdgeInsets.only(top: page.top, bottom: page.bottom),
             itemCount: visible.isEmpty ? 2 : visible.length + 1,
             itemBuilder: (context, index) {
               if (index == 0) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Header(collection: collection, trackCount: tracks.length),
-                    if (resumeIndex >= 0) ...[
-                      AppGlassButton(
-                        label: context.tr('recordings_continue'),
-                        icon: Icons.play_arrow_rounded,
-                        style: AppButtonStyle.primary,
-                        expand: true,
-                        height: 52,
-                        onPressed:
-                            () => ref
-                                .read(recordingsProvider.notifier)
-                                .play(collection, tracks, resumeIndex),
+                    inset(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Header(
+                            collection: collection,
+                            trackCount: tracks.length,
+                          ),
+                          if (resumeIndex >= 0) ...[
+                            AppGlassButton(
+                              label: context.tr('recordings_continue'),
+                              icon: Icons.play_arrow_rounded,
+                              style: AppButtonStyle.primary,
+                              expand: true,
+                              height: 52,
+                              onPressed:
+                                  () => ref
+                                      .read(recordingsProvider.notifier)
+                                      .play(collection, tracks, resumeIndex),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                          ],
+                          if (_showSearch) _searchField(context),
+                        ],
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                    ],
-                    if (_showSearch) _searchField(context),
-                    if (_showChips) _chipRow(context, groups),
+                    ),
+                    if (_showChips) _chipRow(context, groups, page.left),
                   ],
                 );
               }
 
               if (visible.isEmpty) {
                 return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+                  padding: EdgeInsets.fromLTRB(
+                    page.left,
+                    AppSpacing.xxl,
+                    page.right,
+                    AppSpacing.xxl,
+                  ),
                   child: Center(
                     child: Text(
                       context.tr('recordings_search_empty'),
@@ -408,49 +431,52 @@ class _TrackListState extends ConsumerState<_TrackList> {
                   playback.collection?.id == collection.id &&
                   playback.current?.id == track.id;
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (showGroup)
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        top: AppSpacing.md,
-                        bottom: AppSpacing.sm,
-                      ),
-                      child: Text(
-                        localizeDigits(context, track.group!),
-                        style: AppTextStyles.display(
-                          context,
-                          fontSize: 16,
-                          color: context.tokens.brand,
+              return inset(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (showGroup)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          top: AppSpacing.md,
+                          bottom: AppSpacing.sm,
+                        ),
+                        child: Text(
+                          localizeDigits(context, track.group!),
+                          style: AppTextStyles.display(
+                            context,
+                            fontSize: 16,
+                            color: context.tokens.brand,
+                          ),
                         ),
                       ),
-                    ),
-                  AppListRow(
-                    title: localizeDigits(context, track.titleAr),
-                    meta:
-                        track.subtitleAr.isEmpty
-                            ? null
-                            : localizeDigits(context, track.subtitleAr),
-                    trailingText:
-                        track.duration == null
-                            ? null
-                            : _formatRecordingClock(context, track.duration!),
-                    selected: isCurrent,
-                    leading: AppIconTile(
-                      isCurrent && playback.playing
-                          ? Icons.graphic_eq_rounded
-                          : Icons.play_arrow_rounded,
-                      role: AppIconRole.row,
-                      tone: isCurrent ? AppIconTone.brand : AppIconTone.neutral,
+                    AppListRow(
+                      title: localizeDigits(context, track.titleAr),
+                      meta:
+                          track.subtitleAr.isEmpty
+                              ? null
+                              : localizeDigits(context, track.subtitleAr),
+                      trailingText:
+                          track.duration == null
+                              ? null
+                              : _formatRecordingClock(context, track.duration!),
                       selected: isCurrent,
+                      leading: AppIconTile(
+                        isCurrent && playback.playing
+                            ? Icons.graphic_eq_rounded
+                            : Icons.play_arrow_rounded,
+                        role: AppIconRole.row,
+                        tone:
+                            isCurrent ? AppIconTone.brand : AppIconTone.neutral,
+                        selected: isCurrent,
+                      ),
+                      onTap:
+                          () => ref
+                              .read(recordingsProvider.notifier)
+                              .play(collection, tracks, entry.index),
                     ),
-                    onTap:
-                        () => ref
-                            .read(recordingsProvider.notifier)
-                            .play(collection, tracks, entry.index),
-                  ),
-                ],
+                  ],
+                ),
               );
             },
           ),
@@ -471,35 +497,25 @@ class _TrackListState extends ConsumerState<_TrackList> {
     );
   }
 
-  Widget _chipRow(BuildContext context, List<String> groups) {
+  Widget _chipRow(BuildContext context, List<String> groups, double gutter) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: SizedBox(
-        height: 48,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: groups.length + 1,
-          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Center(
-                child: AppChip(
-                  label: context.tr('all'),
-                  selected: _group == null,
-                  onChanged: (_) => setState(() => _group = null),
-                ),
-              );
-            }
-            final group = groups[index - 1];
-            return Center(
-              child: AppChip(
-                label: localizeDigits(context, group),
-                selected: _group == group,
-                onChanged: (_) => setState(() => _group = group),
-              ),
-            );
-          },
-        ),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppChipRow(
+        gutter: gutter,
+        selectedIndex: _group == null ? 0 : groups.indexOf(_group!) + 1,
+        children: [
+          AppChip(
+            label: context.tr('all'),
+            selected: _group == null,
+            onChanged: (_) => setState(() => _group = null),
+          ),
+          for (final group in groups)
+            AppChip(
+              label: localizeDigits(context, group),
+              selected: _group == group,
+              onChanged: (_) => setState(() => _group = group),
+            ),
+        ],
       ),
     );
   }
