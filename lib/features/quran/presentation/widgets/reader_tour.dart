@@ -58,6 +58,11 @@ class ReaderTour extends StatefulWidget {
       bodyKey: 'tour_verse_body',
     ),
     ReaderTourStep(
+      icon: Icons.bookmark_border_rounded,
+      titleKey: 'tour_bookmark_title',
+      bodyKey: 'tour_bookmark_body',
+    ),
+    ReaderTourStep(
       icon: Icons.headphones_outlined,
       titleKey: 'tour_listen_title',
       bodyKey: 'tour_listen_body',

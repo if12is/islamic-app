@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -225,6 +226,150 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     return _firstVisibleVerse();
   }
 
+  /// The verse the header's bookmark button acts on. A notifier of its own,
+  /// so that scrolling redraws the button and nothing else.
+  final ValueNotifier<QuranVerse?> _bookmarkTarget = ValueNotifier(null);
+
+  /// What the button removed in this sitting, so that pressing it again brings
+  /// a verse's tag and note back rather than a blank mark.
+  final Map<String, List<QuranBookmark>> _removedBookmarks = {};
+  bool _togglingBookmark = false;
+  VoidCallback? _dismissBookmarkToast;
+
+  /// [_currentVerse], except that the page-turning view walks past the verses
+  /// that were opened: there it is the selected or first verse of the leaf.
+  QuranVerse? _verseToBookmark() {
+    if (_verses.isEmpty) {
+      return null;
+    }
+    final controller = _pageController;
+    if (ref.read(readerSettingsProvider).viewMode == ReaderViewMode.pages &&
+        controller != null &&
+        controller.hasClients &&
+        _pages.isNotEmpty) {
+      final index = (controller.page?.round() ?? _pages.indexOf(_headerPage))
+          .clamp(0, _pages.length - 1);
+      final leaf = _versesOnPage(_pages[index]);
+      if (leaf.isNotEmpty) {
+        return leaf.firstWhere(
+          (verse) => verse.key == _selectedKey,
+          orElse: () => leaf.first,
+        );
+      }
+    }
+    return _currentVerse();
+  }
+
+  /// One press saves the verse, the next removes it; nothing is opened.
+  Future<void> _toggleBookmark() async {
+    final verse = _verseToBookmark();
+    if (verse == null || _togglingBookmark) {
+      return;
+    }
+    _togglingBookmark = true;
+    // Taken now: the toast outlives this page.
+    final bookmarks = ref.read(bookmarksProvider.notifier);
+    try {
+      final earlier = _removedBookmarks.remove(verse.key);
+      final alreadySaved = (await ref.read(bookmarksProvider.future)).any(
+        (item) =>
+            item.surahNumber == verse.surahNumber &&
+            verse.coversHafs(item.verseNumber),
+      );
+      if (earlier != null && !alreadySaved) {
+        await bookmarks.restore(earlier);
+        if (mounted) _bookmarkSaved(verse);
+        return;
+      }
+      final removed = await bookmarks.toggle(verse);
+      if (!mounted) {
+        return;
+      }
+      if (removed.isEmpty) {
+        _bookmarkSaved(verse);
+        return;
+      }
+      _removedBookmarks[verse.key] = removed;
+      final noted = removed.any((item) => item.note.isNotEmpty);
+      _bookmarkToast(
+        verse,
+        noted ? 'reader_bookmark_removed_note' : 'reader_bookmark_removed',
+        actionKey: 'undo',
+        // Longer where there are words to lose.
+        duration: Duration(seconds: noted ? 7 : 4),
+        onAction: () {
+          _removedBookmarks.remove(verse.key);
+          unawaited(bookmarks.restore(removed));
+        },
+      );
+    } catch (e, stack) {
+      AppLogger.error('Failed to toggle a bookmark', e, stack);
+    } finally {
+      _togglingBookmark = false;
+    }
+  }
+
+  void _bookmarkSaved(QuranVerse verse) {
+    final navigator = Navigator.of(context);
+    _bookmarkToast(
+      verse,
+      'reader_bookmark_saved',
+      actionKey: 'reader_bookmark_view',
+      onAction: () {
+        if (navigator.mounted) {
+          _openBookmarks(navigator);
+        }
+      },
+    );
+  }
+
+  void _bookmarkToast(
+    QuranVerse verse,
+    String messageKey, {
+    required String actionKey,
+    required VoidCallback onAction,
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    _clearBookmarkToast();
+    final message = context
+        .tr(messageKey)
+        .replaceAll('{verse}', _localizedNumber(verse.numberInSurah))
+        .replaceAll(
+          '{surah}',
+          context.isAppRtl ? verse.surahNameAr : verse.surahNameEn,
+        );
+    _dismissBookmarkToast = AppToast.show(
+      context,
+      message,
+      type: AppToastType.success,
+      // At the foot: at the top it would cover the button itself, and the
+      // next press is the way to take it back.
+      atBottom: true,
+      duration: duration,
+      actionLabel: context.tr(actionKey),
+      onAction: () {
+        _clearBookmarkToast();
+        onAction();
+      },
+    );
+  }
+
+  void _clearBookmarkToast() {
+    final dismiss = _dismissBookmarkToast;
+    _dismissBookmarkToast = null;
+    try {
+      dismiss?.call();
+    } catch (_) {
+      // It had already left by itself.
+    }
+  }
+
+  void _openBookmarks(NavigatorState navigator) {
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const BookmarksPage()),
+    );
+  }
+
   /// Whether the last verse is on screen, and how far the reader has pulled
   /// the page sideways to carry on to the next Surah.
   final ValueNotifier<bool> _atEnd = ValueNotifier<bool>(false);
@@ -255,6 +400,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     _recitation?.dispose();
     _pageController?.dispose();
     _scrollController.dispose();
+    _bookmarkTarget.dispose();
     for (final controller in _leafControllers.values) {
       controller.dispose();
     }
@@ -654,6 +800,9 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     if (topVerse == null) {
       return;
     }
+    if (_selectedKey == null) {
+      _bookmarkTarget.value = topVerse;
+    }
 
     if (topVerse.juz != _headerJuz ||
         topVerse.page != _headerPage ||
@@ -1001,6 +1150,11 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           .add(item.verseNumber);
     }
 
+    // Once laid out, since which verse is at the top is asked of the screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _bookmarkTarget.value = _verseToBookmark();
+    });
+
     // How much of the top of the screen the glass header covers. The text
     // scrolls under it, so the reading starts below it and the header frosts
     // in as the first lines pass behind.
@@ -1262,17 +1416,19 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         ],
       ),
       actions: [
-        AppIconButton(
-          tooltip: context.tr('bookmarks'),
-          icon: Icons.bookmarks_outlined,
-          onPressed:
-              () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const BookmarksPage()),
-              ),
+        _BookmarkButton(
+          target: _bookmarkTarget,
+          savedColor: palette.accent,
+          onPressed: _toggleBookmark,
         ),
         AppMenuButton(
           tooltip: context.tr('more_word'),
           items: [
+            AppMenuItem(
+              label: context.tr('bookmarks'),
+              icon: Icons.bookmarks_outlined,
+              onTap: () => _openBookmarks(Navigator.of(context)),
+            ),
             AppMenuItem(
               label: context.tr('my_reflections'),
               icon: Icons.edit_note_rounded,
@@ -2328,6 +2484,55 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
   }
 
   String _localizedNumber(int value) => localizeDigits(context, '$value');
+}
+
+/// The header's one-press bookmark, showing whether [target] is saved.
+class _BookmarkButton extends StatelessWidget {
+  const _BookmarkButton({
+    required this.target,
+    required this.savedColor,
+    required this.onPressed,
+  });
+
+  final ValueListenable<QuranVerse?> target;
+  final Color savedColor;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<QuranVerse?>(
+      valueListenable: target,
+      builder:
+          (context, verse, _) => Consumer(
+            builder: (context, ref, _) {
+              final saved =
+                  verse != null &&
+                  ref.watch(
+                    bookmarksProvider.select(
+                      (items) =>
+                          items.value?.any(
+                            (item) =>
+                                item.surahNumber == verse.surahNumber &&
+                                verse.coversHafs(item.verseNumber),
+                          ) ??
+                          false,
+                    ),
+                  );
+              return AppIconButton(
+                tooltip: context.tr(
+                  saved ? 'reader_bookmark_remove' : 'reader_bookmark_save',
+                ),
+                icon:
+                    saved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                color: saved ? savedColor : null,
+                onPressed: onPressed,
+              );
+            },
+          ),
+    );
+  }
 }
 
 /// Bookmark colour used by both the reader and the bookmarks list.

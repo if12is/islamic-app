@@ -65,22 +65,36 @@ class BookmarksNotifier extends AsyncNotifier<List<QuranBookmark>> {
     await refresh();
   }
 
-  /// Toggle a plain bookmark on a verse.
+  /// Toggle a plain bookmark on a verse, and answer what that removed (with
+  /// its tag and note, for [restore]); empty when it saved one instead.
   ///
-  /// By its Hafs address, like [save]. Addressed by the number on the page, a
-  /// toggle in Warsh would fail to find the bookmark it had just written and
-  /// save a second one beside it.
-  Future<bool> toggle(QuranVerse verse) async {
-    final existing = await _store.find(
-      verse.surahNumber,
-      verse.hafsVerseNumber,
-    );
-    if (existing != null) {
-      await remove(verse.surahNumber, verse.hafsVerseNumber);
-      return false;
+  /// Matched by everything the verse carries, like the page's own tint: one
+  /// that another reading merges answers to two Hafs numbers, and a bookmark
+  /// may be on either.
+  Future<List<QuranBookmark>> toggle(QuranVerse verse) async {
+    final saved = [
+      for (final bookmark in await _store.all())
+        if (bookmark.surahNumber == verse.surahNumber &&
+            verse.coversHafs(bookmark.verseNumber))
+          bookmark,
+    ];
+    if (saved.isEmpty) {
+      await save(verse: verse);
+      return saved;
     }
-    await save(verse: verse);
-    return true;
+    for (final bookmark in saved) {
+      await _store.remove(bookmark.surahNumber, bookmark.verseNumber);
+    }
+    await refresh();
+    return saved;
+  }
+
+  /// Put removed bookmarks back exactly as they were.
+  Future<void> restore(List<QuranBookmark> bookmarks) async {
+    for (final bookmark in bookmarks) {
+      await _store.save(bookmark);
+    }
+    await refresh();
   }
 
   /// Whether a **Hafs**-addressed verse is bookmarked.
