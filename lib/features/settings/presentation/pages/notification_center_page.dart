@@ -16,10 +16,8 @@ import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
-import '../../../../core/models/adhan_sound.dart';
 import '../../../../core/models/notification_preferences.dart';
 import '../../../../core/services/adhan_preview_player.dart';
-import '../../../../core/services/adhan_sound_service.dart';
 import '../../../../core/services/delivery_check.dart';
 import '../../../../core/services/friday_progress.dart';
 import '../../../../core/services/notification_scheduler.dart';
@@ -27,8 +25,8 @@ import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/prayer_alarms.dart';
 import '../../../../core/services/prayer_calculation_service.dart';
 import '../../../../shared/providers/app_providers.dart';
+import '../widgets/adhan_sound_picker.dart';
 import '../widgets/staggered_entrance.dart';
-import 'adhan_library_page.dart';
 
 /// Per-brand how-to keys shown under the delivery card.
 const List<String> deliveryBrandStepKeys = [
@@ -110,7 +108,6 @@ class _NotificationCenterPageState
   bool _exactAlarms = true;
   int _pending = 0;
   bool _busy = false;
-  bool _ownSoundOpen = false;
 
   /// What the platform says about background delivery, once asked.
   DeliveryReport? _delivery;
@@ -126,19 +123,11 @@ class _NotificationCenterPageState
   @override
   void initState() {
     super.initState();
-    AdhanPreviewPlayer.playing.addListener(_onPreviewChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _refreshStatus());
-  }
-
-  void _onPreviewChanged() {
-    if (mounted) {
-      setState(() {});
-    }
   }
 
   @override
   void dispose() {
-    AdhanPreviewPlayer.playing.removeListener(_onPreviewChanged);
     unawaited(AdhanPreviewPlayer.stop());
     _testTimer?.cancel();
     super.dispose();
@@ -1004,8 +993,10 @@ class _NotificationCenterPageState
       icon: Icons.campaign,
       subtitle: context.tr('adhan_sound_desc'),
       children: [
-        _soundPicker(
-          selection: prefs.adhanSound,
+        AdhanSoundPicker(
+          preferences: prefs,
+          busy: _busy,
+          onPreferencesChanged: _saveWithoutSkipping,
           onSelected:
               (selection) => _apply(
                 () => ref
@@ -1032,8 +1023,10 @@ class _NotificationCenterPageState
           subtitle: context.tr('fajr_adhan_sound_desc'),
         ),
         if (prefs.fajrAdhanSound != null)
-          _soundPicker(
-            selection: prefs.fajrAdhanSound!,
+          AdhanSoundPicker(
+            preferences: prefs,
+            busy: _busy,
+            onPreferencesChanged: _saveWithoutSkipping,
             forFajr: true,
             onSelected:
                 (selection) => _apply(
@@ -1046,185 +1039,10 @@ class _NotificationCenterPageState
     );
   }
 
-  Widget _soundPicker({
-    required AdhanSoundSelection selection,
-    required void Function(AdhanSoundSelection selection) onSelected,
-    bool forFajr = false,
-  }) {
-    final tokens = context.tokens;
-
-    Widget previewButton(AdhanSoundSelection target) {
-      final playing = AdhanPreviewPlayer.playingId == target.id;
-      return AppIconButton(
-        icon:
-            playing
-                ? Icons.stop_circle_outlined
-                : Icons.play_circle_outline_rounded,
-        tooltip: context.tr('preview_sound'),
-        flat: true,
-        color: playing ? tokens.brand : tokens.inkMuted,
-        onPressed: () => _previewSound(target),
-      );
-    }
-
-    return Column(
-      children: [
-        for (final sound in NotificationService.adhanSounds)
-          _ChoiceRow(
-            title: context.tr(sound.nameKey),
-            subtitle: sound.credit,
-            selected: selection.id == sound.id,
-            trailing:
-                sound.rawResource == null
-                    ? null
-                    : previewButton(AdhanSoundSelection(id: sound.id)),
-            onTap: () => onSelected(AdhanSoundSelection(id: sound.id)),
-          ),
-        if (selection.isCustom)
-          _ChoiceRow(
-            title:
-                selection.title?.isNotEmpty == true
-                    ? selection.title!
-                    : context.tr('adhan_sound_custom'),
-            subtitle: context.tr('adhan_sound_custom_desc'),
-            selected: true,
-            trailing: previewButton(selection),
-            onTap: null,
-          ),
-        // Next to the bundled sounds, not folded away: this is how most people
-        // find an adhan they grew up with. It gets the scope of the picker it
-        // sits in, so Fajr's copy saves to Fajr and the other to all prayers.
-        const SizedBox(height: AppSpacing.sm),
-        _LinkRow(
-          icon: Icons.public_rounded,
-          title: context.tr('adhan_library_entry'),
-          subtitle: context.tr('adhan_library_entry_desc'),
-          onTap:
-              _busy
-                  ? null
-                  : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder:
-                          (_) => AdhanLibraryPage(
-                            current: selection,
-                            forFajr: forFajr,
-                            // Same steps as an imported file: make the channel
-                            // for the sound, then save and reschedule.
-                            onSelected: (choice) async {
-                              await NotificationService.ensureAdhanChannel(
-                                choice,
-                              );
-                              onSelected(choice);
-                            },
-                          ),
-                    ),
-                  ),
-        ),
-        // Folded away, because bringing your own adhan is the rare case and it
-        // was taking the loudest two controls on the screen. Behind one line it
-        // is still one tap from being found.
-        _LinkRow(
-          icon: Icons.library_music_outlined,
-          title: context.tr('adhan_own_sound'),
-          subtitle: context.tr('adhan_own_sound_desc'),
-          expanded: _ownSoundOpen,
-          onTap: () => setState(() => _ownSoundOpen = !_ownSoundOpen),
-        ),
-        AnimatedSize(
-          duration: AppMotion.base,
-          curve: AppMotion.enter,
-          alignment: Alignment.topCenter,
-          child:
-              _ownSoundOpen
-                  ? Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Both actions are the same weight: they do the same
-                        // kind of thing — point at a file.
-                        AppGlassButton(
-                          label: context.tr('import_adhan'),
-                          icon: Icons.upload_file_rounded,
-                          expand: true,
-                          onPressed:
-                              _busy
-                                  ? null
-                                  : () => _chooseCustomSound(
-                                    onSelected,
-                                    AdhanSoundService.importFile,
-                                  ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        AppGlassButton(
-                          label: context.tr('pick_device_sound'),
-                          icon: Icons.library_music_outlined,
-                          expand: true,
-                          onPressed:
-                              _busy
-                                  ? null
-                                  : () => _chooseCustomSound(
-                                    onSelected,
-                                    AdhanSoundService.pickSystemSound,
-                                  ),
-                        ),
-                      ],
-                    ),
-                  )
-                  : const SizedBox(width: double.infinity),
-        ),
-      ],
-    );
-  }
-
-  /// Run a picker and store whatever the user chose.
-  Future<void> _chooseCustomSound(
-    void Function(AdhanSoundSelection selection) onSelected,
-    Future<AdhanSoundSelection?> Function() picker,
-  ) async {
-    try {
-      final choice = await picker();
-      if (choice == null) {
-        return;
-      }
-      await NotificationService.ensureAdhanChannel(choice);
-      onSelected(choice);
-      if (mounted) {
-        _toast(context.tr('adhan_sound_saved'));
-      }
-    } on AdhanImportException catch (error) {
-      if (!mounted) {
-        return;
-      }
-      _toast(
-        error.isUnsupported
-            ? context.tr('adhan_import_unsupported')
-            : context.tr('adhan_import_failed'),
-      );
-    }
-  }
-
-  /// Fire a one-off notification on that sound's channel — the only honest
-  /// preview, because it is exactly what the adhan will sound like.
-  /// Play it out loud, here and now.
-  ///
-  /// This used to post a notification and rely on the channel's sound. That
-  /// silently does nothing in the foreground, and nothing at all for a sound
-  /// the OS owns — so the file is played directly instead.
-  Future<void> _previewSound(AdhanSoundSelection selection) async {
-    final result = await AdhanPreviewPlayer.toggle(selection);
-    if (!mounted) {
-      return;
-    }
-
-    final message = switch (result) {
-      AdhanPreviewResult.unavailable => context.tr('preview_unavailable'),
-      AdhanPreviewResult.failed => context.tr('preview_failed'),
-      AdhanPreviewResult.started || AdhanPreviewResult.stopped => null,
-    };
-    if (message != null) {
-      AppToast.show(context, message, type: AppToastType.warning);
-    }
+  /// Save, even while another change is in flight: deleting a sound must not
+  /// leave a prayer pointing at it.
+  Future<void> _saveWithoutSkipping(NotificationPreferences next) async {
+    await ref.read(notificationPreferencesProvider.notifier).update(next);
   }
 
   Widget _timingCard(NotificationPreferences prefs) {
@@ -2041,166 +1859,6 @@ class _SwitchRow extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One option in a pick-one list: a check, a name, an optional note and an
-/// optional trailing control (a preview button).
-class _ChoiceRow extends StatelessWidget {
-  const _ChoiceRow({
-    required this.title,
-    required this.selected,
-    required this.onTap,
-    this.subtitle,
-    this.trailing,
-  });
-
-  final String title;
-  final String? subtitle;
-  final bool selected;
-  final VoidCallback? onTap;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: Row(
-            children: [
-              AnimatedSwitcher(
-                duration: AppMotion.fast,
-                child: Icon(
-                  selected
-                      ? Icons.radio_button_checked_rounded
-                      : Icons.radio_button_unchecked_rounded,
-                  key: ValueKey(selected),
-                  size: 22,
-                  color: selected ? tokens.brand : tokens.inkFaint,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTextStyles.body(
-                          context,
-                          fontSize: 15,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color: tokens.ink,
-                        ),
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          style: AppTextStyles.caption(
-                            context,
-                            color: tokens.inkFaint,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              if (trailing != null) trailing!,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A tappable row that leads somewhere (or unfolds something) from inside a
-/// card.
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.expanded,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-
-  /// Non-null for a row that unfolds; it then shows a turning chevron.
-  final bool? expanded;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: Row(
-            children: [
-              AppIconTile(icon, role: AppIconRole.row),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.body(
-                        context,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.ink,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: AppTextStyles.caption(
-                        context,
-                        color: tokens.inkFaint,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              if (expanded != null)
-                AnimatedRotation(
-                  turns: expanded! ? 0.5 : 0,
-                  duration: AppMotion.base,
-                  child: Icon(
-                    Icons.expand_more_rounded,
-                    size: 24,
-                    color: tokens.inkFaint,
-                  ),
-                )
-              else
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 22,
-                  color: tokens.inkFaint,
-                ),
-            ],
           ),
         ),
       ),

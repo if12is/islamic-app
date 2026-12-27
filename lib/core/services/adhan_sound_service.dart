@@ -28,6 +28,20 @@ class AdhanSoundService {
     return _invoke('pickSystemSound');
   }
 
+  /// Delete the copy the app made of an imported or downloaded file.
+  ///
+  /// The native side refuses anything this app does not own, so a system
+  /// sound the user only picked is never touched. A file already gone is fine.
+  static Future<void> deleteFile(String uri) async {
+    try {
+      await _channel.invokeMethod<bool>('deleteSound', {'uri': uri});
+    } on PlatformException catch (e) {
+      AppLogger.warning('Could not delete the adhan file: ${e.message}');
+    } on MissingPluginException {
+      // Not Android: nothing was copied.
+    }
+  }
+
   /// Human-readable name for a sound URI, when the system knows one.
   static Future<String?> titleFor(String uri) async {
     try {

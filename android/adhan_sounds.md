@@ -7,19 +7,18 @@ and resource names may only use lowercase `a-z`, `0-9`, and `_`.
 `adhan_rifat.mp3` — أذان القاهرة، الشيخ محمد رفعت (islamweb.net)
 `adhan_mustafa_ismail.mp3` — أذان الشيخ مصطفى إسماعيل (islamweb.net)
 `adhan_fajr_abu_rahiq.mp3` — أذان الفجر، الشيخ إبراهيم جبر أبو رحيق (islamweb.net)
-`adhan_nasraldeen_tobar.mp3` — أذان الشيخ نصر الدين طوبار، بلا «الصلاة خير من النوم» (soundcloud.com/egqurrec14/1xdig3wayjem)
-`adhan_nasraldeen_tobar_fajr.mp3` — أذان الفجر، الشيخ نصر الدين طوبار، وفيه «الصلاة خير من النوم» (archive.org/details/KuranDosyalarm)
+`adhan_nasraldeen_tobar.mp3` — أذان الشيخ نصر الدين طوبار، بلا «الصلاة خير من النوم»
+`adhan_nasraldeen_tobar_fajr.mp3` — أذان الفجر، الشيخ نصر الدين طوبار، وفيه «الصلاة خير من النوم»
 
-The first three were supplied by the app owner. Source metadata (ID3 tags)
-credits islamweb.net. Those tags also carry a 2006 copyright notice. They are
+All five were supplied by the app owner. The first three carry source metadata
+(ID3 tags) crediting islamweb.net and a 2006 copyright notice; those tags are
 not a licence to download further recordings from islamweb.net and ship them.
 
-Nasr al-Din Tobar is bundled as well. The regular file is the public
-SoundCloud track «آذان الشيخ نصر الدين طوبار» (soundcloud.com/egqurrec14/1xdig3wayjem).
-The Fajr file is `NasreddinTubar.mp3` from the public Internet Archive item
-Adhans (archive.org/details/KuranDosyalarm). The same bytes are copied into
-`assets/audio/` so the in-app preview can play them. The Fajr recording
-includes «الصلاة خير من النوم»; the regular one does not.
+The two Nasr al-Din Tobar files are mono 96 kbps MP3 at about -12.5 LUFS, with
+all metadata stripped. The same bytes are copied into `assets/audio/` so the
+in-app preview can play them. A notification channel refers to its sound by
+resource name (`android.resource://…/raw/<name>`), so replacing a file under
+the same name needs no new channel id.
 
 To add another adhan:
 
@@ -31,4 +30,6 @@ To add another adhan:
 Android freezes a notification channel's sound at creation time, which is why
 every sound gets its own channel (`adhanChannelFor`). Users can also import any
 audio file at runtime from the notification centre — that path copies the file
-into MediaStore and uses a `content://` URI instead of a raw resource.
+into MediaStore and uses a `content://` URI instead of a raw resource. Every
+such sound stays in the list kept by `SavedAdhanStore` until the user deletes
+it.

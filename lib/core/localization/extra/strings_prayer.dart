@@ -45,6 +45,19 @@ const Map<String, String> kEnPrayer = {
   'prayer_hijri_month_12': 'Dhu al-Hijjah',
   'prayer_log_today_count': '{done} of {total} today',
   'prayer_radar_north': 'N',
+  'saved_adhans_heading': 'Your sounds',
+  'saved_adhan_added': 'Added {date}',
+  'saved_adhan_rename': 'Rename',
+  'saved_adhan_delete': 'Delete this sound',
+  'saved_adhan_delete_title': 'Delete this sound?',
+  'saved_adhan_delete_message': '“{name}” will be removed from your list.',
+  'saved_adhan_used_general':
+      'The prayers use it now. They will change to “{fallback}”.',
+  'saved_adhan_used_others':
+      'The prayers other than Fajr use it. They will change to “{fallback}”.',
+  'saved_adhan_used_fajr':
+      'Fajr uses it now. Fajr will change to “{fallback}”.',
+  'saved_adhan_deleted': 'Sound deleted.',
 };
 
 const Map<String, String> kArPrayer = {
@@ -86,4 +99,16 @@ const Map<String, String> kArPrayer = {
   'prayer_hijri_month_12': 'ذو الحجة',
   'prayer_log_today_count': '{done} من {total} اليوم',
   'prayer_radar_north': 'ش',
+  'saved_adhans_heading': 'أصواتك',
+  'saved_adhan_added': 'أُضيف في {date}',
+  'saved_adhan_rename': 'تغيير الاسم',
+  'saved_adhan_delete': 'حذف هذا الصوت',
+  'saved_adhan_delete_title': 'حذف هذا الصوت؟',
+  'saved_adhan_delete_message': 'سيُحذف «{name}» من قائمتك.',
+  'saved_adhan_used_general':
+      'الصلوات تستخدمه الآن، وسيحلّ محله «{fallback}».',
+  'saved_adhan_used_others':
+      'الصلوات غير الفجر تستخدمه، وسيحلّ محله «{fallback}».',
+  'saved_adhan_used_fajr': 'أذان الفجر يستخدمه الآن، وسيحلّ محله «{fallback}».',
+  'saved_adhan_deleted': 'تم حذف الصوت.',
 };

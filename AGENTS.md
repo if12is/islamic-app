@@ -204,7 +204,7 @@ own icons.
 
 ### Adhan sounds
 
-The three bundled recordings live **twice**: in `android/app/src/main/res/raw/` for the
+The bundled recordings live **twice**: in `android/app/src/main/res/raw/` for the
 notification channels (a channel's sound is frozen when the channel is created, hence one channel
 per sound) and in `assets/audio/` so Dart can play them. A raw resource is not reachable from
 Flutter, and the in-app preview has to be. `AdhanPreviewPlayer` plays the file directly through
@@ -411,6 +411,12 @@ anything pushed over the splash is replaced along with it. Adhan sounds are decl
 MediaStore notifications collection and returns a `content://` URI, because Android only plays a
 sound the system itself can read. Android freezes a channel's sound at creation, so every sound —
 bundled or imported — gets its own channel via `adhanChannelFor`.
+
+Every sound the user imports, picks or downloads is kept in `SavedAdhanStore` (preferences key
+`saved_adhans_v1`, not backed up: the URIs exist on one phone only) and listed by
+`AdhanSoundPicker`. Deleting one moves the prayers using it to a bundled adhan, reschedules, then
+removes its channel and the file (`deleteSound` refuses anything the app does not own). A restored
+backup drops custom sounds the phone does not have.
 
 ## Word meanings and offline tafsirs (QuranEnc.com)
 

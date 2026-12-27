@@ -130,13 +130,11 @@ class NotificationService {
       id: 'nasraldeen_tobar',
       rawResource: 'adhan_nasraldeen_tobar',
       nameKey: 'adhan_sound_nasraldeen_tobar',
-      credit: 'soundcloud.com',
     ),
     AdhanSound(
       id: 'nasraldeen_tobar_fajr',
       rawResource: 'adhan_nasraldeen_tobar_fajr',
       nameKey: 'adhan_sound_nasraldeen_tobar_fajr',
-      credit: 'archive.org',
     ),
   ];
 
@@ -388,6 +386,21 @@ class NotificationService {
         audioAttributesUsage: AudioAttributesUsage.alarm,
       ),
     );
+  }
+
+  /// Remove the channel of a custom sound the user deleted.
+  static Future<void> releaseAdhanChannel(AdhanSoundSelection selection) async {
+    final sound = selection.sanitized;
+    if (!sound.isCustom) {
+      return;
+    }
+
+    await initialize();
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.deleteNotificationChannel(channelId: adhanChannelFor(sound));
   }
 
   /// Ask for the notification permission (Android 13+, iOS).

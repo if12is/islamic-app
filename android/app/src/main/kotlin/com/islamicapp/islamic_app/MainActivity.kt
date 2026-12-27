@@ -119,6 +119,7 @@ class MainActivity : AudioServiceActivity() {
             )
             "pickSystemSound" -> startSystemPicker(result)
             "soundTitle" -> result.success(titleFor(call.argument<String>("uri")))
+            "deleteSound" -> result.success(deleteOwnSound(call.argument<String>("uri")))
             "isIgnoringBatteryOptimizations" ->
                 result.success(isIgnoringBatteryOptimizations())
             "requestIgnoreBatteryOptimizations" ->
@@ -615,6 +616,27 @@ class MainActivity : AudioServiceActivity() {
             }
         }
         return target
+    }
+
+    /**
+     * Delete a sound this app copied into MediaStore. Anything another owner
+     * made (a system sound the user only picked) is left alone.
+     */
+    private fun deleteOwnSound(uri: String?): Boolean {
+        if (uri.isNullOrEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        return try {
+            val target = Uri.parse(uri)
+            val owner = contentResolver.query(
+                target,
+                arrayOf(MediaStore.MediaColumns.OWNER_PACKAGE_NAME),
+                null,
+                null,
+                null
+            )?.use { if (it.moveToFirst()) it.getString(0) else null }
+            owner == packageName && contentResolver.delete(target, null, null) > 0
+        } catch (error: Exception) {
+            false
+        }
     }
 
     private fun finishPick(data: Intent, result: MethodChannel.Result) {

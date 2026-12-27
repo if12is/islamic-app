@@ -9,7 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/azkar/data/tasbeeh_store.dart';
 import '../../features/hadith/data/hadith_favourites_store.dart';
 import '../constants/app_constants.dart';
+import '../models/notification_preferences.dart';
 import '../utils/app_logger.dart';
+import 'saved_adhan_store.dart';
 
 /// What a restore actually changed.
 class RestoreSummary {
@@ -214,6 +216,7 @@ class BackupService {
 
     final prefs = await SharedPreferences.getInstance();
     var settingsRestored = false;
+    final adhansHere = _customAdhansHere(prefs);
 
     final settings = payload['settings'];
     if (settings is Map) {
@@ -266,6 +269,7 @@ class BackupService {
     }
 
     await _migrateTasbeeh(prefs);
+    await _dropForeignAdhans(prefs, adhansHere);
 
     return RestoreSummary(
       bookmarks: counts['quran_bookmarks'] ?? 0,
@@ -275,6 +279,41 @@ class BackupService {
       settingsRestored: settingsRestored,
       tasbeehTotal: TasbeehStore.total(prefs),
     );
+  }
+
+  /// The custom adhans this phone has, read before the restore writes over
+  /// them: the list, and the ones in use, which join it only when the sound
+  /// picker is opened.
+  static Set<String> _customAdhansHere(SharedPreferences prefs) {
+    final raw = prefs.getString(AppConstants.notificationPreferencesKey);
+    final current =
+        raw == null || raw.isEmpty ? null : NotificationPreferences.decode(raw);
+    return {
+      for (final adhan in SavedAdhanStore.read(prefs)) adhan.uri,
+      if (current?.adhanSound.uri case final uri?) uri,
+      if (current?.fajrAdhanSound?.uri case final uri?) uri,
+    };
+  }
+
+  /// Custom adhans are files on the phone that made the backup. Where this
+  /// phone does not have them, fall back to a bundled one rather than silence.
+  static Future<void> _dropForeignAdhans(
+    SharedPreferences prefs,
+    Set<String> adhansHere,
+  ) async {
+    final raw = prefs.getString(AppConstants.notificationPreferencesKey);
+    if (raw == null || raw.isEmpty) {
+      return;
+    }
+    final restored = NotificationPreferences.decode(raw);
+    final next = SavedAdhanStore.dropUnknown(restored, adhansHere);
+    if (next.adhanSound != restored.adhanSound ||
+        next.fajrAdhanSound != restored.fajrAdhanSound) {
+      await prefs.setString(
+        AppConstants.notificationPreferencesKey,
+        next.encode(),
+      );
+    }
   }
 
   /// Give a pre-split backup's tasbeeh total somewhere to live.

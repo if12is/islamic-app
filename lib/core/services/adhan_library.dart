@@ -423,6 +423,32 @@ class AdhanLibrary {
 
   static bool isInstalled(AdhanVoice voice) => _installed.containsKey(voice.id);
 
+  /// The voices on this phone, as sounds the user can pick.
+  static List<AdhanSoundSelection> get installedSelections => [
+    for (final voice in voices)
+      if (_installed[voice.id] case final uri?)
+        AdhanSoundSelection(
+          id: AdhanSoundSelection.customId,
+          uri: uri,
+          title: voice.nameAr,
+        ),
+  ];
+
+  /// Drop the record of an installed file the user has deleted, so choosing
+  /// that voice again downloads it afresh.
+  static Future<void> forget(
+    String uri, [
+    SharedPreferences? preferences,
+  ]) async {
+    final prefs = preferences ?? await SharedPreferences.getInstance();
+    for (final voice in voices) {
+      if (prefs.getString('$_installedPrefix${voice.id}') == uri) {
+        await prefs.remove('$_installedPrefix${voice.id}');
+        _installed.remove(voice.id);
+      }
+    }
+  }
+
   /// Fetch [voice] and make it a sound the adhan channel can play.
   ///
   /// Downloaded once; choosing it again reuses the copy already installed.
