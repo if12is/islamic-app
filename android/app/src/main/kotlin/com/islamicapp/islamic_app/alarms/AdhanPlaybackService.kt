@@ -81,7 +81,7 @@ class AdhanPlaybackService : Service(), SensorEventListener {
             request.report(true)
         } catch (error: Exception) {
             Log.w(TAG, "Adhan ${request.item.id} not played: $error")
-            if (item == null) standDown()
+            standDown()
             request.report(false)
         }
         return START_NOT_STICKY
@@ -192,11 +192,21 @@ class AdhanPlaybackService : Service(), SensorEventListener {
     }
 
     /**
-     * Started with nothing to play. Android requires startForeground all the
-     * same, on an id of its own so no alert already posted is replaced.
+     * Started with nothing to play. Android requires startForeground after
+     * every start all the same, and kills the app without it: under the adhan
+     * already playing if there is one, otherwise on an id of its own so no
+     * alert already posted is replaced.
      */
     private fun standDown() {
-        if (item != null) return
+        val current = item
+        if (current != null) {
+            try {
+                startForeground(current.id, notification(current, channel, playing = true, again = true))
+            } catch (error: Exception) {
+                Log.w(TAG, "Could not keep adhan ${current.id} in front: $error")
+            }
+            return
+        }
         try {
             val manager = getSystemService(NotificationManager::class.java)!!
             val id = "adhan_standby_v1"
@@ -217,12 +227,17 @@ class AdhanPlaybackService : Service(), SensorEventListener {
         stopSelf()
     }
 
-    private fun notification(item: PlanItem, channel: String, playing: Boolean) =
+    /** [again] when it is already showing, so it neither buzzes nor takes the screen. */
+    private fun notification(
+        item: PlanItem,
+        channel: String,
+        playing: Boolean,
+        again: Boolean = !playing,
+    ) =
         AlarmNotifier.builder(this, item, channel).apply {
-            // The repost when it ends must not buzz or take the screen again.
-            setOnlyAlertOnce(!playing)
+            setOnlyAlertOnce(again)
             if (playing) {
-                if (item.fullScreen) {
+                if (item.fullScreen && !again) {
                     setFullScreenIntent(AlarmNotifier.fullScreenPending(this@AdhanPlaybackService, item), true)
                 }
                 setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
