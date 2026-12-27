@@ -32,10 +32,12 @@ class ReciterArtwork {
   /// this it starts with the cover, and composing finishes for the next time.
   static const Duration patience = Duration(milliseconds: 250);
 
-  /// The badge sits low on the right, wholly inside the circle that some
-  /// launchers and lock screens cut the artwork to.
-  static const Offset badgeCentre = Offset(382, 382);
-  static const double badgeRadius = 68;
+  /// The badge sits low on the right: wholly inside the circle some players cut
+  /// the artwork to, and wholly below the wide band (the middle half) Android
+  /// 13 and later show behind the controls, where it would be sliced in two.
+  /// That player already carries the app's icon.
+  static const Offset badgeCentre = Offset(365, 432);
+  static const double badgeRadius = 46;
 
   /// The one place a recitation is matched to a photograph, by stable ids
   /// only — never by name.
