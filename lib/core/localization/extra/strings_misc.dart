@@ -32,6 +32,7 @@ const Map<String, String> kEnMisc = {
   'photo_credits_desc': 'The photographs behind the home and azkar cards',
   'photo_credits_intro':
       'The photographs on the cards are free-licensed works from Wikimedia Commons. Thanks to their photographers.',
+  'photo_credits_reciters': 'Reciter photographs',
   'photo_for_quran': 'Last read',
   'photo_for_morning': 'Morning azkar',
   'photo_for_dusk': 'Evening azkar',
@@ -71,6 +72,7 @@ const Map<String, String> kArMisc = {
   'photo_credits_desc': 'الصور الموجودة خلف بطاقات الرئيسية والأذكار',
   'photo_credits_intro':
       'صور البطاقات أعمال بترخيص حر من ويكيميديا كومنز. شكرًا لمصوّريها.',
+  'photo_credits_reciters': 'صور القراء',
   'photo_for_quran': 'آخر قراءة',
   'photo_for_morning': 'أذكار الصباح',
   'photo_for_dusk': 'أذكار المساء',

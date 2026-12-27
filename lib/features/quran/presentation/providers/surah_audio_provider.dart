@@ -349,6 +349,7 @@ class SurahAudioController extends Notifier<SurahPlaybackState> {
         title: 'سورة $name',
         artist: displayNameFor(effective),
         displaySubtitle: displayNameFor(effective),
+        voiceId: effective,
       );
 
       await _player.setAudioSource(

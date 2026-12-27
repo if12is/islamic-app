@@ -75,6 +75,7 @@ flutter:
     - assets/data/hadith/
     - assets/images/
     - assets/images/cards/
+    - assets/images/reciters/
     - assets/images/share/
     - assets/icons/
     - assets/audio/

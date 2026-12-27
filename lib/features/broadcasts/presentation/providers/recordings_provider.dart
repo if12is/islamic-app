@@ -308,7 +308,7 @@ class RecordingsController extends Notifier<RecordingsState> {
 
     try {
       await QuranMedia.prepareSession();
-      final art = await QuranMedia.coverUri();
+      final art = await QuranMedia.artUriFor(collection.id);
       final resume = await savedPosition(tracks[start]);
       if (run != _run) {
         return;

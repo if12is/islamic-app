@@ -316,7 +316,6 @@ class QuranAudioController extends Notifier<QuranAudioState> {
 
       AppAudio.claim(AudioOwner.verses);
       await QuranMedia.prepareSession();
-      final art = await QuranMedia.coverUri();
       // Resolve the voice against the reading, not just against the list.
       //
       // The plain fallback answers "no per-ayah audio" with al-Afasy, who
@@ -338,6 +337,10 @@ class QuranAudioController extends Notifier<QuranAudioState> {
         // honest answer; reciting another reading is not.
         AppLogger.warning('No verse audio for ${edition.id}');
         _abandon();
+        return;
+      }
+      final art = await QuranMedia.artUriFor(voice.id);
+      if (stale()) {
         return;
       }
       // Build the queue and the verse list together.

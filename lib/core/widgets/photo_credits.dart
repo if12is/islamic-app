@@ -105,6 +105,142 @@ const List<PhotoCredit> kPhotoCredits = [
   ),
 ];
 
+/// Where each reciter's photograph comes from. Mirrors
+/// `assets/images/reciters/CREDITS.md`; `test/reciter_artwork_test.dart` keeps
+/// the two and [ReciterArtwork.photoByVoice] from drifting apart.
+class ReciterPhotoCredit {
+  const ReciterPhotoCredit({
+    required this.photo,
+    required this.nameAr,
+    required this.title,
+    required this.author,
+    required this.licence,
+    required this.licenceUrl,
+    required this.source,
+  });
+
+  /// The file name in `assets/images/reciters/`, without the extension.
+  final String photo;
+  final String nameAr;
+
+  /// The title of the work on its source page.
+  final String title;
+  final String author;
+  final String licence;
+  final String licenceUrl;
+
+  /// The Wikimedia Commons file page.
+  final String source;
+}
+
+const List<ReciterPhotoCredit> kReciterPhotoCredits = [
+  ReciterPhotoCredit(
+    photo: 'abdulbasit',
+    nameAr: 'عبد الباسط عبد الصمد',
+    title: 'Abdul Basit Abd us-Samad in South Africa in 1966 (3) (cropped)',
+    author: 'Unknown author (Muslim News, 1966)',
+    licence: 'Public domain (South Africa)',
+    licenceUrl: 'https://commons.wikimedia.org/wiki/Template:PD-South-Africa',
+    source:
+        'https://commons.wikimedia.org/wiki/File:Abdul_Basit_Abd_us-Samad_in_South_Africa_in_1966_(3)_(cropped).jpg',
+  ),
+  ReciterPhotoCredit(
+    photo: 'banna',
+    nameAr: 'محمود علي البنا',
+    title:
+        'President Sadat welcomes Sheikh Mahmoud Ali al-Banna at a religious celebration (cropped)',
+    author: 'Unknown author',
+    licence: 'Public domain (Egypt)',
+    licenceUrl: 'https://commons.wikimedia.org/wiki/Template:PD-Egypt',
+    source:
+        'https://commons.wikimedia.org/wiki/File:President_Sadat_welcomes_Sheikh_Mahmoud_Ali_al-Banna_at_a_religious_celebration_(cropped).jpg',
+  ),
+  ReciterPhotoCredit(
+    photo: 'husary',
+    nameAr: 'محمود خليل الحصري',
+    title: 'بطاقة شخصية لمحمود خليل الحصري',
+    author: 'Egyptian government (identity card, 1973)',
+    licence: 'Public domain (Egypt)',
+    licenceUrl: 'https://commons.wikimedia.org/wiki/Template:PD-Egypt',
+    source:
+        'https://commons.wikimedia.org/wiki/File:%D8%A8%D8%B7%D8%A7%D9%82%D8%A9_%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9_%D9%84%D9%85%D8%AD%D9%85%D9%88%D8%AF_%D8%AE%D9%84%D9%8A%D9%84_%D8%A7%D9%84%D8%AD%D8%B5%D8%B1%D9%8A.png',
+  ),
+  ReciterPhotoCredit(
+    photo: 'minshawi',
+    nameAr: 'محمد صديق المنشاوي',
+    title: 'Al-Minshawi 1954',
+    author: 'Unknown author (Radio Magazine, 1954)',
+    licence: 'Public domain (Egypt)',
+    licenceUrl: 'https://commons.wikimedia.org/wiki/Template:PD-Egypt',
+    source: 'https://commons.wikimedia.org/wiki/File:Al-Minshawi_1954.jpg',
+  ),
+  ReciterPhotoCredit(
+    photo: 'mustafa_ismail',
+    nameAr: 'مصطفى إسماعيل',
+    title: 'Mustafa Ismail (1)',
+    author: 'Unknown author (via iqna.ir)',
+    licence: 'Public domain (Egypt)',
+    licenceUrl: 'https://commons.wikimedia.org/wiki/Template:PD-Egypt',
+    source: 'https://commons.wikimedia.org/wiki/File:Mustafa_Ismail_(1).jpg',
+  ),
+  ReciterPhotoCredit(
+    photo: 'neana',
+    nameAr: 'أحمد نعينع',
+    title:
+        "Ahmad Noaina in International Quran Competition's participants Meeting With Ali Khamenei01 (cropped)",
+    author: 'khamenei.ir',
+    licence: 'CC BY 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    source:
+        'https://commons.wikimedia.org/wiki/File:Ahmad_Noaina_in_International_Quran_Competition%27s_participants_Meeting_With_Ali_Khamenei01_(cropped).jpg',
+  ),
+  ReciterPhotoCredit(
+    photo: 'qatami',
+    nameAr: 'ناصر القطامي',
+    title: 'صورة شخصية الشيخ ناصر القطامي',
+    author: 'Ayman Dhu al-Ghina (أيمن ذو الغنى)',
+    licence: 'CC BY-SA 4.0',
+    licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    source:
+        'https://commons.wikimedia.org/wiki/File:%D8%B5%D9%88%D8%B1%D8%A9_%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D9%86%D8%A7%D8%B5%D8%B1_%D8%A7%D9%84%D9%82%D8%B7%D8%A7%D9%85%D9%8A.jpg',
+  ),
+  ReciterPhotoCredit(
+    photo: 'refaat',
+    nameAr: 'محمد رفعت',
+    title: "Muhammad Rif'at",
+    author: 'Unknown author (1930s)',
+    licence: 'Public domain (Egypt)',
+    licenceUrl: 'https://commons.wikimedia.org/wiki/Template:PD-Egypt',
+    source: 'https://commons.wikimedia.org/wiki/File:Muhammad_Rif%27at.jpg',
+  ),
+  ReciterPhotoCredit(
+    photo: 'shuraim',
+    nameAr: 'سعود الشريم',
+    title:
+        'The IMAM of Holy Mosque in Makka Al Mukarramah, Saudi Arabia, Sheikh Dr. Saud Bin Ibrahem Al Shuraim meeting the Vice President, Shri Mohd. Hamid Ansari, in New Delhi on March 03, 2012 (cropped)',
+    author:
+        "Vice President's Secretariat, Government of India, via Press Information Bureau (http://pib.nic.in/newsite/photo.aspx?photoid=39566)",
+    licence: 'GODL-India',
+    licenceUrl:
+        'https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf',
+    source:
+        'https://commons.wikimedia.org/wiki/File:The_IMAM_of_Holy_Mosque_in_Makka_Al_Mukarramah,_Saudi_Arabia,_Sheikh_Dr._Saud_Bin_Ibrahem_Al_Shuraim_meeting_the_Vice_President,_Shri_Mohd._Hamid_Ansari,_in_New_Delhi_on_March_03,_2012_(cropped).jpg',
+  ),
+  ReciterPhotoCredit(
+    photo: 'sudais',
+    nameAr: 'عبد الرحمن السديس',
+    title:
+        'Shaikh Abdur Rahman Abdul Aziz al Sudais in New Delhi on March 24, 2011',
+    author:
+        "Prime Minister's Office, Government of India, via Press Information Bureau (http://pib.nic.in/newsite/photo.aspx?photoid=34241)",
+    licence: 'GODL-India',
+    licenceUrl:
+        'https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf',
+    source:
+        'https://commons.wikimedia.org/wiki/File:Shaikh_Abdur_Rahman_Abdul_Aziz_al_Sudais_in_New_Delhi_on_March_24,_2011.jpg',
+  ),
+];
+
 /// The "Photo credits" sheet: every photograph the dashboard cards lie on, who
 /// took it and under what licence.
 class PhotoCreditsSheet {
@@ -158,6 +294,52 @@ class _CreditsList extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       '${credit.title}\n${credit.author} · ${credit.licence}',
+                      style: AppTextStyles.caption(
+                        context,
+                        color: tokens.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        // The reciters shown on the now-playing artwork. Mirrors
+        // assets/images/reciters/CREDITS.md.
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: Text(
+            context.tr('photo_credits_reciters'),
+            style: AppTextStyles.display(
+              context,
+              fontSize: 17,
+              color: tokens.ink,
+            ),
+          ),
+        ),
+        for (final credit in kReciterPhotoCredits)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  credit.nameAr,
+                  style: AppTextStyles.display(
+                    context,
+                    fontSize: 15,
+                    color: tokens.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      '${credit.title}\n${credit.author} · ${credit.licence}'
+                      ' · cropped and resized\n'
+                      '${credit.source}\n${credit.licenceUrl}',
                       style: AppTextStyles.caption(
                         context,
                         color: tokens.inkMuted,

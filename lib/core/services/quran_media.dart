@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../utils/app_logger.dart';
 import 'delivery_check.dart';
 import 'notification_service.dart';
+import 'reciter_artwork.dart';
 
 /// Shared [MediaItem] for Quran (and other) playback.
 ///
@@ -91,19 +92,25 @@ class QuranMedia {
     }
   }
 
+  /// The artwork of a recitation by [voiceId]: the reciter's photograph with
+  /// the app's mark where there is one, the cover otherwise.
+  static Future<Uri?> artUriFor(String voiceId) async =>
+      await ReciterArtwork.uriFor(voiceId) ?? await coverUri();
+
   static Future<MediaItem> item({
     required String id,
     required String title,
     required String artist,
     String album = albumName,
     String? displaySubtitle,
+    String? voiceId,
   }) async {
     return MediaItem(
       id: id,
       title: title,
       artist: artist,
       album: album,
-      artUri: await coverUri(),
+      artUri: voiceId == null ? await coverUri() : await artUriFor(voiceId),
       displayTitle: title,
       displaySubtitle: displaySubtitle ?? artist,
       displayDescription: album,
