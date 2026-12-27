@@ -9,6 +9,7 @@ import 'package:islamic_app/core/utils/arabic_numerals.dart';
 import 'package:islamic_app/core/widgets/app_buttons.dart';
 import 'package:islamic_app/core/widgets/app_glass_scope.dart';
 import 'package:islamic_app/core/widgets/app_overlays.dart';
+import 'package:islamic_app/core/widgets/app_scaffold.dart';
 import 'package:islamic_app/features/quran/data/bookmark_store.dart';
 import 'package:islamic_app/features/quran/data/services/quran_local_service.dart';
 import 'package:islamic_app/features/quran/presentation/pages/bookmarks_page.dart';
@@ -17,6 +18,8 @@ import 'package:islamic_app/features/quran/presentation/providers/bookmarks_prov
 import 'package:islamic_app/features/quran/presentation/providers/reader_settings_provider.dart';
 import 'package:islamic_app/features/quran/presentation/providers/reading_progress_provider.dart';
 import 'package:islamic_app/shared/providers/app_providers.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassAppBar;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The bookmarks in memory, in place of the Hive box.
@@ -284,5 +287,46 @@ void main() {
     expect(store.items, hasLength(1));
     expect(tester.takeException(), isNull);
     await close(tester);
+  });
+
+  testWidgets('both lines of the header stay inside it at the largest text', (
+    tester,
+  ) async {
+    await open(tester, textScale: 1.6);
+    final bar = tester.getRect(find.byType(AppGlassBar));
+    final place = tester.getRect(
+      find.descendant(
+        of: find.byType(AppGlassBar),
+        matching: find.textContaining(' · '),
+      ),
+    );
+    expect(place.bottom, lessThanOrEqualTo(bar.bottom + 0.5));
+  });
+
+  testWidgets('opening the menu does not clear the header over the text', (
+    tester,
+  ) async {
+    await open(tester);
+    final predicate =
+        tester
+            .widget<GlassAppBar>(find.byType(GlassAppBar))
+            .notificationPredicate;
+    final heard = <bool>[];
+    final observer = ScrollNotificationObserver.of(
+      tester.element(find.byType(AppMenuButton)),
+    );
+    void listen(ScrollNotification n) => heard.add(predicate(n));
+    observer.addListener(listen);
+
+    await tester.tap(find.byType(AppMenuButton));
+    await settle(tester);
+    expect(heard, isNot(contains(true)));
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+
+    await tester.drag(find.byType(SurahReaderPage), const Offset(0, -200));
+    await settle(tester);
+    expect(heard, contains(true));
+    observer.removeListener(listen);
   });
 }

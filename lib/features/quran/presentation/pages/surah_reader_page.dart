@@ -1382,12 +1382,14 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     return AppGlassBar(
       scrollUnder: true,
       leading: const AppBackButton(),
-      title: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
+      // As one block, so that at the largest text size both lines still fit
+      // the bar instead of the second one landing on the page.
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
               _pageTitle(),
               maxLines: 1,
               style: TextStyle(
@@ -1397,10 +1399,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                 color: palette.text,
               ),
             ),
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
+            Text(
               '${context.tr('juz_word')} ${_localizedNumber(_headerJuz)}'
               ' · ${_hizbLabel(_headerQuarter)}'
               ' · ${context.tr('page_word')} ${_localizedNumber(_headerPage)}',
@@ -1412,8 +1411,8 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                 color: palette.accent,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       actions: [
         _BookmarkButton(

@@ -378,9 +378,17 @@ class AppGlassBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(toolbarHeight);
 
+  /// The page's own scroll, not that of a menu opened from the bar: the menu
+  /// reports itself at the top, and the bar would clear over the text.
+  static bool _isPageScroll(ScrollNotification notification) =>
+      defaultScrollNotificationPredicate(notification) &&
+      notification.context?.findAncestorWidgetOfExactType<AppGlassBar>() ==
+          null;
+
   @override
   Widget build(BuildContext context) {
     return GlassAppBar(
+      notificationPredicate: _isPageScroll,
       toolbarHeight: toolbarHeight,
       centerTitle: true,
       title: title,
