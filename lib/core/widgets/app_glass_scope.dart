@@ -51,14 +51,16 @@ class AppGlass extends InheritedWidget {
             ? LiquidGlassSettings.ios26(context)
             : LiquidGlassSettings.ios27(context);
     final strength = ((glass.intensity - 1) * 0.5 + 1).clamp(0.8, 1.2);
+    // Lightened glass hardly blurs, so the page would show through the words.
+    final lightened = SlowPhoneGlass.lightened.value;
     return GlassThemeSettings(
       glassColor:
           tokens.isDark
               ? tokens.surfaceRaised.withValues(
-                alpha: (0.78 * strength).clamp(0.5, 0.95),
+                alpha: lightened ? 0.97 : (0.78 * strength).clamp(0.5, 0.95),
               )
               : tokens.surface.withValues(
-                alpha: (0.86 * strength).clamp(0.5, 0.95),
+                alpha: lightened ? 0.97 : (0.86 * strength).clamp(0.5, 0.95),
               ),
       frost: 16 * glass.intensity,
     ).applyTo(base);
