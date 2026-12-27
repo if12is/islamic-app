@@ -62,18 +62,6 @@ class RecordingsCatalogue {
     // listed. Morning or evening was checked against a transcription of the
     // recording itself — not taken from the file's title.
     RecordingCollection(
-      id: 'archive:adkar_sabah_masae_safar/adkar_affassi_assaba7.mp3',
-      titleAr: 'أذكار الصباح',
-      reciterAr: 'مشاري راشد العفاسي',
-      category: RecordingCategory.azkar,
-      source: RecordingSource.archive,
-      identifier: 'adkar_sabah_masae_safar',
-      layout: TrackLayout.titled,
-      period: AzkarSharePeriod.morning,
-      file: 'adkar_affassi_assaba7.mp3',
-      length: Duration(seconds: 1150),
-    ),
-    RecordingCollection(
       id:
           'archive:AthkarAlsabahAbdulazizBi356856835685683356568/AthkarAlsabah-AbdulazizBinIbrahim.mp3',
       titleAr: 'أذكار الصباح',
@@ -97,18 +85,6 @@ class RecordingsCatalogue {
       period: AzkarSharePeriod.morning,
       file: 'القارئ وديع اليمني أذكار الصباح.mp3',
       length: Duration(seconds: 976),
-    ),
-    RecordingCollection(
-      id: 'archive:adkar-Morning-Evening/athkar_04.mp3',
-      titleAr: 'أذكار المساء',
-      reciterAr: 'مشاري راشد العفاسي',
-      category: RecordingCategory.azkar,
-      source: RecordingSource.archive,
-      identifier: 'adkar-Morning-Evening',
-      layout: TrackLayout.titled,
-      period: AzkarSharePeriod.evening,
-      file: 'athkar_04.mp3',
-      length: Duration(seconds: 1257),
     ),
     RecordingCollection(
       id:
