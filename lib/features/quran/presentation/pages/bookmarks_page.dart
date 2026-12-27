@@ -95,7 +95,7 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
                     Expanded(
                       child: QuranEmptyState(
                         icon: Icons.bookmark_border_rounded,
-                        message: context.tr('no_bookmarks_yet'),
+                        message: context.tr('bookmarks_empty_hint'),
                       ),
                     )
                   else

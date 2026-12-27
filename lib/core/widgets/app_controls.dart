@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     hide GlassContainer;
@@ -190,6 +191,136 @@ class AppChip extends StatelessWidget {
       minHeight: 36,
       surfaceStyle:
           AppGlass.of(context).isSolid ? GlassSurfaceStyle.solid : null,
+    );
+  }
+}
+
+/// A horizontal row of [AppChip]s that runs edge to edge.
+///
+/// Put it where no side padding surrounds it and pass the page's side padding
+/// as [gutter]: the first and last chips line up with the page at rest, and the
+/// row scrolls right up to both edges. Nothing is clipped, so a chip may stretch
+/// while pressed, and the row is as tall as its chips at any text size. The chip
+/// at [selectedIndex] is brought into view when the row opens and when the
+/// choice changes.
+class AppChipRow extends StatefulWidget {
+  const AppChipRow({
+    super.key,
+    required this.children,
+    required this.selectedIndex,
+    this.gutter = AppSpacing.page,
+  });
+
+  final List<Widget> children;
+  final int selectedIndex;
+  final double gutter;
+
+  @override
+  State<AppChipRow> createState() => _AppChipRowState();
+}
+
+class _AppChipRowState extends State<AppChipRow> {
+  final ScrollController _controller = ScrollController();
+  final GlobalKey _selected = GlobalKey();
+
+  /// The reader has scrolled the row by hand since the choice last changed, so
+  /// a rebuild must not pull it back.
+  bool _dragged = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealSelected();
+  }
+
+  @override
+  void didUpdateWidget(AppChipRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex) {
+      _dragged = false;
+      _revealSelected(animate: true);
+    } else if (!_dragged) {
+      // Chips can grow after the first frame (an icon arriving), pushing the
+      // chosen one back out of sight.
+      _revealSelected();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Bring the chosen chip into view, only if it is not already wholly inside the
+  /// gutters: a chip under the finger must not move when it is tapped.
+  void _revealSelected({bool animate = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) {
+        return;
+      }
+      final chip = _selected.currentContext?.findRenderObject();
+      final row = context.findRenderObject();
+      if (chip is! RenderBox || row is! RenderBox) {
+        return;
+      }
+      final left = chip.localToGlobal(Offset.zero, ancestor: row).dx;
+      final room = row.size.width - widget.gutter * 2;
+      if (left >= widget.gutter - 0.5 &&
+          left + chip.size.width <= widget.gutter + room + 0.5) {
+        return;
+      }
+      final viewport = RenderAbstractViewport.of(chip);
+      final position = _controller.position;
+      // Centred; one too wide for that (very large text) shows from its start.
+      final wanted =
+          chip.size.width <= room
+              ? viewport.getOffsetToReveal(chip, 0.5).offset
+              : viewport.getOffsetToReveal(chip, 0).offset - widget.gutter;
+      final target = wanted.clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if (animate && !MediaQuery.disableAnimationsOf(context)) {
+        position.animateTo(
+          target,
+          duration: AppMotion.base,
+          curve: AppMotion.enter,
+        );
+      } else {
+        position.jumpTo(target);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollStartNotification>(
+      onNotification: (notification) {
+        if (notification.dragDetails != null) {
+          _dragged = true;
+        }
+        return false;
+      },
+      child: SingleChildScrollView(
+        controller: _controller,
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.gutter,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            for (final (index, child) in widget.children.indexed) ...[
+              if (index > 0) const SizedBox(width: AppSpacing.sm),
+              index == widget.selectedIndex
+                  ? KeyedSubtree(key: _selected, child: child)
+                  : child,
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

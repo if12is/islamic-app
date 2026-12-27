@@ -5,6 +5,22 @@
 library;
 
 const Map<String, String> kEnQuran = {
+  // The bookmark button in the reader's header.
+  'reader_bookmark_save': 'Bookmark this verse',
+  'reader_bookmark_remove': 'Remove this verse from bookmarks',
+  'reader_bookmark_saved': 'Saved verse {verse} · {surah}',
+  'reader_bookmark_removed': 'Removed verse {verse} · {surah}',
+  'reader_bookmark_removed_note':
+      'Removed verse {verse} · {surah} and its note',
+  'reader_bookmark_view': 'View',
+  'tour_bookmark_title': 'Keep your place',
+  'tour_bookmark_body':
+      'The bookmark button at the top saves the verse you selected, or the '
+      'first one on screen; press it again to remove it. All your bookmarks '
+      'are under More beside it.',
+  'bookmarks_empty_hint':
+      'No bookmarks yet. In the Mushaf, press the bookmark button at the top '
+      'to save a verse, or tap a verse twice to open its actions.',
   // Reciting in the Mushaf page.
   'recite_page_gone':
       'The listener stopped, most likely because the phone ran short of memory. Close other apps and try again.',
@@ -65,6 +81,20 @@ const Map<String, String> kEnQuran = {
 };
 
 const Map<String, String> kArQuran = {
+  // زر المرجعية في رأس صفحة المصحف.
+  'reader_bookmark_save': 'حفظ الآية في المرجعيات',
+  'reader_bookmark_remove': 'إزالة الآية من المرجعيات',
+  'reader_bookmark_saved': 'حُفظت الآية {verse} · {surah}',
+  'reader_bookmark_removed': 'أُزيلت الآية {verse} · {surah}',
+  'reader_bookmark_removed_note': 'أُزيلت الآية {verse} · {surah} وملاحظتها',
+  'reader_bookmark_view': 'عرض',
+  'tour_bookmark_title': 'احفظ موضعك',
+  'tour_bookmark_body':
+      'زر المرجعية أعلى الصفحة يحفظ الآية التي حدّدتها، أو أول آية أمامك، '
+      'وضغطة ثانية تزيلها. وكل مرجعياتك في «المزيد» بجانبه.',
+  'bookmarks_empty_hint':
+      'لا توجد مرجعيات بعد. في المصحف اضغط زر المرجعية أعلى الصفحة لحفظ '
+      'الآية، أو اضغط الآية مرتين لفتح أدواتها.',
   'recite_page_gone':
       'توقّف المستمع، والأغلب أن ذاكرة الهاتف لم تكفِ. أغلق التطبيقات الأخرى وحاول مرة أخرى.',
   'recite_scope_verse': 'هذه الآية',
