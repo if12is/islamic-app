@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassPageTransitionsBuilder;
 
+import '../widgets/route_rest.dart';
 import 'design_tokens.dart';
 
 /// Builds both themes out of [AppTokens] and nothing else.
@@ -60,15 +59,16 @@ class AppTheme {
       splashFactory: InkSparkle.splashFactory,
 
       // One page transition for every route on every platform: the iOS slide
-      // with continuous rounded-corner clipping and the swipe-back gesture.
+      // with continuous rounded-corner clipping and the swipe-back gesture,
+      // and the ambient motion at rest while it moves.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: GlassPageTransitionsBuilder(),
-          TargetPlatform.iOS: GlassPageTransitionsBuilder(),
-          TargetPlatform.macOS: GlassPageTransitionsBuilder(),
-          TargetPlatform.windows: GlassPageTransitionsBuilder(),
-          TargetPlatform.linux: GlassPageTransitionsBuilder(),
-          TargetPlatform.fuchsia: GlassPageTransitionsBuilder(),
+          TargetPlatform.android: RestingPageTransitionsBuilder(),
+          TargetPlatform.iOS: RestingPageTransitionsBuilder(),
+          TargetPlatform.macOS: RestingPageTransitionsBuilder(),
+          TargetPlatform.windows: RestingPageTransitionsBuilder(),
+          TargetPlatform.linux: RestingPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: RestingPageTransitionsBuilder(),
         },
       ),
       visualDensity: VisualDensity.standard,

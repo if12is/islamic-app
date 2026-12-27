@@ -58,35 +58,37 @@ class _BookmarksPageState extends ConsumerState<BookmarksPage> {
               final padding = AppScaffold.scrollPaddingOf(context);
               return Column(
                 children: [
-                  SizedBox(
-                    height: 56,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.fromLTRB(
-                        padding.left,
-                        AppSpacing.sm,
-                        padding.right,
-                        AppSpacing.sm,
-                      ),
-                      children: [
-                        Center(
-                          child: AppChip(
-                            selected: _filter == null,
-                            onChanged: (_) => setState(() => _filter = null),
-                            label: context.tr('all'),
-                          ),
+                  AppGlassGroup(
+                    child: SizedBox(
+                      height: 56,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: EdgeInsets.fromLTRB(
+                          padding.left,
+                          AppSpacing.sm,
+                          padding.right,
+                          AppSpacing.sm,
                         ),
-                        for (final tag in BookmarkTag.values) ...[
-                          const SizedBox(width: AppSpacing.sm),
+                        children: [
                           Center(
                             child: AppChip(
-                              selected: _filter == tag,
-                              onChanged: (_) => setState(() => _filter = tag),
-                              label: context.tr('bookmark_tag_${tag.name}'),
+                              selected: _filter == null,
+                              onChanged: (_) => setState(() => _filter = null),
+                              label: context.tr('all'),
                             ),
                           ),
+                          for (final tag in BookmarkTag.values) ...[
+                            const SizedBox(width: AppSpacing.sm),
+                            Center(
+                              child: AppChip(
+                                selected: _filter == tag,
+                                onChanged: (_) => setState(() => _filter = tag),
+                                label: context.tr('bookmark_tag_${tag.name}'),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                   if (filtered.isEmpty)

@@ -1,8 +1,14 @@
 import 'dart:ui';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:islamic_app/core/theme/app_theme.dart';
+import 'package:islamic_app/core/theme/design_tokens.dart';
 import 'package:islamic_app/core/theme/glass_settings.dart';
 import 'package:islamic_app/core/theme/slow_phone_glass.dart';
+import 'package:islamic_app/core/widgets/app_controls.dart';
+import 'package:islamic_app/core/widgets/glass_style_settings_section.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:liquid_glass_widgets/utils/glass_quality_adapter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,6 +78,50 @@ void main() {
     expect(remembered(null), isFalse);
     expect(remembered('nonsense'), isFalse);
   });
+
+  test('keeps a second verdict for as long as the version', () {
+    final at = DateTime(2026, 12, 27, 12);
+    final first = SlowPhoneGlass.stamp('22', at);
+    final second = SlowPhoneGlass.stamp(
+      '22',
+      at.add(const Duration(days: 8)),
+      previous: first,
+    );
+    bool remembered(String version) => SlowPhoneGlass.remembered(
+      second,
+      version: version,
+      now: at.add(const Duration(days: 90)),
+    );
+
+    expect(remembered('22'), isTrue);
+    expect(remembered('23'), isFalse);
+    expect(
+      SlowPhoneGlass.stamp('23', at, previous: first),
+      SlowPhoneGlass.stamp('23', at),
+    );
+  });
+
+  test(
+    'the switch off keeps the chosen glass and forgets the verdict',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        SlowPhoneGlass.prefsKey: SlowPhoneGlass.stamp('22', DateTime.now()),
+      });
+      addTearDown(() => SlowPhoneGlass.allowed.value = true);
+      SlowPhoneGlass.lightened.value = true;
+
+      await SlowPhoneGlass.setAllowed(false);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(SlowPhoneGlass.lightened.value, isFalse);
+      expect(prefs.getString(SlowPhoneGlass.prefsKey), isNull);
+      expect(prefs.getBool(SlowPhoneGlass.allowedKey), isFalse);
+      expect(
+        SlowPhoneGlass.configFor(const GlassSettings(), slow: false),
+        isNull,
+      );
+    },
+  );
 
   test('keeps a measured step down, not a restored or repeated one', () async {
     Future<String?> after(
@@ -162,5 +212,41 @@ void main() {
     measuring.stop();
 
     expect(changes, isEmpty);
+  });
+
+  testWidgets('the settings show what was done and let it be undone', (
+    tester,
+  ) async {
+    SlowPhoneGlass.supportedOverride = true;
+    SlowPhoneGlass.lightened.value = true;
+    addTearDown(() {
+      SlowPhoneGlass.supportedOverride = null;
+      SlowPhoneGlass.allowed.value = true;
+      SlowPhoneGlass.lightened.value = false;
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.from(AppTokens.light),
+          home: const Scaffold(
+            body: SingleChildScrollView(child: GlassStyleSettingsSection()),
+          ),
+        ),
+      ),
+    );
+    final note = find.textContaining('Lightened automatically');
+    expect(note, findsOneWidget);
+
+    final toggle = find.byWidgetPredicate(
+      (widget) =>
+          widget is AppSwitch &&
+          widget.semanticLabel == 'Lighten the glass on a slow phone',
+    );
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    expect(SlowPhoneGlass.allowed.value, isFalse);
+    expect(note, findsNothing);
   });
 }

@@ -69,30 +69,10 @@ class GlassStyleSettingsSection extends ConsumerWidget {
                 context.tr('${settings.quality.labelKey}_desc'),
                 style: AppTextStyles.caption(context, color: tokens.inkFaint),
               ),
-              ValueListenableBuilder<bool>(
-                valueListenable: SlowPhoneGlass.lightened,
-                builder:
-                    (context, lightened, _) =>
-                        lightened &&
-                                SlowPhoneGlass.configFor(
-                                      settings,
-                                      slow: lightened,
-                                    ) !=
-                                    null
-                            ? Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpacing.xs,
-                              ),
-                              child: Text(
-                                context.tr('glass_lightened'),
-                                style: AppTextStyles.caption(
-                                  context,
-                                  color: tokens.goldInk,
-                                ),
-                              ),
-                            )
-                            : const SizedBox.shrink(),
-              ),
+              if (SlowPhoneGlass.supported &&
+                  !settings.isSolid &&
+                  settings.quality != GlassQualityMode.premium)
+                const _SlowPhoneRow(),
               const SizedBox(height: AppSpacing.xl),
               _RowTitle(context.tr('glass_style')),
               const SizedBox(height: AppSpacing.sm),
@@ -164,6 +144,51 @@ class GlassStyleSettingsSection extends ConsumerWidget {
         const RefreshRateCard(),
         const SizedBox(height: AppSpacing.lg),
       ],
+    );
+  }
+}
+
+/// The reader's say over [SlowPhoneGlass], and whether it has acted here.
+class _SlowPhoneRow extends StatelessWidget {
+  const _SlowPhoneRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          SlowPhoneGlass.allowed,
+          SlowPhoneGlass.lightened,
+        ]),
+        builder:
+            (context, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _RowTitle(context.tr('glass_auto_lighten')),
+                    ),
+                    AppSwitch(
+                      value: SlowPhoneGlass.allowed.value,
+                      onChanged: SlowPhoneGlass.setAllowed,
+                      semanticLabel: context.tr('glass_auto_lighten'),
+                    ),
+                  ],
+                ),
+                if (SlowPhoneGlass.lightened.value)
+                  Text(
+                    context.tr('glass_lightened'),
+                    style: AppTextStyles.caption(
+                      context,
+                      color: tokens.goldInk,
+                    ),
+                  ),
+              ],
+            ),
+      ),
     );
   }
 }

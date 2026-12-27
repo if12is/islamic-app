@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/design_tokens.dart';
 import '../utils/test_environment.dart';
+import 'route_rest.dart';
 
 /// Fades a block in and lifts it a few pixels into place, once, after a delay
 /// proportional to its [index] — so a screen assembles top to bottom instead of
@@ -73,7 +74,9 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
     final skip =
         !widget.enabled ||
         isRunningFlutterTest ||
-        MediaQuery.disableAnimationsOf(context);
+        MediaQuery.disableAnimationsOf(context) ||
+        // The slide of an arriving page is entrance enough.
+        RouteRest.isArriving(context);
     if (skip) {
       _controller.value = 1;
     } else {

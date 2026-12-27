@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'core/theme/slow_phone_glass.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -18,6 +17,7 @@ import 'core/services/delivery_check.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/seasonal_theme.dart';
 import 'core/theme/design_tokens.dart';
+import 'core/theme/slow_phone_glass.dart';
 import 'core/widgets/ambient_clock.dart';
 import 'core/widgets/app_glass_scope.dart';
 import 'core/widgets/seasonal_decor.dart';

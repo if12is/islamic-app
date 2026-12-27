@@ -30,8 +30,8 @@ import 'seasonal_decor.dart';
 /// * **Cheap:** the wash is drawn once per step into a small image and that
 ///   image is stretched over the screen, so a frame costs one texture rather
 ///   than four screen-sized gradients. It moves on the shared [AmbientClock]
-///   (20×/s), holds still during a scroll and behind the notification shade,
-///   and stops entirely under reduce-motion, in solid mode, and whenever its
+///   (20×/s), holds still during a scroll, a page transition and behind the
+///   notification shade, and stops entirely under reduce-motion, in solid mode, and whenever its
 ///   route is covered.
 /// * **Single owner:** inside the home shell a tab's `AppScaffold` does not
 ///   paint another one (see `AppShellScope`).
@@ -57,8 +57,7 @@ class _MeshBackgroundState extends State<MeshBackground> {
   /// A pose that looks balanced when nothing moves.
   static const double restingPose = 7;
 
-  void _onBeat() =>
-      _clock.value = restingPose + AmbientClock.instance.seconds;
+  void _onBeat() => _clock.value = restingPose + AmbientClock.instance.seconds;
 
   void _follow(bool follow) {
     if (follow == _following) {
@@ -67,6 +66,9 @@ class _MeshBackgroundState extends State<MeshBackground> {
     _following = follow;
     if (follow) {
       AmbientClock.instance.addListener(_onBeat);
+      // Take the current pose now: a page slides in with the clock held, and
+      // would otherwise jump to it when the slide ends.
+      _onBeat();
     } else {
       AmbientClock.instance.removeListener(_onBeat);
     }

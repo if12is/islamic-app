@@ -110,7 +110,10 @@ class _AppGlassScopeState extends ConsumerState<AppGlassScope>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    SlowPhoneGlass.allowed.addListener(_onAllowed);
   }
+
+  void _onAllowed() => setState(() {});
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -125,6 +128,7 @@ class _AppGlassScopeState extends ConsumerState<AppGlassScope>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    SlowPhoneGlass.allowed.removeListener(_onAllowed);
     _away?.release();
     super.dispose();
   }
