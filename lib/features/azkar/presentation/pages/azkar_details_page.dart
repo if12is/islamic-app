@@ -11,8 +11,10 @@ import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
 import '../../../../core/widgets/app_overlays.dart';
+import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/custom_loader.dart';
+import '../../../broadcasts/presentation/widgets/azkar_shelf.dart';
 import '../../data/azkar_progress_store.dart';
 import '../../data/models/azkar_models.dart';
 import '../../data/tasbeeh_link.dart';
@@ -233,6 +235,11 @@ class _AzkarDetailsPageState extends State<AzkarDetailsPage> {
                 category: category,
                 counts: _counts,
                 allDone: _allDone,
+                // Morning and evening only: the sets there are recordings of.
+                onListen:
+                    period == null
+                        ? null
+                        : () => showAzkarRecordings(context, period),
               ),
             ),
           ),
@@ -279,8 +286,10 @@ class _SessionSummary extends StatelessWidget {
     required this.category,
     required this.counts,
     required this.allDone,
+    this.onListen,
   });
 
+  final VoidCallback? onListen;
   final AzkarCategory category;
   final Map<int, int> counts;
   final bool allDone;
@@ -351,6 +360,15 @@ class _SessionSummary extends StatelessWidget {
               ],
             ),
           ),
+          if (onListen != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            GhostIconButton(
+              tooltip: context.tr('azkar_audio_listen'),
+              icon: Icons.headphones_rounded,
+              active: true,
+              onTap: onListen,
+            ),
+          ],
         ],
       ),
     );

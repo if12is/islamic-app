@@ -21,6 +21,7 @@ import '../../data/recordings_catalogue.dart';
 import '../../domain/broadcast.dart';
 import '../../domain/recording.dart';
 import '../providers/radio_provider.dart';
+import '../widgets/azkar_shelf.dart';
 import 'live_tv_page.dart';
 import 'recording_collection_page.dart';
 
@@ -63,6 +64,7 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
     final tokens = context.tokens;
     final catalogue = ref.watch(broadcastsProvider);
     final radio = ref.watch(radioProvider);
+    listenForRecordingErrors(context, ref);
 
     return AppScaffold(
       title: 'broadcasts',
@@ -220,6 +222,8 @@ class _BroadcastsPageState extends ConsumerState<BroadcastsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const AzkarShelf(),
+          const SizedBox(height: AppSpacing.lg),
           const HaramainTeaserCard(),
           SectionHeader(title: context.tr('recordings_rare_section')),
           for (final collection in rare) _collectionCard(tokens, collection),
