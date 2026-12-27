@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:islamic_app/core/localization/app_localizations.dart';
 import 'package:islamic_app/core/services/backup_service.dart';
+import 'package:islamic_app/core/services/code_push.dart';
 import 'package:islamic_app/core/services/crash_reporting.dart';
 import 'package:islamic_app/core/services/crash_scrubber.dart';
 import 'package:islamic_app/core/theme/app_theme.dart';
@@ -129,6 +130,7 @@ void main() {
       expect(backend.sent.last, startsWith('Failed to record page #'));
       expect(backend.keys['edition'], 'github');
       expect(backend.keys['version'], '1.9.0+50');
+      expect(backend.keys['shorebird_patch'], 0);
     });
   });
 
@@ -233,6 +235,10 @@ void main() {
         'DioException badResponse - overpass-api.de',
       );
     });
+  });
+
+  test('a test or GitHub build has no patch number', () async {
+    expect(await CodePush.currentPatch(), isNull);
   });
 
   group('The setting', () {

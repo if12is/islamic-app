@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassLargeTitleController;
 import 'package:url_launcher/url_launcher.dart';
@@ -10,6 +11,7 @@ import '../../../../core/constants/distribution.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/models/notification_preferences.dart';
 import '../../../../core/services/backup_service.dart';
+import '../../../../core/services/code_push.dart';
 import '../../../../core/services/crash_reporting.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/play_update_service.dart';
@@ -66,15 +68,33 @@ class SettingsPage extends ConsumerStatefulWidget {
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   final GlassLargeTitleController _largeTitle = GlassLargeTitleController();
 
+  /// The code push patch running, shown beside the version when there is one.
+  int _patch = 0;
+
+  /// "1.9.0", read only when there is a patch to name.
+  String _version = '';
+
   @override
   void initState() {
     super.initState();
     CrashReporting.instance.configured.addListener(_refresh);
     CrashReporting.instance.enabled.addListener(_refresh);
+    _readPatch();
   }
 
   void _refresh() {
     if (mounted) setState(() {});
+  }
+
+  Future<void> _readPatch() async {
+    final patch = await CodePush.currentPatch() ?? 0;
+    if (patch <= 0) return;
+    final info = await PackageInfo.fromPlatform();
+    if (!mounted) return;
+    setState(() {
+      _patch = patch;
+      _version = info.version;
+    });
   }
 
   @override
@@ -374,7 +394,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             title: context.tr('app_update'),
             subtitle:
                 AppDistribution.isPlayStore
-                    ? context.tr('app_update_play_desc')
+                    ? _playUpdateSubtitle(context)
                     : _updateSubtitle(context),
             chevron: true,
             onTap:
@@ -513,6 +533,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           mode: LaunchMode.externalApplication,
         );
     }
+  }
+
+  String _playUpdateSubtitle(BuildContext context) {
+    final description = context.tr('app_update_play_desc');
+    if (_patch <= 0) return description;
+    final version = AppLocalizations.translate(
+      Localizations.localeOf(context).languageCode,
+      'app_version_patch',
+      replacements: {'version': _version, 'patch': '$_patch'},
+    );
+    return '$description $version';
   }
 
   String _updateSubtitle(BuildContext context) {

@@ -66,4 +66,71 @@ void main() {
     expect(page, contains('com.if12is.alfajr'));
     expect(page, contains('Privacy Policy'));
   });
+
+  test('the privacy policy says what is sent, in both languages', () {
+    final page = File('docs/privacy.html').readAsStringSync();
+    for (final words in [
+      'Firebase Crashlytics',
+      'Shorebird',
+      'تقارير الأعطال',
+      'فحص التحديثات',
+      'Send crash reports',
+    ]) {
+      expect(page, contains(words));
+    }
+    expect(page, isNot(contains('no analytics or tracking SDKs')));
+    expect(page, isNot(contains('collects no personal data')));
+  });
+
+  test('nothing is collected before the app has read the choice', () {
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(
+      manifest,
+      matches(
+        RegExp(
+          r'firebase_crashlytics_collection_enabled"\s+android:value="false"',
+        ),
+      ),
+    );
+  });
+
+  test('Firebase is applied only when its config file is there', () {
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    expect(gradle, contains('if (file("google-services.json").exists()) {'));
+    expect(
+      File('android/.gitignore').readAsStringSync(),
+      contains('app/google-services.json'),
+    );
+  });
+
+  test('code push is for the Play edition only, and only when set up', () {
+    final play = File('.github/workflows/play-store.yml').readAsStringSync();
+    expect(play, contains("if: steps.codepush.outputs.enabled != 'true'"));
+    expect(play, contains('flutter build appbundle --release'));
+    expect(play, contains('shorebird release android'));
+    final apk = File('.github/workflows/android-apk.yml').readAsStringSync();
+    expect(apk, isNot(contains('shorebird')));
+    // Listed as an asset only by CI, so no other build needs the file.
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      isNot(contains('shorebird.yaml')),
+    );
+  });
+
+  test('a patch is manual, and built like its release', () {
+    final patch =
+        File('.github/workflows/shorebird-patch.yml').readAsStringSync();
+    expect(patch, contains('workflow_dispatch:'));
+    expect(patch, isNot(contains('push:')));
+    expect(patch, isNot(contains('--allow-native-diffs')));
+    for (final same in [
+      'FAJR_STORE: play',
+      '--dart-define=STORE=play',
+      r'--dart-define=MAPS_EMBED_KEY="${MAPS_EMBED_KEY:-}"',
+      './scripts/shorebird_config.sh',
+    ]) {
+      expect(patch, contains(same));
+    }
+  });
 }

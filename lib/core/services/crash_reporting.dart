@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/distribution.dart';
 import '../utils/app_logger.dart';
+import 'code_push.dart';
 import 'crash_scrubber.dart';
 
 /// Where reports go. The app talks to this, and tests stand in for it.
@@ -198,5 +199,9 @@ class CrashReporting {
       final info = await PackageInfo.fromPlatform();
       return '${info.version}+${info.buildNumber}';
     });
+    await set(
+      'shorebird_patch',
+      () async => await CodePush.currentPatch() ?? 0,
+    );
   }
 }
