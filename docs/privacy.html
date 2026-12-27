@@ -31,9 +31,22 @@
 
 <section class="card">
   <h1>سياسة الخصوصية</h1>
-  <p class="muted">تطبيق «فجر المسلم» — المعرّف <code>com.if12is.alfajr</code> على Google Play و<code>com.if12is.fajr</code> على GitHub — آخر تحديث: ٢٠ ديسمبر ٢٠٢٦</p>
+  <p class="muted">تطبيق «فجر المسلم» — المعرّف <code>com.if12is.alfajr</code> على Google Play و<code>com.if12is.fajr</code> على GitHub — آخر تحديث: ٢٧ ديسمبر ٢٠٢٦</p>
 
-  <p>فجر المسلم تطبيق للصلاة والقرآن يعمل على جهازك. <strong>لا يحتاج حساباً، ولا يعرض إعلانات، ولا يحتوي على أدوات تحليل أو تتبّع، ولا نبيع أي بيانات ولا نشاركها لأغراض تسويقية.</strong> لا نملك خوادم تجمع بياناتك؛ كل ما تحفظه في التطبيق (الإعدادات، العلامات، الورد، سجل الصلاة، التنزيلات) يبقى على جهازك.</p>
+  <p>فجر المسلم تطبيق للصلاة والقرآن يعمل على جهازك. <strong>لا يحتاج حساباً، ولا يعرض إعلانات، ولا يحتوي على أدوات تحليل استخدام أو تتبّع إعلاني، ولا نبيع أي بيانات ولا نشاركها لأغراض تسويقية.</strong> لا نملك خوادم خاصة تجمع بياناتك؛ كل ما تحفظه في التطبيق (الإعدادات، العلامات، الورد، سجل الصلاة، التنزيلات) يبقى على جهازك. ما يُرسل تلقائياً شيئان فقط: تقارير الأعطال (ويمكنك إيقافها) وفحص التحديثات، وكلاهما موضّح أدناه.</p>
+
+  <h2>تقارير الأعطال</h2>
+  <p>في تطبيق Android، حين يتعطّل التطبيق أو يقع فيه خطأ، يُرسل تقرير إلى خدمة Firebase Crashlytics من Google لنعرف السبب ونصلحه. يحتوي التقرير على:</p>
+  <ul>
+    <li>تسلسل الخطأ البرمجي ونصّه، وحالة التطبيق لحظة العطل (مثل الذاكرة المتاحة ووضع الشاشة) ووقت بدء التشغيل.</li>
+    <li>طراز الجهاز وإصدار النظام، ونسخة التطبيق (GitHub أو Play) ورقم التحديث.</li>
+    <li>معرّف تثبيت عشوائي يُستخدم لمعرفة عدد الهواتف المتأثرة، لا من أصحابها.</li>
+  </ul>
+  <p><strong>لا يحتوي على اسمك ولا حسابك ولا موقعك أو مدينتك، ولا على بيانات عبادتك أو ملاحظاتك أو ما تبحث عنه.</strong> ننقّي نصّ الخطأ قبل إرساله من روابط الطلبات والإحداثيات ومسارات الملفات. تحتفظ Google بالتقارير ٩٠ يوماً.</p>
+  <p>الإرسال مفعّل افتراضياً، ويمكنك إيقافه من <strong>الإعدادات ← البيانات والتحديثات ← إرسال تقارير الأعطال</strong>؛ عندها يتوقف الإرسال وتُحذف التقارير التي لم تُرسل بعد.</p>
+
+  <h2>فحص التحديثات</h2>
+  <p>نسخة Google Play تسأل خدمة Shorebird عند فتحها عن تحديث صغير للتطبيق وتنزّله. يُرسل في هذا الطلب معرّف التطبيق ونسخته ورقم التحديث ونوع المعالج والنظام، ومعرّف عشوائي لإحصاء مرات التثبيت، ويرى الخادم عنوان IP. نسخة GitHub تسأل GitHub عن إصدار أحدث.</p>
 
   <h2>الموقع</h2>
   <p>يُستخدم موقعك لحساب مواقيت الصلاة واتجاه القبلة، ويتم ذلك على جهازك. يُرسل الموقع خارج الجهاز فقط في هذه الحالات، ودون أن يُربط بهويتك:</p>
@@ -52,16 +65,16 @@
   <p>تُستخدم أذونات الإشعارات والمنبّهات الدقيقة والعرض فوق شاشة القفل لتشغيل الأذان والتذكيرات في وقتها. تُجدول هذه على جهازك.</p>
 
   <h2>الاتصال بالإنترنت</h2>
-  <p>يتصل التطبيق بالإنترنت لتنزيل التلاوات الصوتية والتفاسير والترجمات والبث المباشر من مصادرها العامة (مثل mp3quran وarchive.org وalquran.cloud وquran.com وquranenc.com). هذه الطلبات لا تحمل أي معلومات شخصية، لكن كل خادم يرى عنوان IP كما في أي تصفّح عادي.</p>
+  <p>يتصل التطبيق بالإنترنت لتنزيل التلاوات الصوتية والتفاسير والترجمات والبث المباشر من مصادرها العامة (مثل mp3quran وarchive.org وalquran.cloud وquran.com وquranenc.com). هذه الطلبات لا تحمل اسمك ولا أي معلومات عنك، لكن كل خادم يرى عنوان IP كما في أي تصفّح عادي.</p>
 
   <h2>النسخ الاحتياطي</h2>
   <p>ملف النسخة الاحتياطية يُنشأ على جهازك وتختار أنت أين تحفظه أو تشاركه.</p>
 
   <h2>الأطفال</h2>
-  <p>التطبيق غير موجّه للأطفال دون ١٣ عاماً، ولا يجمع بيانات شخصية من أي مستخدم.</p>
+  <p>التطبيق غير موجّه للأطفال دون ١٣ عاماً، ولا يطلب من أي مستخدم اسماً ولا حساباً ولا معلومات تعرّف به.</p>
 
   <h2>حذف البيانات</h2>
-  <p>لا يوجد حساب لحذفه. كل البيانات على جهازك وتُحذف بحذف التطبيق أو بمسح بياناته من إعدادات الهاتف.</p>
+  <p>لا يوجد حساب لحذفه. ما تحفظه في التطبيق على جهازك ويُحذف بحذف التطبيق أو بمسح بياناته من إعدادات الهاتف. تقارير الأعطال المرسلة لا تحمل ما يعرّف بك، وتُحذف تلقائياً بعد ٩٠ يوماً.</p>
 
   <h2>التواصل</h2>
   <p>لأي سؤال عن الخصوصية: <a href="https://github.com/if12is/islamic-app/issues">github.com/if12is/islamic-app/issues</a>، أو على البريد <a href="mailto:grmeen05@gmail.com">grmeen05@gmail.com</a>.</p>
@@ -69,9 +82,22 @@
 
 <section class="card" lang="en">
   <h1>Privacy Policy</h1>
-  <p class="muted">Fajr Al-Muslim — <code>com.if12is.alfajr</code> on Google Play, <code>com.if12is.fajr</code> on GitHub — last updated 20 December 2026</p>
+  <p class="muted">Fajr Al-Muslim — <code>com.if12is.alfajr</code> on Google Play, <code>com.if12is.fajr</code> on GitHub — last updated 27 December 2026</p>
 
-  <p>Fajr Al-Muslim is a prayer and Quran app that works on your device. <strong>It has no account, no ads, no analytics or tracking SDKs, and we do not sell or share any data for marketing.</strong> We run no servers that collect your data; everything you keep in the app (settings, bookmarks, wird, prayer log, downloads) stays on your phone.</p>
+  <p>Fajr Al-Muslim is a prayer and Quran app that works on your device. <strong>It has no account, no ads, no usage analytics or advertising tracking, and we do not sell or share any data for marketing.</strong> We run no servers of our own that collect your data; everything you keep in the app (settings, bookmarks, wird, prayer log, downloads) stays on your phone. Only two things are sent on their own: crash reports (which you can switch off) and the update check, both described below.</p>
+
+  <h2>Crash reports</h2>
+  <p>In the Android app, when the app crashes or hits an error, a report is sent to Google's Firebase Crashlytics so we can find the cause and fix it. A report contains:</p>
+  <ul>
+    <li>The error's stack trace and message, the app's state at that moment (such as free memory and screen orientation) and when the session started.</li>
+    <li>The device model and OS version, the app's version and edition (GitHub or Play) and its patch number.</li>
+    <li>A random installation id, used to count how many phones are affected, not who owns them.</li>
+  </ul>
+  <p><strong>It does not contain your name, account, location or city, your worship data, your notes or your searches.</strong> Request links, coordinates and file paths are removed from error messages before they are sent. Google keeps reports for 90 days.</p>
+  <p>Sending is on by default. You can switch it off in <strong>Settings → Data &amp; updates → Send crash reports</strong>; sending then stops and reports not yet sent are deleted.</p>
+
+  <h2>Update check</h2>
+  <p>The Google Play version asks Shorebird, when it starts, whether there is a small update to the app, and downloads it. The request carries the app's id and version, the patch number, the processor and OS type, and a random id used to count installs; the server sees your IP address. The GitHub version asks GitHub for a newer release.</p>
 
   <h2>Location</h2>
   <p>Your location is used on the device to calculate prayer times and the Qibla direction. It leaves the device only in these cases, never linked to who you are:</p>
@@ -90,16 +116,16 @@
   <p>Notification, exact-alarm and lock-screen permissions are used to sound the adhan and reminders on time. They are scheduled on the device.</p>
 
   <h2>Internet</h2>
-  <p>The app downloads recitation audio, tafsir, translations and live broadcasts from their public sources (such as mp3quran, archive.org, alquran.cloud, quran.com and quranenc.com). These requests carry no personal information, though each server sees your IP address as with any browsing.</p>
+  <p>The app downloads recitation audio, tafsir, translations and live broadcasts from their public sources (such as mp3quran, archive.org, alquran.cloud, quran.com and quranenc.com). These requests carry neither your name nor anything about you, though each server sees your IP address as with any browsing.</p>
 
   <h2>Backups</h2>
   <p>A backup file is created on your device, and you choose where to save or share it.</p>
 
   <h2>Children</h2>
-  <p>The app is not directed at children under 13 and collects no personal data from anyone.</p>
+  <p>The app is not directed at children under 13 and asks no one for a name, an account or anything that identifies them.</p>
 
   <h2>Deleting your data</h2>
-  <p>There is no account to delete. All data is on your device and is removed by uninstalling the app or clearing its storage in the phone's settings.</p>
+  <p>There is no account to delete. What you keep in the app is on your device and is removed by uninstalling the app or clearing its storage in the phone's settings. Crash reports already sent carry nothing that says who you are, and are deleted automatically after 90 days.</p>
 
   <h2>Contact</h2>
   <p>Privacy questions: <a href="https://github.com/if12is/islamic-app/issues">github.com/if12is/islamic-app/issues</a>, or email <a href="mailto:grmeen05@gmail.com">grmeen05@gmail.com</a>.</p>

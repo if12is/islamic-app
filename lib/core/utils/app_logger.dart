@@ -16,6 +16,11 @@ class AppLogger {
     level: kReleaseMode ? Level.warning : Level.debug,
   );
 
+  /// Set by crash reporting when it is running, so that a caught error is
+  /// reported as well as logged.
+  static void Function(String message, Object? error, StackTrace? stack)?
+  onError;
+
   static void debug(String message) {
     if (kReleaseMode) {
       return;
@@ -29,5 +34,6 @@ class AppLogger {
 
   static void error(String message, [Object? error, StackTrace? stackTrace]) {
     _logger.e(message, error: error, stackTrace: stackTrace);
+    onError?.call(message, error, stackTrace);
   }
 }

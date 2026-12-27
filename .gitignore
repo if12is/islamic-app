@@ -102,3 +102,6 @@ build/web/
 
 # Agent worktrees
 .claude/worktrees/
+
+# Written by CI for the Play build only (scripts/shorebird_config.sh).
+shorebird.yaml
