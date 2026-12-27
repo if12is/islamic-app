@@ -184,7 +184,7 @@ void main() {
       // flashed.
       for (final path in [
         'android/app/src/main/res/values/launch_colors.xml',
-        'android/app/src/main/res/values-night/launch_colors.xml',
+        'android/app/src/main/res/values-night-v31/launch_colors.xml',
       ]) {
         expect(
           File(path).readAsStringSync(),

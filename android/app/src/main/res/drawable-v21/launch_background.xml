@@ -5,7 +5,7 @@
   It was `?android:colorBackground` — white under the light platform theme and
   black under the dark one — and the app's grounds are neither: cream and
   near-black. So every cold start flashed. `@color/launch_background` has a
-  values-night twin, so this follows the phone's theme to the app's own colour.
+  dark twin for Android 12+, where it follows the app's theme.
 
   The mark is not drawn here. This window is up for a fraction of a second and
   cannot animate; a logo on it reads as a flicker, not a splash.

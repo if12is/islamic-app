@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dark theme's ground, for someone who chose dark. From Android 12
+         the night qualifier follows the app's own theme (DisplayChannel);
+         older phones keep the light ground, which is the app's default. -->
+    <color name="launch_background">#0B1411</color>
+</resources>

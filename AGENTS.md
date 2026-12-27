@@ -167,7 +167,7 @@ mid-Sha'ban get **no** decoration or reminder; the Hijri calendar lists them wit
   applies them; the brand green is never touched. `test/design_system_test.dart` measures every
   season × mode.
 - **Ornament:** drawn, not shipped. `seasonal_ornaments.dart` (lanterns, crescents, bunting, tents…),
-  recorded once into a `ui.Picture`. **One** shared clock (`SeasonalDecorScope`, 30 fps) drives
+  recorded once into a `ui.Picture`. **One** shared clock (`SeasonalDecorScope`, on the app's `AmbientClock`) drives
   everything and stops under reduce-motion, solid glass quality, the "animated decoration" switch, a
   backgrounded app, or no season. No `MaskFilter.blur`, no layers in the loop. `SeasonalDecor`
   paints the strip along the top of every page; there is no bottom band.
@@ -273,6 +273,14 @@ shared widgets, not the package; never nest refractive glass in glass; pad scrol
 `AppScaffold.scrollPaddingOf(context)`. The user's choices (quality auto/premium/standard/solid, style,
 intensity, reduce transparency) live in `glassSettingsProvider` and are edited by
 `GlassStyleSettingsSection`. `GlassContainer` is now a thin wrapper over the package's container.
+
+### Theme default and refresh rate
+
+Light is the default theme; a stored choice of dark is kept. On Android the app asks for the
+screen's fastest refresh rate at its resolution (`DisplayChannel.kt`, `DisplayService`), and a
+screen above 60 Hz offers 60 instead (`RefreshRateCard` inside the glass settings section). The
+same channel tells Android 12+ the app's own night mode, so `values-night-v31` paints the
+launch window of someone who chose dark.
 
 ### Localization extras
 
