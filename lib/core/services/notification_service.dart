@@ -681,9 +681,8 @@ class NotificationService {
   /// Drop one scheduled notification, leaving the rest of the plan alone.
   static Future<void> cancelOne(int id) async {
     await initialize();
-    if (id < _engineIdCeiling) {
-      await PrayerAlarms.cancel([id]);
-    }
+    // The engine also holds the delivery test, above the planner's ids.
+    await PrayerAlarms.cancel([id]);
     await _plugin.cancel(id: id);
   }
 
@@ -733,6 +732,22 @@ class NotificationService {
     await initialize();
     if (adhanSound.isCustom) {
       await ensureAdhanChannel(adhanSound);
+    }
+
+    // Through the alarm engine where there is one, since that is what plays a
+    // real adhan; the plugin's alert would prove a path no prayer takes.
+    if (await PrayerAlarms.scheduleTest(
+      ScheduledNotification(
+        id: id,
+        kind: NotificationKind.prayer,
+        time: at,
+        title: title,
+        body: body,
+        mode: PrayerAlertMode.adhan,
+        adhanSound: adhanSound,
+      ),
+    )) {
+      return true;
     }
 
     final exact = await canScheduleExactAlarms();

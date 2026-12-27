@@ -18,6 +18,8 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.view.KeyEvent
+import com.islamicapp.islamic_app.alarms.AdhanPlayback
 import com.islamicapp.islamic_app.alarms.AlarmChannel
 import com.islamicapp.islamic_app.alarms.AlarmEngine
 import com.islamicapp.islamic_app.alarms.AlarmNotifier
@@ -93,8 +95,17 @@ class MainActivity : AudioServiceActivity() {
         val notificationId = intent?.getIntExtra(AlarmNotifier.EXTRA_NOTIFICATION_ID, -1) ?: -1
         if (action != null && notificationId >= 0) {
             AlarmNotifier.dismiss(applicationContext, notificationId)
+        } else if (notificationId >= 0 &&
+            intent?.getBooleanExtra(AlarmNotifier.EXTRA_FULL_SCREEN, false) == false &&
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        ) {
+            // A tap on the alert: the adhan stops, as the channel's would.
+            AdhanPlayback.stop(notificationId)
         }
     }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        AdhanPlayback.onVolumeKey(this, event) || super.dispatchKeyEvent(event)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

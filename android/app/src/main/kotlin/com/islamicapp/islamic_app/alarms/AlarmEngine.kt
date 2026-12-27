@@ -56,6 +56,13 @@ object AlarmEngine {
     const val ACTION_FIRE = "com.islamicapp.islamic_app.ALARM_FIRE"
     const val EXTRA_ID = "id"
 
+    /** Reasons after which Android forbids starting a media service. */
+    private val bootReasons = setOf(
+        Intent.ACTION_BOOT_COMPLETED,
+        "android.intent.action.QUICKBOOT_POWERON",
+        "com.htc.intent.action.QUICKBOOT_POWERON",
+    )
+
     /** Reasons that mean the clock itself moved, not that time passed. */
     private val clockChanges = setOf(
         Intent.ACTION_TIME_CHANGED,
@@ -142,7 +149,7 @@ object AlarmEngine {
                 missedCount = missed.size
                 lateCount = late.size
                 for (item in late) {
-                    present(context, item, "late ${(now - item.at) / 1000}s")
+                    present(context, item, "late ${(now - item.at) / 1000}s", reason !in bootReasons)
                 }
             }
             PrayerPlan.write(context, plan.filter { it.at > now })
@@ -216,9 +223,9 @@ object AlarmEngine {
      * post without a word, and recording that as delivered would hide the
      * very failure the record is kept to reveal.
      */
-    fun present(context: Context, item: PlanItem, how: String = "") {
+    fun present(context: Context, item: PlanItem, how: String = "", mayPlay: Boolean = true) {
         val posted = try {
-            AlarmNotifier.show(context, item)
+            AlarmNotifier.show(context, item, mayPlay)
         } catch (error: Exception) {
             Log.e(TAG, "Could not show alert ${item.id}", error)
             false
@@ -243,6 +250,7 @@ object AlarmEngine {
             manager?.cancel(firePending(context, id))
             AlarmNotifier.dismiss(context, id)
         }
+        if (PrayerPlan.testItem(context)?.id in ids) PrayerPlan.setTest(context, null)
         val inPlan = PrayerPlan.items(context).any { ids.contains(it.id) }
         if (inPlan) {
             PrayerPlan.remove(context, ids)
@@ -255,7 +263,31 @@ object AlarmEngine {
         for (id in PrayerPlan.armedIds(context)) {
             manager?.cancel(firePending(context, id))
         }
+        PrayerPlan.testItem(context)?.let { manager?.cancel(firePending(context, it.id)) }
+        PrayerPlan.setTest(context, null)
         PrayerPlan.clear(context)
+        AdhanPlayback.stop(null)
+    }
+
+    /**
+     * The delivery test: one alert outside the plan, which a rewritten plan
+     * must not take with it, sent down the very path a prayer takes.
+     */
+    fun scheduleTest(context: Context, item: PlanItem): Boolean = PrayerPlan.locked {
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            ?: return@locked false
+        PrayerPlan.setTest(context, item)
+        val operation = firePending(context, item.id)
+        try {
+            manager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(item.at, AlarmNotifier.openAppPending(context)),
+                operation,
+            )
+        } catch (error: SecurityException) {
+            manager.setWindow(AlarmManager.RTC_WAKEUP, item.at, 60 * 1000L, operation)
+        }
+        PrayerPlan.log(context, "test armed", stamp(item.at))
+        true
     }
 
     private fun firePending(context: Context, id: Int): PendingIntent {

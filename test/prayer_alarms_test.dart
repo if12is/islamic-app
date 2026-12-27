@@ -41,6 +41,8 @@ void main() {
       expect(encoded['alarm'], isTrue);
       expect(encoded['fullScreen'], isTrue);
       expect(encoded['silent'], isFalse);
+      // The native player knows an adhan by this prefix.
+      expect(encoded['channel'], startsWith('prayer_adhan_'));
       expect(encoded['payload'], 'prayer:fajr');
       expect(encoded['actions'], [
         {'id': 'log', 'label': 'سجّلت'},
@@ -89,6 +91,28 @@ void main() {
 
       expect(decoded, hasLength(3));
       expect((decoded.first as Map)['body'], 'نص «مزدوج» وفاصلة, وسطر\nجديد');
+    });
+  });
+
+  group('Flip the phone to stop the adhan', () {
+    test('is on unless the user turned it off, and survives storage', () {
+      expect(NotificationPreferences.defaults.flipToStopAdhan, isTrue);
+      expect(
+        NotificationPreferences.decode(
+          '{"masterEnabled":true}',
+        ).flipToStopAdhan,
+        isTrue,
+      );
+
+      final off = NotificationPreferences.defaults.copyWith(
+        flipToStopAdhan: false,
+      );
+      // The native player reads this key out of the stored JSON by name.
+      expect((jsonDecode(off.encode()) as Map)['flipToStopAdhan'], isFalse);
+      expect(
+        NotificationPreferences.decode(off.encode()).flipToStopAdhan,
+        isFalse,
+      );
     });
   });
 

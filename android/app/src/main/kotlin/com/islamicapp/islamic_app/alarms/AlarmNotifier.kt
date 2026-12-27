@@ -29,13 +29,42 @@ object AlarmNotifier {
     const val EXTRA_ACTION = "notification_action"
     const val EXTRA_NOTIFICATION_ID = "notification_id"
 
+    /** The screen opening by itself over the lock: not a tap, so no stop. */
+    const val EXTRA_FULL_SCREEN = "notification_full_screen"
+
     private val adhanVibration = longArrayOf(0, 600, 400, 600, 400, 600)
 
-    /** Post [item]. False when the system refused it outright. */
-    fun show(context: Context, item: PlanItem): Boolean {
-        val manager = NotificationManagerCompat.from(context)
+    /**
+     * Put [item] in front of the user. False when the system refused it.
+     *
+     * A full adhan is played by [AdhanPlayback] where it can be; otherwise, and
+     * for everything else, the channel sounds it. [mayPlay] is false where
+     * Android forbids starting that service, as right after a boot.
+     */
+    fun show(context: Context, item: PlanItem, mayPlay: Boolean = true): Boolean =
+        (mayPlay && AdhanPlayback.play(context, item)) || post(context, item)
 
-        val builder = NotificationCompat.Builder(context, item.channel)
+    /** [item] as a notification on its own channel, which gives it its sound. */
+    fun post(context: Context, item: PlanItem): Boolean {
+        val builder = builder(context, item, item.channel)
+        // The adhan is what the user is waiting for, so on a locked screen it
+        // asks for the screen rather than the shade. Android only honours this
+        // for an app allowed to use it; where it is not, it is simply ignored.
+        if (item.fullScreen) {
+            builder.setFullScreenIntent(fullScreenPending(context, item), true)
+        }
+        return try {
+            NotificationManagerCompat.from(context).notify(item.id, builder.build())
+            true
+        } catch (error: SecurityException) {
+            // Notifications turned off entirely, on a version that says so.
+            false
+        }
+    }
+
+    /** What [item] says and offers, on [channel]. */
+    fun builder(context: Context, item: PlanItem, channel: String): NotificationCompat.Builder {
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_fajr)
             .setContentTitle(item.title)
             .setContentText(item.body)
@@ -71,13 +100,6 @@ object AlarmNotifier {
             }
         }
 
-        // The adhan is what the user is waiting for, so on a locked screen it
-        // asks for the screen rather than the shade. Android only honours this
-        // for an app allowed to use it; where it is not, it is simply ignored.
-        if (item.fullScreen) {
-            builder.setFullScreenIntent(openAppPending(context, item), true)
-        }
-
         for (action in item.actions) {
             builder.addAction(
                 NotificationCompat.Action.Builder(
@@ -88,13 +110,7 @@ object AlarmNotifier {
             )
         }
 
-        return try {
-            manager.notify(item.id, builder.build())
-            true
-        } catch (error: SecurityException) {
-            // Notifications turned off entirely, on a version that says so.
-            false
-        }
+        return builder
     }
 
     /** `raw:<name>`, a content URI, `default`, or nothing. */
@@ -111,6 +127,8 @@ object AlarmNotifier {
     }
 
     fun dismiss(context: Context, id: Int) {
+        // A playing adhan's notification belongs to its service.
+        AdhanPlayback.stop(id)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         manager?.cancel(id)
     }
@@ -131,11 +149,15 @@ object AlarmNotifier {
         return channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
+    fun fullScreenPending(context: Context, item: PlanItem): PendingIntent =
+        openAppPending(context, item, fullScreen = true)
+
     /** Opens the app, carrying what was tapped so the right screen comes up. */
     fun openAppPending(
         context: Context,
         item: PlanItem? = null,
         actionId: String? = null,
+        fullScreen: Boolean = false,
     ): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -145,7 +167,9 @@ object AlarmNotifier {
             // the way a tap on the body does; the activity does it on arrival.
             if (item != null) {
                 putExtra(EXTRA_NOTIFICATION_ID, item.id)
-                data = Uri.parse("prayer-alert://${item.id}/${actionId ?: "open"}")
+                val target = actionId ?: if (fullScreen) "screen" else "open"
+                data = Uri.parse("prayer-alert://${item.id}/$target")
+                if (fullScreen) putExtra(EXTRA_FULL_SCREEN, true)
             }
         }
         return PendingIntent.getActivity(

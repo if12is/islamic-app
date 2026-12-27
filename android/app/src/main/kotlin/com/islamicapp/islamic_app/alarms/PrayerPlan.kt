@@ -141,6 +141,9 @@ object PrayerPlan {
     /** How many engine events to keep: about three days of a full plan. */
     private const val EVENTS_KEPT = 200
 
+    /** The delivery test waiting for its alarm. */
+    private const val KEY_TEST = "test"
+
     /** The first release kept the plan in preferences, under this key. */
     private const val LEGACY_KEY_ITEMS = "items"
 
@@ -229,6 +232,19 @@ object PrayerPlan {
     }
 
     fun item(context: Context, id: Int): PlanItem? = items(context).firstOrNull { it.id == id }
+
+    fun testItem(context: Context): PlanItem? = try {
+        prefs(context).getString(KEY_TEST, null)?.let { PlanItem.fromJson(JSONObject(it)) }
+    } catch (error: Exception) {
+        null
+    }
+
+    fun setTest(context: Context, item: PlanItem?) {
+        val editor = prefs(context).edit()
+        if (item == null) editor.remove(KEY_TEST)
+        else editor.putString(KEY_TEST, item.toJson().toString())
+        editor.apply()
+    }
 
     fun armedIds(context: Context): Set<Int> = idSet(context, KEY_ARMED)
 

@@ -113,6 +113,14 @@
                 android:value="Shows the next prayer time and a countdown to it, chosen by the user, so the prayer alarms keep being delivered." />
         </service>
 
+        <!-- Plays the adhan at prayer time, so the volume keys change its volume
+             instead of cutting it off, and turning the phone over stops it.
+             Alive only while the adhan sounds. -->
+        <service
+            android:name=".alarms.AdhanPlaybackService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false" />
+
         <!-- Keeps recitation playing with the screen off, with lock-screen controls. -->
         <service
             android:name="com.ryanheise.audioservice.AudioService"

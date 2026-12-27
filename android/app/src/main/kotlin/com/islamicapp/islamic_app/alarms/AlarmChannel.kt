@@ -6,6 +6,7 @@ import android.os.Looper
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * The one way Dart talks to the alarm engine.
@@ -44,6 +45,14 @@ object AlarmChannel {
                 respond(result) {
                     AlarmEngine.cancel(app, ids)
                     true
+                }
+            }
+
+            "scheduleTest" -> {
+                val raw = call.argument<String>("item") ?: "{}"
+                respond(result) {
+                    val item = PlanItem.fromJson(JSONObject(raw))
+                    item != null && AlarmEngine.scheduleTest(app, item)
                 }
             }
 

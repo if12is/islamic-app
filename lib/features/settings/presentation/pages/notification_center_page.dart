@@ -951,6 +951,21 @@ class _NotificationCenterPageState
           title: context.tr('all_prayers_adhan'),
           subtitle: context.tr('all_prayers_adhan_desc'),
         ),
+        // Android only: the native adhan player is what listens for the turn.
+        if (PrayerAlarms.available)
+          _SwitchRow(
+            value: prefs.flipToStopAdhan,
+            onChanged:
+                _busy
+                    ? null
+                    : (value) => _apply(
+                      () => ref
+                          .read(notificationPreferencesProvider.notifier)
+                          .update(prefs.copyWith(flipToStopAdhan: value)),
+                    ),
+            title: context.tr('adhan_flip_stop'),
+            subtitle: context.tr('adhan_flip_stop_desc'),
+          ),
       ],
     );
   }
