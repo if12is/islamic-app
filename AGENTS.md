@@ -233,6 +233,16 @@ Commons) and credited in `assets/images/cards/CREDITS.md` and Settings -> Photo 
 `test/photo_card_test.dart` checks sizes, credits parity, and measures the white-text contrast the scrim
 leaves on each picture (4.5:1), so retune `CardPhoto.scrim` rather than hand-tuning a card.
 
+### Reciter artwork
+
+The media notification and lock screen show the reciter's photograph with the app's mark as a badge
+(`core/services/reciter_artwork.dart`), composed on the device with `dart:ui` and cached once per
+reciter; anyone without a photograph keeps `quran_cover.png`. `ReciterArtwork.photoByVoice` is the only
+id-to-photograph map (never match by name). Photographs live in `assets/images/reciters/`, only from
+Wikimedia Commons under CC0, public domain, CC BY or CC BY-SA, with identity confirmed from the file page,
+credited in its `CREDITS.md` and `kReciterPhotoCredits`; `test/reciter_artwork_test.dart` keeps them in
+step. Raise `ReciterArtwork.version` when a shipped photograph or the badge changes.
+
 ### Share cards
 
 A verse, a dhikr, the imsakiya and an ayah video frame are all drawn by one engine in
