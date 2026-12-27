@@ -36,6 +36,9 @@ const Map<String, String> kEnHome = {
   'home_onb_why_notifications':
       'Gentle reminders. You can change them any time in Settings.',
   'home_onb_page_of': 'Step {n} of {total}',
+  'home_exit_title': 'Leave the app?',
+  'home_exit_confirm': 'Exit',
+  'home_exit_stay': 'Stay',
 };
 
 const Map<String, String> kArHome = {
@@ -58,4 +61,7 @@ const Map<String, String> kArHome = {
   'home_onb_why_notifications':
       'تذكيرات هادئة، ويمكنك تغييرها في أي وقت من الإعدادات.',
   'home_onb_page_of': 'الخطوة {n} من {total}',
+  'home_exit_title': 'تخرج من التطبيق؟',
+  'home_exit_confirm': 'خروج',
+  'home_exit_stay': 'البقاء',
 };

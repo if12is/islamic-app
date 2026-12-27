@@ -81,151 +81,163 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final season = ref.watch(seasonalEventProvider);
     final seasonal = season != SeasonalEvent.none;
 
-    return Directionality(
-      textDirection: context.appTextDirection,
-      child: MeshBackground(
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: AppGlassBar(
-            leading:
-                _currentPage > 0
-                    ? AppBackButton(
-                      onPressed:
-                          _isFinishing ? null : () => _goTo(_currentPage - 1),
-                    )
-                    : null,
-            title: Text(
-              AppLocalizations.translate(
-                Localizations.localeOf(context).languageCode,
-                'home_onb_page_of',
-                replacements: {
-                  'n': '${_currentPage + 1}',
-                  'total': '$_pageCount',
-                },
+    // System back goes to the step before, like the arrow in the bar. On the
+    // first step it is left to the system.
+    return PopScope(
+      canPop: _currentPage == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isFinishing) {
+          _goTo(_currentPage - 1);
+        }
+      },
+      child: Directionality(
+        textDirection: context.appTextDirection,
+        child: MeshBackground(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: AppGlassBar(
+              leading:
+                  _currentPage > 0
+                      ? AppBackButton(
+                        onPressed:
+                            _isFinishing ? null : () => _goTo(_currentPage - 1),
+                      )
+                      : null,
+              title: Text(
+                AppLocalizations.translate(
+                  Localizations.localeOf(context).languageCode,
+                  'home_onb_page_of',
+                  replacements: {
+                    'n': '${_currentPage + 1}',
+                    'total': '$_pageCount',
+                  },
+                ),
+                maxLines: 1,
+                style: AppTextStyles.caption(
+                  context,
+                  color: tokens.inkMuted,
+                  fontSize: 13,
+                ).copyWith(fontWeight: FontWeight.w600),
               ),
-              maxLines: 1,
-              style: AppTextStyles.caption(
-                context,
-                color: tokens.inkMuted,
-                fontSize: 13,
-              ).copyWith(fontWeight: FontWeight.w600),
+              actions: [
+                AppGlassButton(
+                  label: context.tr('skip'),
+                  style: AppButtonStyle.quiet,
+                  onPressed: _isFinishing ? null : () => _finishOnboarding(),
+                ),
+              ],
             ),
-            actions: [
-              AppGlassButton(
-                label: context.tr('skip'),
-                style: AppButtonStyle.quiet,
-                onPressed: _isFinishing ? null : () => _finishOnboarding(),
-              ),
-            ],
-          ),
-          body: SafeArea(
-            top: false,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Arriving for the first time during Ramadan or an Eid should
-                // look like arriving during Ramadan: the skyline and the
-                // lanterns take the top of the screen.
-                if (seasonal)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: IgnorePointer(
-                      child: SeasonalHeroArt(
-                        event: season,
-                        height: MediaQuery.sizeOf(context).height * 0.34,
-                        tint: tokens.gold,
-                        silhouette: tokens.brandDeep.withValues(alpha: 0.5),
+            body: SafeArea(
+              top: false,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Arriving for the first time during Ramadan or an Eid should
+                  // look like arriving during Ramadan: the skyline and the
+                  // lanterns take the top of the screen.
+                  if (seasonal)
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: IgnorePointer(
+                        child: SeasonalHeroArt(
+                          event: season,
+                          height: MediaQuery.sizeOf(context).height * 0.34,
+                          tint: tokens.gold,
+                          silhouette: tokens.brandDeep.withValues(alpha: 0.5),
+                        ),
                       ),
                     ),
-                  ),
-                Column(
-                  children: [
-                    if (seasonal)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: Column(
+                  Column(
+                    children: [
+                      if (seasonal)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: Column(
+                            children: [
+                              Text(
+                                context.tr(SeasonalTheme.greetingKey(season)),
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.display(
+                                  context,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w700,
+                                  color: tokens.goldInk,
+                                ),
+                              ),
+                              Text(
+                                context.tr(SeasonalTheme.subtitleKey(season)),
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.caption(
+                                  context,
+                                  color: tokens.inkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Expanded(
+                        child: PageView(
+                          controller: _pageController,
+                          onPageChanged:
+                              (page) => setState(() => _currentPage = page),
                           children: [
-                            Text(
-                              context.tr(SeasonalTheme.greetingKey(season)),
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.display(
-                                context,
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                                color: tokens.goldInk,
+                            _OnboardingPane(
+                              hero: _OnboardingHero(
+                                icon: Icons.nightlight_round,
+                                useMark: true,
+                                compact: seasonal,
+                              ),
+                              title: context.tr('onboarding_welcome_title'),
+                              body: context.tr('onboarding_welcome_body'),
+                              extra: const _ValueProps(),
+                            ),
+                            // Asked here rather than left in Settings. Someone who
+                            // needs larger text needs it on this screen already,
+                            // and the menu it otherwise lives in is exactly the
+                            // kind of place they will not go looking.
+                            _OnboardingPane(
+                              hero: const _OnboardingHero(
+                                icon: Icons.format_size_rounded,
+                              ),
+                              title: context.tr('onboarding_text_size_title'),
+                              body: context.tr('onboarding_text_size_body'),
+                              extra: const _TextSizeChoices(),
+                            ),
+                            _OnboardingPane(
+                              hero: const _OnboardingHero(
+                                icon: Icons.explore_rounded,
+                              ),
+                              title: context.tr('onboarding_location_title'),
+                              body: context.tr('onboarding_location_body'),
+                              extra: _WhyCard(
+                                icon: Icons.lock_outline_rounded,
+                                text: context.tr('home_onb_why_location'),
                               ),
                             ),
-                            Text(
-                              context.tr(SeasonalTheme.subtitleKey(season)),
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.caption(
-                                context,
-                                color: tokens.inkMuted,
+                            _OnboardingPane(
+                              hero: const _OnboardingHero(
+                                icon: Icons.notifications_active_rounded,
+                                swing: true,
+                              ),
+                              title: context.tr(
+                                'onboarding_notifications_title',
+                              ),
+                              body: context.tr('onboarding_notifications_body'),
+                              extra: _WhyCard(
+                                icon: Icons.tune_rounded,
+                                text: context.tr('home_onb_why_notifications'),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    Expanded(
-                      child: PageView(
-                        controller: _pageController,
-                        onPageChanged:
-                            (page) => setState(() => _currentPage = page),
-                        children: [
-                          _OnboardingPane(
-                            hero: _OnboardingHero(
-                              icon: Icons.nightlight_round,
-                              useMark: true,
-                              compact: seasonal,
-                            ),
-                            title: context.tr('onboarding_welcome_title'),
-                            body: context.tr('onboarding_welcome_body'),
-                            extra: const _ValueProps(),
-                          ),
-                          // Asked here rather than left in Settings. Someone who
-                          // needs larger text needs it on this screen already,
-                          // and the menu it otherwise lives in is exactly the
-                          // kind of place they will not go looking.
-                          _OnboardingPane(
-                            hero: const _OnboardingHero(
-                              icon: Icons.format_size_rounded,
-                            ),
-                            title: context.tr('onboarding_text_size_title'),
-                            body: context.tr('onboarding_text_size_body'),
-                            extra: const _TextSizeChoices(),
-                          ),
-                          _OnboardingPane(
-                            hero: const _OnboardingHero(
-                              icon: Icons.explore_rounded,
-                            ),
-                            title: context.tr('onboarding_location_title'),
-                            body: context.tr('onboarding_location_body'),
-                            extra: _WhyCard(
-                              icon: Icons.lock_outline_rounded,
-                              text: context.tr('home_onb_why_location'),
-                            ),
-                          ),
-                          _OnboardingPane(
-                            hero: const _OnboardingHero(
-                              icon: Icons.notifications_active_rounded,
-                              swing: true,
-                            ),
-                            title: context.tr('onboarding_notifications_title'),
-                            body: context.tr('onboarding_notifications_body'),
-                            extra: _WhyCard(
-                              icon: Icons.tune_rounded,
-                              text: context.tr('home_onb_why_notifications'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    _buildBottomNavigation(context),
-                  ],
-                ),
-              ],
+                      _buildBottomNavigation(context),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

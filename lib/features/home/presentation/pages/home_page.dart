@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show
         GlassBarMinimizeBehavior,
@@ -25,6 +26,7 @@ import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_cards.dart';
 import '../../../../core/widgets/app_icon_tile.dart';
+import '../../../../core/widgets/app_overlays.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/custom_loader.dart';
@@ -95,6 +97,12 @@ class _HomePageState extends ConsumerState<HomePage>
     with WidgetsBindingObserver {
   final Set<int> _openedTabs = {0};
 
+  /// Whether nothing covers the shell any more (see [HomePage.startupGate]).
+  bool _uncovered = false;
+
+  /// Whether "leave the app?" is on screen.
+  bool _askingToLeave = false;
+
   /// Condenses the bar (and the mini-player with it) while a page scrolls
   /// down; one controller for every tab, fed from [build]'s listener.
   final GlassTabBarMinimizeController _minimize = GlassTabBarMinimizeController(
@@ -117,6 +125,7 @@ class _HomePageState extends ConsumerState<HomePage>
       if (!mounted) {
         return;
       }
+      _uncovered = true;
       NotificationRouter.markReady();
       unawaited(_offerUpdateIfDue());
     });
@@ -151,7 +160,10 @@ class _HomePageState extends ConsumerState<HomePage>
     if (!mounted) {
       return;
     }
-    if (ref.read(appUpdateProvider).status == AppUpdateStatus.available) {
+    // Never a second dialog over the one asking whether to leave; the update
+    // is offered again on the next launch.
+    if (!_askingToLeave &&
+        ref.read(appUpdateProvider).status == AppUpdateStatus.available) {
       await AppUpdateDialog.present(context, ref);
     }
   }
@@ -161,6 +173,29 @@ class _HomePageState extends ConsumerState<HomePage>
       _openedTabs.add(index);
     });
     ref.read(mainTabIndexProvider.notifier).setIndex(index);
+  }
+
+  /// The system back button or gesture, with nothing open above the shell.
+  /// From another tab it goes home; from home it asks before leaving.
+  Future<void> _onSystemBack() async {
+    if (ref.read(mainTabIndexProvider) != 0) {
+      _onTabTapped(0);
+      return;
+    }
+    if (!_uncovered || _askingToLeave) {
+      return;
+    }
+    _askingToLeave = true;
+    final leave = await AppDialog.confirm(
+      context: context,
+      title: context.tr('home_exit_title'),
+      confirmLabel: context.tr('home_exit_confirm'),
+      cancelLabel: context.tr('home_exit_stay'),
+    );
+    _askingToLeave = false;
+    if (leave) {
+      await SystemNavigator.pop();
+    }
   }
 
   Widget _tabAt(int index, Widget child) {
@@ -251,47 +286,56 @@ class _HomePageState extends ConsumerState<HomePage>
       ],
     );
 
-    return Directionality(
-      textDirection: context.appTextDirection,
-      child: GlassScaffold(
-        // One living backdrop for every tab.
-        background: const MeshBackground(child: SizedBox.expand()),
-        backgroundColor: context.tokens.ground,
-        // Sampling captures the wash again on every frame a glass surface
-        // moves, and paints that still picture over what is behind the glass.
-        enableBackgroundSampling: false,
-        extendBody: true,
-        // A soft fade behind the bar keeps its labels legible when content
-        // scrolls beneath it.
-        bottomEdgeFade: true,
-        topEdgeFade: false,
-        body: AppShellScope(
-          providesBackdrop: true,
-          extraBottomInset: playing ? MiniPlayer.height + AppSpacing.sm : 0,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              // Only the page's own vertical scroll: a carousel is horizontal
-              // (the controller ignores it) and a scrollable nested inside a
-              // card is depth > 0. Pushed pages (the reader…) live outside this
-              // subtree, so they never reach here. Never swallow it.
-              if (notification.depth == 0) {
-                _minimize.handleNotification(notification);
-              }
-              return false;
-            },
-            child: IndexedStack(index: selectedNavIndex, children: tabs),
+    // Never popped by the system directly: see [_onSystemBack].
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          unawaited(_onSystemBack());
+        }
+      },
+      child: Directionality(
+        textDirection: context.appTextDirection,
+        child: GlassScaffold(
+          // One living backdrop for every tab.
+          background: const MeshBackground(child: SizedBox.expand()),
+          backgroundColor: context.tokens.ground,
+          // Sampling captures the wash again on every frame a glass surface
+          // moves, and paints that still picture over what is behind the glass.
+          enableBackgroundSampling: false,
+          extendBody: true,
+          // A soft fade behind the bar keeps its labels legible when content
+          // scrolls beneath it.
+          bottomEdgeFade: true,
+          topEdgeFade: false,
+          body: AppShellScope(
+            providesBackdrop: true,
+            extraBottomInset: playing ? MiniPlayer.height + AppSpacing.sm : 0,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                // Only the page's own vertical scroll: a carousel is horizontal
+                // (the controller ignores it) and a scrollable nested inside a
+                // card is depth > 0. Pushed pages (the reader…) live outside this
+                // subtree, so they never reach here. Never swallow it.
+                if (notification.depth == 0) {
+                  _minimize.handleNotification(notification);
+                }
+                return false;
+              },
+              child: IndexedStack(index: selectedNavIndex, children: tabs),
+            ),
           ),
+          bottomBar:
+              widget.chromeVisible == null
+                  ? bar
+                  : ValueListenableBuilder<bool>(
+                    valueListenable: widget.chromeVisible!,
+                    child: bar,
+                    builder:
+                        (context, visible, child) =>
+                            GlassMaterialize(visible: visible, child: child!),
+                  ),
         ),
-        bottomBar:
-            widget.chromeVisible == null
-                ? bar
-                : ValueListenableBuilder<bool>(
-                  valueListenable: widget.chromeVisible!,
-                  child: bar,
-                  builder:
-                      (context, visible, child) =>
-                          GlassMaterialize(visible: visible, child: child!),
-                ),
       ),
     );
   }
