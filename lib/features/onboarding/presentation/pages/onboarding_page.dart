@@ -118,7 +118,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 onPressed:
                     _isFinishing
                         ? null
-                        : () => _finishOnboarding(requestNotifications: false),
+                        : () => _finishOnboarding(),
               ),
             ],
           ),
@@ -280,7 +280,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     );
   }
 
-  Future<void> _finishOnboarding({bool requestNotifications = true}) async {
+  /// Skipping the tour is not declining the alerts: they are on from the start,
+  /// and the system's own question is where they are declined.
+  Future<void> _finishOnboarding() async {
     if (_isFinishing) {
       return;
     }
@@ -290,15 +292,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     });
 
     try {
-      if (requestNotifications) {
-        await NotificationService.requestPermissions().timeout(
-          const Duration(seconds: 8),
-          onTimeout: () {
-            AppLogger.warning('Notification permission request timed out');
-            return false;
-          },
-        );
-      }
+      await NotificationService.requestPermissions().timeout(
+        const Duration(seconds: 8),
+        onTimeout: () {
+          AppLogger.warning('Notification permission request timed out');
+          return false;
+        },
+      );
       unawaited(runStartupSync(force: true));
     } catch (error, stackTrace) {
       AppLogger.error('Failed to finish onboarding', error, stackTrace);
@@ -374,7 +374,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                         await _handleLocationPermission();
                         return;
                       }
-                      await _finishOnboarding(requestNotifications: true);
+                      await _finishOnboarding();
                     },
           ),
         ],

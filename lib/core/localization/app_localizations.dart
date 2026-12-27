@@ -1221,8 +1221,8 @@ class AppLocalizations {
       'adhan_own_sound_desc': 'From a file, or from the phone\'s own sounds.',
       'all_prayers_adhan': 'Adhan for every prayer',
       'all_prayers_adhan_desc':
-          'Turn this off to silence all five at once. Each prayer can still be '
-          'set on its own above.',
+          'Turn this off and all five use the plain notification sound. Each '
+          'prayer can still be set on its own above.',
       'wird_in': 'In your wird',
       'wird_added': 'Added to your daily wird.',
       'wird_removed': 'Removed from your daily wird.',
@@ -2663,7 +2663,7 @@ class AppLocalizations {
       'adhan_own_sound_desc': 'من ملف، أو من أصوات الجهاز نفسه.',
       'all_prayers_adhan': 'الأذان لكل الصلوات',
       'all_prayers_adhan_desc':
-          'أطفئه لتُسكت الخمس دفعةً واحدة. ويبقى ضبط كل صلاة على حدة بالأعلى.',
+          'أطفئه لتعود الخمس إلى صوت الإشعار العادي. ويبقى ضبط كل صلاة على حدة بالأعلى.',
       'wird_in': 'في وردك',
       'wird_added': 'أُضيف إلى وردك اليومي.',
       'wird_removed': 'أُزيل من وردك اليومي.',

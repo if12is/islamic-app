@@ -185,13 +185,16 @@ class NotificationPreferences {
     return adhanSound.sanitized;
   }
 
+  /// What someone who never touched the settings has: every prayer announced,
+  /// in the phone's own notification sound. The full adhan is a choice.
   static const NotificationPreferences defaults = NotificationPreferences(
+    masterEnabled: true,
     prayerModes: {
-      PrayerIds.fajr: PrayerAlertMode.adhan,
-      PrayerIds.dhuhr: PrayerAlertMode.adhan,
-      PrayerIds.asr: PrayerAlertMode.adhan,
-      PrayerIds.maghrib: PrayerAlertMode.adhan,
-      PrayerIds.isha: PrayerAlertMode.adhan,
+      PrayerIds.fajr: PrayerAlertMode.notification,
+      PrayerIds.dhuhr: PrayerAlertMode.notification,
+      PrayerIds.asr: PrayerAlertMode.notification,
+      PrayerIds.maghrib: PrayerAlertMode.notification,
+      PrayerIds.isha: PrayerAlertMode.notification,
     },
     preAdhanMinutes: 10,
     iqamaMinutes: 0,
@@ -199,6 +202,52 @@ class NotificationPreferences {
 
   PrayerAlertMode modeFor(String prayerId) =>
       prayerModes[prayerId] ?? PrayerAlertMode.off;
+
+  /// The mode a prayer gets when it is switched back on: whatever the others
+  /// are using, so one tap off and on does not make it the odd one out.
+  PrayerAlertMode modeWhenTurnedOn(String prayerId) {
+    for (final id in PrayerIds.obligatory) {
+      if (id != prayerId && modeFor(id).isEnabled) {
+        return modeFor(id);
+      }
+    }
+    return defaults.modeFor(prayerId);
+  }
+
+  /// These preferences with [sound] as the adhan, for Fajr alone or for the
+  /// rest.
+  ///
+  /// Choosing an adhan is asking to hear it. Where none of the prayers it is
+  /// for plays an adhan yet, the ones on the plain notification sound move to
+  /// it; a mixture somebody set on purpose is left alone.
+  NotificationPreferences withAdhanSound(
+    AdhanSoundSelection sound, {
+    bool forFajr = false,
+  }) {
+    final next =
+        forFajr
+            ? copyWith(fajrAdhanSound: sound)
+            : copyWith(adhanSound: sound);
+    final prayers = [
+      for (final id in PrayerIds.obligatory)
+        if (forFajr
+            ? id == PrayerIds.fajr
+            : id != PrayerIds.fajr || fajrAdhanSound == null)
+          id,
+    ];
+    if (sound.sanitized.id == AdhanSoundSelection.systemId ||
+        prayers.any((id) => modeFor(id) == PrayerAlertMode.adhan)) {
+      return next;
+    }
+    return next.copyWith(
+      prayerModes: {
+        ...prayerModes,
+        for (final id in prayers)
+          if (modeFor(id) == PrayerAlertMode.notification)
+            id: PrayerAlertMode.adhan,
+      },
+    );
+  }
 
   bool get hasAnyPrayerAlert =>
       prayerModes.values.any((mode) => mode.isEnabled);
@@ -437,9 +486,10 @@ class NotificationPreferences {
   }
 
   /// Decode from storage, tolerating the legacy `{"fajr": true}` format.
+  /// Nothing stored means nothing was chosen, and so the [defaults].
   static NotificationPreferences decode(String? raw, {bool? legacyMaster}) {
     if (raw == null || raw.isEmpty) {
-      return defaults.copyWith(masterEnabled: legacyMaster ?? false);
+      return defaults.copyWith(masterEnabled: legacyMaster ?? defaults.masterEnabled);
     }
 
     try {
@@ -461,7 +511,7 @@ class NotificationPreferences {
         }
       }
       return defaults.copyWith(
-        masterEnabled: legacyMaster ?? false,
+        masterEnabled: legacyMaster ?? defaults.masterEnabled,
         prayerModes: migrated.isEmpty ? defaults.prayerModes : migrated,
       );
     } catch (_) {

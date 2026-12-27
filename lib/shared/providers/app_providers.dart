@@ -759,7 +759,7 @@ class NotificationPreferencesNotifier
     final current = state.modeFor(prayerId);
     return setPrayerMode(
       prayerId,
-      current.isEnabled ? PrayerAlertMode.off : PrayerAlertMode.adhan,
+      current.isEnabled ? PrayerAlertMode.off : state.modeWhenTurnedOn(prayerId),
     );
   }
 

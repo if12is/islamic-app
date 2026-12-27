@@ -28,7 +28,9 @@ void main() {
   group('NotificationPlanner', () {
     test('schedules nothing while the master switch is off', () {
       final plan = NotificationPlanner.build(
-        prefs: NotificationPreferences.defaults,
+        prefs: NotificationPreferences.defaults.copyWith(
+          masterEnabled: false,
+        ),
         days: daysFrom(start),
         now: now,
         languageCode: 'ar',
@@ -176,7 +178,7 @@ void main() {
       final fajr = plan.firstWhere((item) => item.prayerId == PrayerIds.fajr);
 
       expect(ayah.mode, PrayerAlertMode.silent);
-      expect(fajr.mode, PrayerAlertMode.adhan);
+      expect(fajr.mode, PrayerAlertMode.notification);
     });
 
     test('never schedules a time that has already passed', () {
@@ -687,7 +689,10 @@ void main() {
       expect(restored.wirdHour, 21);
       expect(restored.wirdMinute, 30);
       expect(restored.quietHoursEnabled, isTrue);
-      expect(restored.modeFor(PrayerIds.maghrib), PrayerAlertMode.adhan);
+      expect(
+        restored.modeFor(PrayerIds.maghrib),
+        PrayerAlertMode.notification,
+      );
     });
 
     test('keeps bundled and custom adhan choices across a round trip', () {
@@ -808,8 +813,95 @@ void main() {
 
     test('falls back to defaults on corrupt storage', () {
       final prefs = NotificationPreferences.decode('not json at all');
-      expect(prefs.modeFor(PrayerIds.fajr), PrayerAlertMode.adhan);
-      expect(prefs.masterEnabled, isFalse);
+      expect(prefs.modeFor(PrayerIds.fajr), PrayerAlertMode.notification);
+      expect(prefs.masterEnabled, isTrue);
+    });
+
+    test('a new install has every prayer on, in the phone\'s own sound', () {
+      final fresh = NotificationPreferences.decode(null);
+      expect(fresh.masterEnabled, isTrue);
+      for (final id in PrayerIds.obligatory) {
+        expect(fresh.modeFor(id), PrayerAlertMode.notification, reason: id);
+      }
+
+      final plan = NotificationPlanner.build(
+        prefs: fresh,
+        days: daysFrom(start, days: 1),
+        now: now,
+        languageCode: 'ar',
+      );
+      final prayers = plan.where((i) => i.kind == NotificationKind.prayer);
+      expect(prayers, hasLength(5));
+    });
+
+    test('someone who switched alerts off keeps them off', () {
+      final off = NotificationPreferences.defaults.copyWith(
+        masterEnabled: false,
+      );
+      expect(NotificationPreferences.decode(off.encode()).masterEnabled, false);
+      expect(
+        NotificationPreferences.decode(null, legacyMaster: false).masterEnabled,
+        isFalse,
+      );
+    });
+
+    test('choosing an adhan makes the prayers play it', () {
+      const tobar = AdhanSoundSelection(id: 'nasraldeen_tobar');
+      final chosen = NotificationPreferences.defaults
+          .copyWith(
+            prayerModes: {
+              ...NotificationPreferences.defaults.prayerModes,
+              PrayerIds.isha: PrayerAlertMode.off,
+            },
+          )
+          .withAdhanSound(tobar);
+      expect(chosen.adhanSound.id, tobar.id);
+      expect(chosen.modeFor(PrayerIds.fajr), PrayerAlertMode.adhan);
+      expect(chosen.modeFor(PrayerIds.maghrib), PrayerAlertMode.adhan);
+      expect(chosen.modeFor(PrayerIds.isha), PrayerAlertMode.off);
+
+      final fajrOnly = NotificationPreferences.defaults.withAdhanSound(
+        tobar,
+        forFajr: true,
+      );
+      expect(fajrOnly.modeFor(PrayerIds.fajr), PrayerAlertMode.adhan);
+      expect(fajrOnly.modeFor(PrayerIds.dhuhr), PrayerAlertMode.notification);
+    });
+
+    test('choosing an adhan leaves a mixture set on purpose alone', () {
+      const tobar = AdhanSoundSelection(id: 'nasraldeen_tobar');
+      final mixed = NotificationPreferences.defaults.copyWith(
+        prayerModes: {
+          ...NotificationPreferences.defaults.prayerModes,
+          PrayerIds.maghrib: PrayerAlertMode.adhan,
+        },
+      );
+      expect(mixed.withAdhanSound(tobar).prayerModes, mixed.prayerModes);
+      expect(
+        NotificationPreferences.defaults
+            .withAdhanSound(AdhanSoundSelection.system)
+            .prayerModes,
+        NotificationPreferences.defaults.prayerModes,
+      );
+    });
+
+    test('a prayer switched back on joins the others', () {
+      final adhan = NotificationPreferences.defaults.copyWith(
+        prayerModes: {
+          for (final id in PrayerIds.obligatory) id: PrayerAlertMode.adhan,
+          PrayerIds.asr: PrayerAlertMode.off,
+        },
+      );
+      expect(adhan.modeWhenTurnedOn(PrayerIds.asr), PrayerAlertMode.adhan);
+      final none = NotificationPreferences.defaults.copyWith(
+        prayerModes: {
+          for (final id in PrayerIds.obligatory) id: PrayerAlertMode.off,
+        },
+      );
+      expect(
+        none.modeWhenTurnedOn(PrayerIds.asr),
+        PrayerAlertMode.notification,
+      );
     });
   });
 

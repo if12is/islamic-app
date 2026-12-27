@@ -945,7 +945,9 @@ class _NotificationCenterPageState
                     () => ref
                         .read(notificationPreferencesProvider.notifier)
                         .setAllPrayers(
-                          value ? PrayerAlertMode.adhan : PrayerAlertMode.off,
+                          value
+                              ? PrayerAlertMode.adhan
+                              : PrayerAlertMode.notification,
                         ),
                   ),
           title: context.tr('all_prayers_adhan'),
@@ -1016,7 +1018,7 @@ class _NotificationCenterPageState
               (selection) => _apply(
                 () => ref
                     .read(notificationPreferencesProvider.notifier)
-                    .update(prefs.copyWith(adhanSound: selection)),
+                    .update(prefs.withAdhanSound(selection)),
               ),
         ),
         const Divider(height: 28),
@@ -1047,7 +1049,9 @@ class _NotificationCenterPageState
                 (selection) => _apply(
                   () => ref
                       .read(notificationPreferencesProvider.notifier)
-                      .update(prefs.copyWith(fajrAdhanSound: selection)),
+                      .update(
+                        prefs.withAdhanSound(selection, forFajr: true),
+                      ),
                 ),
           ),
       ],
