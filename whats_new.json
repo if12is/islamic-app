@@ -1,22 +1,20 @@
 {
   "ar": [
-    "اسم جديد للتطبيق: فجر المسلم. نفس التطبيق ونفس بياناتك.",
-    "إصلاح: ألوان التجويد تبقى ظاهرة على الآية أثناء تلاوتها، في الوضعين الفاتح والداكن.",
-    "التسميع صار داخل صفحة السورة نفسها: الكلمات مخفية، وتظهر وأنت تتلو.",
-    "مستمع جديد للتسميع: ينبّهك إلى الكلمة بعد نحو ثانيتين، ويحتاج تنزيلًا لمرة واحدة.",
-    "حديث اليوم في الرئيسية: حديث صحيح بمصدره ودرجته وشرحه.",
-    "مكتبة الأحاديث: أكثر من ٣٥٠٠ حديث مع الشرح والفوائد، بالموضوعات والبحث، بلا إنترنت.",
-    "مصدر الذكر ودرجته وشرحه في الأذكار التي ثبت لها حديث.",
-    "معاني الكلمات في المصحف: المس كلمة تحتها نقط ذهبية لتقرأ معناها."
+    "أزرار الصوت تغيّر صوت الأذان الآن ولا توقفه. ولإيقافه اقلب الهاتف على وجهه.",
+    "كل أذان ترفعه يبقى محفوظًا في قائمتك، وبجانبه سلة لحذفه.",
+    "تسجيل جديد لأذان الشيخ نصر الدين طوبار، وآخر لأذان الفجر بصوته.",
+    "أذكار الصباح والمساء مسجّلة بصوت القراء، في صفحة البثوث وفي صفحة الأذكار.",
+    "التطبيق أخف: حركة الخلفية أهدأ وتتوقف أثناء التمرير.",
+    "الشاشات السريعة تعمل بأعلى سرعتها، ويمكنك تخفيضها من إعدادات المظهر لتوفير البطارية.",
+    "المظهر الفاتح صار الأساسي، ومن اختار الداكن يبقى على اختياره."
   ],
   "en": [
-    "A new name: Fajr Al-Muslim. Same app, and all your data stays.",
-    "Fixed: tajweed colours stay visible on a verse while it is being recited, in light and dark.",
-    "Recite from memory inside the surah's own page: words are hidden and appear as you recite.",
-    "A new listener points out a word about two seconds after it. It needs one download.",
-    "Hadith of the day on the home page, with its source, grade and explanation.",
-    "Hadith library: over 3,500 hadiths with explanations, by topic and search, offline.",
-    "Azkar now show their source, grade and explanation where a hadith was confirmed.",
-    "Word meanings in the Mushaf: tap a word with gold dots under it to read what it means."
+    "The volume keys now change the adhan's volume without stopping it. Turn the phone face down to stop it.",
+    "Every adhan you add stays in your list, with a bin next to it to delete it.",
+    "A new recording of Sheikh Nasr al-Din Tobar's adhan, and of his Fajr adhan.",
+    "Morning and evening azkar recited aloud, on the broadcasts page and the azkar pages.",
+    "A lighter app: the background moves more calmly and rests while you scroll.",
+    "Fast screens now run at their full speed. You can lower it in the appearance settings to save battery.",
+    "Light is now the default theme. If you chose dark, it stays dark."
   ]
 }
