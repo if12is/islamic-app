@@ -97,7 +97,7 @@ Installation steps for both platforms are on the [website](https://if12is.github
 - **Export and share**: any verse as an image; a video of a verse range in the reciter's voice, portrait, square or landscape; the Ramadan imsakiya as a poster for your own city; the monthly timetable as an image or text.
 - Arabic (RTL) and English, a full dark theme, and backup to a file.
 
-**Privacy:** no ads, no tracking, no account. Nothing leaves the device unless you ask it to.
+**Privacy:** no ads, no tracking, no account. What you save stays on the device. Crash reports, without your name or location, can be turned off in Settings.
 
 ## Gallery
 

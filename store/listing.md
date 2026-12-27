@@ -92,7 +92,7 @@ The whole Mushaf, prayer times computed on your device, azkar, and a daily wird.
 • التقويم الهجري بالأيام البيض والاثنين والخميس والأعياد معلَّمة
 • وضع ليلي كامل، ونسخ احتياطي إلى ملف
 
-بلا إعلانات. بلا تتبّع. بلا حساب. ولا يخرج من جهازك شيء إلا حين تطلب أنت ذلك.
+بلا إعلانات. بلا تتبّع. بلا حساب. وكل ما تحفظه يبقى على جهازك. يُرسل التطبيق تقارير أعطال بلا اسم ولا موقع، ويمكنك إيقافها.
 ```
 
 **English**
@@ -136,7 +136,7 @@ connection and no account.
 • A Hijri calendar with the white days, Mondays and Thursdays, and the Eids
 • A full dark theme, and backup to a file
 
-No ads. No tracking. No account. Nothing leaves your device unless you ask it to.
+No ads. No tracking. No account. Everything you save stays on your device. The app sends crash reports without your name or location, and you can turn them off.
 ```
 
 ---
