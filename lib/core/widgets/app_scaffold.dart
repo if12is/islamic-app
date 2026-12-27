@@ -1,7 +1,7 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     hide GlassContainer;
 
@@ -10,6 +10,7 @@ import '../theme/app_density.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/design_tokens.dart';
 import '../utils/test_environment.dart';
+import 'ambient_clock.dart';
 import 'app_buttons.dart';
 import 'app_glass_scope.dart';
 import 'app_shell_scope.dart';
@@ -26,9 +27,12 @@ import 'seasonal_decor.dart';
 ///
 /// * **Seasonal:** every colour comes from [AppTokens], so Ramadan and the Eids
 ///   re-tint it for free, and `SeasonalDecor` still paints on top.
-/// * **Cheap:** four radial gradients on one canvas, repainted ~25×/s (not at
-///   the display rate), inside its own `RepaintBoundary`. It stops entirely
-///   under reduce-motion, in solid mode, and whenever its route is covered.
+/// * **Cheap:** the wash is drawn once per step into a small image and that
+///   image is stretched over the screen, so a frame costs one texture rather
+///   than four screen-sized gradients. It moves on the shared [AmbientClock]
+///   (20×/s), holds still during a scroll and behind the notification shade,
+///   and stops entirely under reduce-motion, in solid mode, and whenever its
+///   route is covered.
 /// * **Single owner:** inside the home shell a tab's `AppScaffold` does not
 ///   paint another one (see `AppShellScope`).
 class MeshBackground extends StatefulWidget {
@@ -45,56 +49,60 @@ class MeshBackground extends StatefulWidget {
   State<MeshBackground> createState() => _MeshBackgroundState();
 }
 
-class _MeshBackgroundState extends State<MeshBackground>
-    with SingleTickerProviderStateMixin {
-  /// Seconds of drift, advanced at ~25 fps.
-  final ValueNotifier<double> _clock = ValueNotifier<double>(0);
-  late final Ticker _ticker;
-  Duration _lastPaint = Duration.zero;
+class _MeshBackgroundState extends State<MeshBackground> {
+  final ValueNotifier<double> _clock = ValueNotifier<double>(restingPose);
+  final _MeshCache _cache = _MeshCache();
+  bool _following = false;
 
   /// A pose that looks balanced when nothing moves.
   static const double restingPose = 7;
 
-  @override
-  void initState() {
-    super.initState();
-    _clock.value = restingPose;
-    _ticker = createTicker((elapsed) {
-      if ((elapsed - _lastPaint).inMilliseconds < 40) {
-        return;
-      }
-      _lastPaint = elapsed;
-      _clock.value = restingPose + elapsed.inMilliseconds / 1000.0;
-    });
+  void _onBeat() =>
+      _clock.value = restingPose + AmbientClock.instance.seconds;
+
+  void _follow(bool follow) {
+    if (follow == _following) {
+      return;
+    }
+    _following = follow;
+    if (follow) {
+      AmbientClock.instance.addListener(_onBeat);
+    } else {
+      AmbientClock.instance.removeListener(_onBeat);
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final animate =
-        (widget.animated ?? !isRunningFlutterTest) &&
-        !MediaQuery.disableAnimationsOf(context) &&
-        !AppGlass.of(context).isSolid;
-    if (animate && !_ticker.isActive) {
-      _ticker.start();
-    } else if (!animate && _ticker.isActive) {
-      _ticker.stop();
-      _clock.value = restingPose;
-    }
+    _sync();
   }
 
   @override
   void didUpdateWidget(MeshBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.animated != widget.animated) {
-      didChangeDependencies();
+      _sync();
+    }
+  }
+
+  void _sync() {
+    final animate =
+        (widget.animated ?? !isRunningFlutterTest) &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        !AppGlass.of(context).isSolid;
+    final shown = TickerMode.valuesOf(context).enabled;
+    _follow(animate && shown);
+    if (!animate) {
+      _clock.value = restingPose;
     }
   }
 
   @override
   void dispose() {
-    _ticker.dispose();
+    _follow(false);
     _clock.dispose();
+    _cache.dispose();
     super.dispose();
   }
 
@@ -102,33 +110,43 @@ class _MeshBackgroundState extends State<MeshBackground>
   Widget build(BuildContext context) {
     final tokens = context.tokens;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(color: tokens.ground),
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _MeshPainter(
-                  clock: _clock,
-                  tokens: tokens,
-                  // In a season the green washes give way to the season's own
-                  // wash colour (indigo, nur-blue, teal, sky, terracotta).
-                  seasonTint: SeasonalTheme.paletteFor(
-                    SeasonalDecorScope.of(context),
-                  )?.of(dark: tokens.isDark).meshTop.withValues(alpha: 1),
-                ),
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: _MeshPainter(
+                clock: _clock,
+                cache: _cache,
+                tokens: tokens,
+                // In a season the green washes give way to the season's own
+                // wash colour (indigo, nur-blue, teal, sky, terracotta).
+                seasonTint: SeasonalTheme.paletteFor(
+                  SeasonalDecorScope.of(context),
+                )?.of(dark: tokens.isDark).meshTop.withValues(alpha: 1),
               ),
             ),
           ),
-          // The season's moving decoration sits between the wash and the
-          // content, so it dresses every screen without any screen asking.
-          Positioned.fill(child: const SeasonalDecor(child: SizedBox.expand())),
-          widget.child,
-        ],
-      ),
+        ),
+        // The season's moving decoration sits between the wash and the
+        // content, so it dresses every screen without any screen asking.
+        Positioned.fill(child: const SeasonalDecor(child: SizedBox.expand())),
+        widget.child,
+      ],
     );
+  }
+}
+
+/// The last drawn wash, and what it was drawn from.
+class _MeshCache {
+  ui.Image? image;
+  Object? key;
+
+  void dispose() {
+    image?.dispose();
+    image = null;
+    key = null;
   }
 }
 
@@ -157,10 +175,15 @@ class _Orb {
 }
 
 class _MeshPainter extends CustomPainter {
-  _MeshPainter({required this.clock, required this.tokens, this.seasonTint})
-    : super(repaint: clock);
+  _MeshPainter({
+    required this.clock,
+    required this.cache,
+    required this.tokens,
+    this.seasonTint,
+  }) : super(repaint: clock);
 
   final ValueNotifier<double> clock;
+  final _MeshCache cache;
   final AppTokens tokens;
 
   /// Replaces the brand green of the washes while a season is worn.
@@ -197,8 +220,39 @@ class _MeshPainter extends CustomPainter {
     ),
   ];
 
+  /// Image pixels per logical pixel. Soft gradients survive the stretch.
+  static const double _resolution = 0.5;
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+    final key = (clock.value, size, tokens, seasonTint);
+    if (cache.key != key) {
+      final width = (size.width * _resolution).ceil();
+      final height = (size.height * _resolution).ceil();
+      final recorder = ui.PictureRecorder();
+      final offscreen = Canvas(recorder)
+        ..scale(width / size.width, height / size.height);
+      _draw(offscreen, size);
+      final picture = recorder.endRecording();
+      cache.image?.dispose();
+      cache.image = picture.toImageSync(width, height);
+      cache.key = key;
+      picture.dispose();
+    }
+    final image = cache.image!;
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+  }
+
+  void _draw(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = tokens.ground);
     final t = clock.value;
     final longSide = math.max(size.width, size.height);
     final dark = tokens.isDark;

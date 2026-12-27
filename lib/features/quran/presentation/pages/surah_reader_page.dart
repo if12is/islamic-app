@@ -1001,198 +1001,201 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           _stopReciting();
         }
       },
-      child: Directionality(
-        textDirection: context.appTextDirection,
-        child: Scaffold(
-          backgroundColor: palette.background,
-          extendBodyBehindAppBar: true,
-          appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(AppGlassBar.toolbarHeight),
-            child: _ChromeTheme(palette: palette, child: _appBar(palette)),
-          ),
-          body: Stack(
-            // A short surah does not fill the screen; left to its own height
-            // the stack ended with the text, and the bar floated with it.
-            fit: StackFit.expand,
-            children: [
-              if (_loading)
-                Center(
-                  child: _ChromeTheme(
-                    palette: palette,
-                    child: const AppProgress.circular(size: 28),
-                  ),
-                )
-              else if (_errorKey.isNotEmpty)
-                Center(
-                  child: _ChromeTheme(
-                    palette: palette,
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.xl),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.menu_book_outlined,
-                            size: 40,
-                            color: palette.accent,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            context.tr(_errorKey),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: AppTheme.fontFamily,
-                              fontSize: 15,
-                              height: 1.6,
-                              color: palette.text,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          AppGlassButton(
-                            label: context.tr('retry'),
-                            icon: Icons.refresh_rounded,
-                            style: AppButtonStyle.primary,
-                            onPressed: _load,
-                          ),
-                        ],
-                      ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.systemOverlay(dark: palette.isDark),
+        child: Directionality(
+          textDirection: context.appTextDirection,
+          child: Scaffold(
+            backgroundColor: palette.background,
+            extendBodyBehindAppBar: true,
+            appBar: PreferredSize(
+              preferredSize: const Size.fromHeight(AppGlassBar.toolbarHeight),
+              child: _ChromeTheme(palette: palette, child: _appBar(palette)),
+            ),
+            body: Stack(
+              // A short surah does not fill the screen; left to its own height
+              // the stack ended with the text, and the bar floated with it.
+              fit: StackFit.expand,
+              children: [
+                if (_loading)
+                  Center(
+                    child: _ChromeTheme(
+                      palette: palette,
+                      child: const AppProgress.circular(size: 28),
                     ),
-                  ),
-                )
-              else
-                // Two fingers on the page resize the script, the way they do on
-                // a photograph. It was reachable only through a settings sheet,
-                // which is a long way round for the adjustment people make most.
-                ReaderZoom(
-                  onChanged: _onZoom,
-                  child:
-                      settings.viewMode == ReaderViewMode.pages
-                          ? _pagesView(
-                            settings,
-                            palette,
-                            bookmarkedVerses,
-                            playingKey,
-                            topInset,
-                          )
-                          : _readingView(
-                            settings,
-                            palette,
-                            bookmarkedVerses,
-                            playingKey,
-                            topInset,
-                          ),
-                ),
-              // The text fades out under the toolbar instead of running into it.
-              if (!_loading && _errorKey.isEmpty)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: 130 + MediaQuery.paddingOf(context).bottom,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            palette.background.withValues(alpha: 0),
-                            palette.background.withValues(alpha: 0.92),
+                  )
+                else if (_errorKey.isNotEmpty)
+                  Center(
+                    child: _ChromeTheme(
+                      palette: palette,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xl),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.menu_book_outlined,
+                              size: 40,
+                              color: palette.accent,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              context.tr(_errorKey),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 15,
+                                height: 1.6,
+                                color: palette.text,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            AppGlassButton(
+                              label: context.tr('retry'),
+                              icon: Icons.refresh_rounded,
+                              style: AppButtonStyle.primary,
+                              onPressed: _load,
+                            ),
                           ],
                         ),
                       ),
                     ),
+                  )
+                else
+                  // Two fingers on the page resize the script, the way they do on
+                  // a photograph. It was reachable only through a settings sheet,
+                  // which is a long way round for the adjustment people make most.
+                  ReaderZoom(
+                    onChanged: _onZoom,
+                    child:
+                        settings.viewMode == ReaderViewMode.pages
+                            ? _pagesView(
+                              settings,
+                              palette,
+                              bookmarkedVerses,
+                              playingKey,
+                              topInset,
+                            )
+                            : _readingView(
+                              settings,
+                              palette,
+                              bookmarkedVerses,
+                              playingKey,
+                              topInset,
+                            ),
                   ),
-                ),
-              if (!_loading && _errorKey.isEmpty)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 20 + MediaQuery.paddingOf(context).bottom,
-                  child: Center(
-                    child: _ChromeTheme(
-                      palette: palette,
-                      child:
-                          _recitation != null
-                              ? Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.md,
-                                ),
-                                child: RecitationBar(
-                                  session: _recitation!,
-                                  concealed: _reciteConcealed,
-                                  onConceal:
-                                      (value) => setState(
-                                        () => _reciteConcealed = value,
-                                      ),
-                                  scope: _reciteScope,
-                                  onScope: _setReciteScope,
-                                  onClose: _stopReciting,
-                                ),
-                              )
-                              : _Rise(
-                                // Five labelled buttons are wider than a 320 px phone;
-                                // shrink the capsule rather than clip it.
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxWidth:
-                                        MediaQuery.sizeOf(context).width - 24,
+                // The text fades out under the toolbar instead of running into it.
+                if (!_loading && _errorKey.isEmpty)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 130 + MediaQuery.paddingOf(context).bottom,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              palette.background.withValues(alpha: 0),
+                              palette.background.withValues(alpha: 0.92),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (!_loading && _errorKey.isEmpty)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 20 + MediaQuery.paddingOf(context).bottom,
+                    child: Center(
+                      child: _ChromeTheme(
+                        palette: palette,
+                        child:
+                            _recitation != null
+                                ? Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.md,
                                   ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Consumer(
-                                      builder:
-                                          (context, ref, _) => _toolbar(
-                                            palette,
-                                            ref.watch(quranAudioProvider),
-                                          ),
+                                  child: RecitationBar(
+                                    session: _recitation!,
+                                    concealed: _reciteConcealed,
+                                    onConceal:
+                                        (value) => setState(
+                                          () => _reciteConcealed = value,
+                                        ),
+                                    scope: _reciteScope,
+                                    onScope: _setReciteScope,
+                                    onClose: _stopReciting,
+                                  ),
+                                )
+                                : _Rise(
+                                  // Five labelled buttons are wider than a 320 px phone;
+                                  // shrink the capsule rather than clip it.
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth:
+                                          MediaQuery.sizeOf(context).width - 24,
+                                    ),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Consumer(
+                                        builder:
+                                            (context, ref, _) => _toolbar(
+                                              palette,
+                                              ref.watch(quranAudioProvider),
+                                            ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                      ),
                     ),
                   ),
-                ),
-              if (!_loading && _errorKey.isEmpty)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: topInset + 8,
-                  child: Center(
-                    child: ZoomBadge(
-                      fontSize: settings.fontSize,
-                      visible: _zoomBadgeUntil != null,
+                if (!_loading && _errorKey.isEmpty)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: topInset + 8,
+                    child: Center(
+                      child: ZoomBadge(
+                        fontSize: settings.fontSize,
+                        visible: _zoomBadgeUntil != null,
+                      ),
                     ),
                   ),
-                ),
-              // Said out loud, because the alternative is a reader reciting Hafs
-              // from a page they asked to be Warsh.
-              if (_editionUnavailable && !_loading)
-                Positioned(
-                  left: AppSpacing.md,
-                  right: AppSpacing.md,
-                  top: topInset + 8,
-                  child: _EditionNotice(
-                    palette: palette,
-                    edition: settings.edition,
-                  ),
-                ),
-              // The listener's own page has to be alive to listen; it draws
-              // nothing.
-              if (_recitation case final session?)
-                Positioned(
-                  left: 0,
-                  bottom: 0,
-                  width: 1,
-                  height: 1,
-                  child: IgnorePointer(
-                    child: ListenableBuilder(
-                      listenable: session,
-                      builder: (_, _) => session.engineView,
+                // Said out loud, because the alternative is a reader reciting Hafs
+                // from a page they asked to be Warsh.
+                if (_editionUnavailable && !_loading)
+                  Positioned(
+                    left: AppSpacing.md,
+                    right: AppSpacing.md,
+                    top: topInset + 8,
+                    child: _EditionNotice(
+                      palette: palette,
+                      edition: settings.edition,
                     ),
                   ),
-                ),
-            ],
+                // The listener's own page has to be alive to listen; it draws
+                // nothing.
+                if (_recitation case final session?)
+                  Positioned(
+                    left: 0,
+                    bottom: 0,
+                    width: 1,
+                    height: 1,
+                    child: IgnorePointer(
+                      child: ListenableBuilder(
+                        listenable: session,
+                        builder: (_, _) => session.engineView,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -2403,6 +2406,9 @@ class _ChromeTheme extends StatelessWidget {
     return Theme(
       data: theme.copyWith(
         brightness: palette.isDark ? Brightness.dark : Brightness.light,
+        appBarTheme: theme.appBarTheme.copyWith(
+          systemOverlayStyle: AppTheme.systemOverlay(dark: palette.isDark),
+        ),
         colorScheme: tokens.toColorScheme(),
         extensions: [tokens],
       ),

@@ -261,9 +261,19 @@ They are merged once at start-up; a duplicate key asserts in debug.
 * Buttons/inputs inside an `AppCard` or `AppSheet` inherit solid automatically.
 * `GlassSwitch`/`GlassSlider`/segmented controls mount their lens shader only while
   touched, so any number of them in a settings list is fine.
-* `MeshBackground` repaints ~25×/s inside a `RepaintBoundary`, stops under
-  reduce-motion / solid mode / when covered by a route. Do not stack more animated
-  full-screen layers on it.
+* Ambient motion (`MeshBackground`, the seasonal ornaments, the countdown arc) runs on
+  the one `AmbientClock` (20×/s), never on its own `Ticker`: a ticker asks for a frame
+  at every vsync, and every frame runs every backdrop blur again. The clock holds still
+  during a scroll (`AmbientScrollGate`, mounted in `main.dart`) and whenever the app is
+  not in front, the notification shade included. `AmbientClock.instance.addListener`
+  only while `TickerMode` is on.
+* `MeshBackground` draws its wash into a half-resolution image and stretches it, and
+  stops under reduce-motion / solid mode / when covered by a route. Do not stack more
+  animated full-screen layers on it.
+* `IndexedStack` does not stop a hidden tab's animations; the shell wraps each tab in
+  `TickerMode`. A per-second timer must rebuild only when what it shows changes.
+* Leave `GlassScaffold(enableBackgroundSampling: false)`: sampling re-captures the wash
+  with `toImage` while glass moves and paints it over the content behind the glass.
 * On web / Skia the package uses its lighter shader automatically; design so both look right.
 * The bar condensing is the package's own morph (one backdrop read, springs). The
   content clearance (`AppShellScope.extraBottomInset`, `navClearance`) deliberately

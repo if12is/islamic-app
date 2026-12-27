@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassPageTransitionsBuilder;
 
@@ -10,6 +11,15 @@ import 'design_tokens.dart';
 /// from the token set, so re-tuning the palette — or dressing the app for a
 /// season — is a change to one object rather than a hunt through the widgets.
 class AppTheme {
+  /// The status bar over a page of this brightness. Without it Android keeps
+  /// white icons, which vanish on the light ground.
+  static SystemUiOverlayStyle systemOverlay({required bool dark}) =>
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      );
+
   AppTheme._();
 
   /// Body face.
@@ -66,6 +76,7 @@ class AppTheme {
       ),
 
       appBarTheme: AppBarTheme(
+        systemOverlayStyle: systemOverlay(dark: tokens.isDark),
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         foregroundColor: tokens.ink,

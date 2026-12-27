@@ -18,6 +18,8 @@ import 'package:islamic_app/features/home/presentation/pages/home_page.dart';
 import 'package:islamic_app/features/home/presentation/widgets/shell_tab_bar.dart';
 import 'package:islamic_app/features/quran/presentation/providers/surah_audio_provider.dart';
 import 'package:islamic_app/shared/providers/app_providers.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassScaffold;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The real home shell — glass tab bar, search button, tabs — mounted the way
@@ -95,6 +97,32 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
   }
+
+  testWidgets('a hidden tab does not animate, and the glass does not sample', (
+    tester,
+  ) async {
+    await pumpShell(tester, size: const Size(390, 844));
+
+    bool ticking(int tab) =>
+        (tester
+                    .widget<IndexedStack>(find.byType(IndexedStack).first)
+                    .children[tab]
+                as TickerMode)
+            .enabled;
+
+    expect(ticking(0), isTrue);
+    expect(
+      tester
+          .widget<GlassScaffold>(find.byType(GlassScaffold))
+          .enableBackgroundSampling,
+      isFalse,
+    );
+
+    await tester.tap(find.text('القرآن').first);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(ticking(0), isFalse);
+    expect(ticking(1), isTrue);
+  });
 
   for (final size in const [Size(320, 640), Size(390, 844), Size(768, 1024)]) {
     for (final language in ['ar', 'en']) {

@@ -10,6 +10,7 @@ import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/arabic_numerals.dart';
 import '../../../../core/utils/duration_words.dart';
 import '../../../../core/utils/test_environment.dart';
+import '../../../../core/widgets/ambient_clock.dart';
 import '../../../../core/widgets/glass_container.dart';
 import '../../domain/entities/prayer_times_entity.dart';
 
@@ -227,7 +228,10 @@ class PrayerDayPanel extends StatefulWidget {
 
 class _PrayerDayPanelState extends State<PrayerDayPanel> {
   Timer? _timer;
-  DateTime _now = DateTime.now();
+
+  /// What the panel last drew, so the second-by-second clock rebuilds it only
+  /// when the words would change.
+  Object? _face;
 
   @override
   void initState() {
@@ -237,10 +241,22 @@ class _PrayerDayPanelState extends State<PrayerDayPanel> {
         if (!mounted || !TickerMode.valuesOf(context).enabled) {
           return;
         }
-        setState(() => _now = DateTime.now());
+        final now = DateTime.now();
+        if (_faceOf(_dayAt(now), now) != _face) {
+          setState(() {});
+        }
       });
     }
   }
+
+  PrayerDayState _dayAt(DateTime now) =>
+      PrayerDayState.at(PrayerSlot.fromEntities(widget.prayers), now);
+
+  Object _faceOf(PrayerDayState day, DateTime now) => (
+    day.current?.id,
+    day.next?.id,
+    day.untilNext(now).inMinutes,
+  );
 
   @override
   void dispose() {
@@ -250,11 +266,12 @@ class _PrayerDayPanelState extends State<PrayerDayPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final now = widget.now ?? _now;
-    final day = PrayerDayState.at(PrayerSlot.fromEntities(widget.prayers), now);
+    final now = widget.now ?? DateTime.now();
+    final day = _dayAt(now);
     final next = day.next;
     final until = day.untilNext(now);
     final words = remainingInWords(context, until);
+    _face = _faceOf(day, now);
 
     return GlassContainer(
       borderRadius: AppRadii.xl,
@@ -457,10 +474,29 @@ class _PrayerArcState extends State<PrayerArc> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 1300),
   );
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2600),
-  );
+  /// The knob's breath, 0..1 and back, set from the [AmbientClock] rather than
+  /// run by a ticker that would ask for a frame at the display's rate.
+  late final AnimationController _pulse = AnimationController(vsync: this);
+  bool _breathing = false;
+
+  static const double _breathSeconds = 2.6;
+
+  void _onBeat() {
+    final t = (AmbientClock.instance.seconds / _breathSeconds) % 2;
+    _pulse.value = t <= 1 ? t : 2 - t;
+  }
+
+  void _breathe(bool breathe) {
+    if (breathe == _breathing) {
+      return;
+    }
+    _breathing = breathe;
+    if (breathe) {
+      AmbientClock.instance.addListener(_onBeat);
+    } else {
+      AmbientClock.instance.removeListener(_onBeat);
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -469,19 +505,15 @@ class _PrayerArcState extends State<PrayerArc> with TickerProviderStateMixin {
         isRunningFlutterTest || MediaQuery.disableAnimationsOf(context);
     if (still) {
       _entrance.value = 1;
-      _pulse.stop();
-    } else {
-      if (_entrance.status == AnimationStatus.dismissed) {
-        _entrance.forward();
-      }
-      if (!_pulse.isAnimating) {
-        _pulse.repeat(reverse: true);
-      }
+    } else if (_entrance.status == AnimationStatus.dismissed) {
+      _entrance.forward();
     }
+    _breathe(!still && TickerMode.valuesOf(context).enabled);
   }
 
   @override
   void dispose() {
+    _breathe(false);
     _entrance.dispose();
     _pulse.dispose();
     super.dispose();

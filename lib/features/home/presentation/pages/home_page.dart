@@ -185,12 +185,21 @@ class _HomePageState extends ConsumerState<HomePage>
         _minimize.expand();
       }
     });
+    // IndexedStack keeps a hidden tab's animations running; TickerMode is what
+    // stops them.
+    final pages = <Widget>[
+      _HomeDashboard(onOpenTab: _onTabTapped),
+      const QuranPage(),
+      const AzkarPage(),
+      const WirdPage(),
+      const PrayerTimesPage(),
+    ];
     final tabs = <Widget>[
-      _tabAt(0, _HomeDashboard(onOpenTab: _onTabTapped)),
-      _tabAt(1, const QuranPage()),
-      _tabAt(2, const AzkarPage()),
-      _tabAt(3, const WirdPage()),
-      _tabAt(4, const PrayerTimesPage()),
+      for (final (index, page) in pages.indexed)
+        TickerMode(
+          enabled: index == selectedNavIndex,
+          child: _tabAt(index, page),
+        ),
     ];
 
     final bar = ShellTabBar(
@@ -245,10 +254,12 @@ class _HomePageState extends ConsumerState<HomePage>
     return Directionality(
       textDirection: context.appTextDirection,
       child: GlassScaffold(
-        // One living backdrop for every tab. The package also samples it, so
-        // the bar's lens has something to bend even on the web's lighter tier.
+        // One living backdrop for every tab.
         background: const MeshBackground(child: SizedBox.expand()),
         backgroundColor: context.tokens.ground,
+        // Sampling captures the wash again on every frame a glass surface
+        // moves, and paints that still picture over what is behind the glass.
+        enableBackgroundSampling: false,
         extendBody: true,
         // A soft fade behind the bar keeps its labels legible when content
         // scrolls beneath it.

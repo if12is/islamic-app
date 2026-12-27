@@ -86,11 +86,17 @@ class _PrayerTimesPageState extends ConsumerState<PrayerTimesPage> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) {
+      // A hidden tab stays built, and everything it shows counts in minutes.
+      if (!mounted || !TickerMode.valuesOf(context).enabled) {
+        return;
+      }
+      final now = DateTime.now();
+      if (now.difference(_currentTime) < const Duration(minutes: 1) &&
+          now.minute == _currentTime.minute) {
         return;
       }
       setState(() {
-        _currentTime = DateTime.now();
+        _currentTime = now;
       });
     });
   }
