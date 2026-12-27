@@ -7,6 +7,8 @@
 /// fit it.
 library;
 
+import '../../azkar/domain/azkar_share_copy.dart' show AzkarSharePeriod;
+
 /// Which shelf a collection sits on.
 enum RecordingCategory {
   /// Old recordings of the great reciters: concerts, radio archives, tapes.
@@ -15,6 +17,10 @@ enum RecordingCategory {
   /// Whole Ramadans of Taraweeh from al-Masjid al-Haram and al-Masjid
   /// an-Nabawi.
   taraweeh,
+
+  /// The morning or evening adhkar, one reader's whole recitation in one
+  /// file.
+  azkar,
 }
 
 /// Where a collection's files come from.
@@ -68,6 +74,9 @@ class RecordingCollection {
     this.noteAr = '',
     this.exclude = const [],
     this.minLength,
+    this.period,
+    this.file,
+    this.length,
   });
 
   /// Stable across releases: kept in preferences as the key for remembered
@@ -105,6 +114,19 @@ class RecordingCollection {
   /// a video site. Not set on the surah-by-surah Taraweeh, where al-`Asr is
   /// thirteen seconds long and belongs there.
   final Duration? minLength;
+
+  /// Morning or evening, on the azkar shelf.
+  final AzkarSharePeriod? period;
+
+  /// The one file of the archive item this collection is, where it is a
+  /// single recording. Nothing is listed for it: it is known in advance, so
+  /// it shows with no network and plays in one tap.
+  final String? file;
+
+  /// How long [file] runs.
+  final Duration? length;
+
+  bool get isSingle => file != null;
 }
 
 /// One file of a collection.

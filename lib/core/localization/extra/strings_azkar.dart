@@ -5,6 +5,10 @@
 library;
 
 const Map<String, String> kEnAzkar = {
+  'azkar_audio_morning': 'Morning azkar',
+  'azkar_audio_evening': 'Evening azkar',
+  'azkar_audio_by_readers': 'Recited aloud',
+  'azkar_audio_listen': 'Listen',
   'azkar_start_now': 'Start now',
   'azkar_tap_remaining': 'Tap to count · {n} left',
   'azkar_done_of': '{done} of {total} done',
@@ -67,6 +71,10 @@ const Map<String, String> kEnAzkar = {
 };
 
 const Map<String, String> kArAzkar = {
+  'azkar_audio_morning': 'أذكار الصباح',
+  'azkar_audio_evening': 'أذكار المساء',
+  'azkar_audio_by_readers': 'بصوت القراء',
+  'azkar_audio_listen': 'استماع',
   'azkar_start_now': 'ابدأ الآن',
   'azkar_tap_remaining': 'اضغط للعد · بقي {n}',
   'azkar_done_of': 'أُنجز {done} من {total}',

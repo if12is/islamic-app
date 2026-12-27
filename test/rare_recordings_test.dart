@@ -128,7 +128,13 @@ void main() {
       // The id is what positions and cached lists are stored under, so it
       // has to follow the item rather than a label that might be reworded.
       for (final collection in RecordingsCatalogue.collections) {
-        if (collection.source == RecordingSource.archive) {
+        if (collection.isSingle) {
+          // One file of an item that may hold both morning and evening.
+          expect(
+            collection.id,
+            'archive:${collection.identifier}/${collection.file}',
+          );
+        } else if (collection.source == RecordingSource.archive) {
           expect(collection.id, 'archive:${collection.identifier}');
         } else {
           expect(collection.id, collection.identifier);

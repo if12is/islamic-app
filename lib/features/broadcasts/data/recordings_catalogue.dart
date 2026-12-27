@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/data_saver.dart';
 import '../../../core/services/secure_http_client.dart';
 import '../../../core/utils/app_logger.dart';
+import '../../azkar/domain/azkar_share_copy.dart' show AzkarSharePeriod;
 import '../../quran/data/services/quran_local_service.dart';
 import '../../quran/data/services/reciter_catalogue.dart';
 import '../domain/recording.dart';
@@ -56,6 +57,85 @@ class RecordingsCatalogue {
   /// Oldest reciter first on the rare shelf, newest Ramadan first on the
   /// Taraweeh one — the order a reader browsing either would expect.
   static const List<RecordingCollection> collections = [
+    // --------------------------------------------------------------- azkar
+    // One file each, so it is written here with its length and nothing is
+    // listed. Morning or evening was checked against a transcription of the
+    // recording itself — not taken from the file's title.
+    RecordingCollection(
+      id: 'archive:adkar_sabah_masae_safar/adkar_affassi_assaba7.mp3',
+      titleAr: 'أذكار الصباح',
+      reciterAr: 'مشاري راشد العفاسي',
+      category: RecordingCategory.azkar,
+      source: RecordingSource.archive,
+      identifier: 'adkar_sabah_masae_safar',
+      layout: TrackLayout.titled,
+      period: AzkarSharePeriod.morning,
+      file: 'adkar_affassi_assaba7.mp3',
+      length: Duration(seconds: 1150),
+    ),
+    RecordingCollection(
+      id:
+          'archive:AthkarAlsabahAbdulazizBi356856835685683356568/AthkarAlsabah-AbdulazizBinIbrahim.mp3',
+      titleAr: 'أذكار الصباح',
+      reciterAr: 'عبدالعزيز بن إبراهيم',
+      category: RecordingCategory.azkar,
+      source: RecordingSource.archive,
+      identifier: 'AthkarAlsabahAbdulazizBi356856835685683356568',
+      layout: TrackLayout.titled,
+      period: AzkarSharePeriod.morning,
+      file: 'AthkarAlsabah-AbdulazizBinIbrahim.mp3',
+      length: Duration(seconds: 1172),
+    ),
+    RecordingCollection(
+      id: 'archive:20200828_20200828_1458/القارئ وديع اليمني أذكار الصباح.mp3',
+      titleAr: 'أذكار الصباح',
+      reciterAr: 'وديع اليمني',
+      category: RecordingCategory.azkar,
+      source: RecordingSource.archive,
+      identifier: '20200828_20200828_1458',
+      layout: TrackLayout.titled,
+      period: AzkarSharePeriod.morning,
+      file: 'القارئ وديع اليمني أذكار الصباح.mp3',
+      length: Duration(seconds: 976),
+    ),
+    RecordingCollection(
+      id: 'archive:adkar-Morning-Evening/athkar_04.mp3',
+      titleAr: 'أذكار المساء',
+      reciterAr: 'مشاري راشد العفاسي',
+      category: RecordingCategory.azkar,
+      source: RecordingSource.archive,
+      identifier: 'adkar-Morning-Evening',
+      layout: TrackLayout.titled,
+      period: AzkarSharePeriod.evening,
+      file: 'athkar_04.mp3',
+      length: Duration(seconds: 1257),
+    ),
+    RecordingCollection(
+      id:
+          'archive:AthkarAlsabahAbdulazizBi356856835685683356568/AthkarAlmasaa-AbdulazizBinIbrahim.mp3',
+      titleAr: 'أذكار المساء',
+      reciterAr: 'عبدالعزيز بن إبراهيم',
+      category: RecordingCategory.azkar,
+      source: RecordingSource.archive,
+      identifier: 'AthkarAlsabahAbdulazizBi356856835685683356568',
+      layout: TrackLayout.titled,
+      period: AzkarSharePeriod.evening,
+      file: 'AthkarAlmasaa-AbdulazizBinIbrahim.mp3',
+      length: Duration(seconds: 957),
+    ),
+    RecordingCollection(
+      id: 'archive:20200828_20200828_1510/القارئ وديع اليمني أذكار المساء.mp3',
+      titleAr: 'أذكار المساء',
+      reciterAr: 'وديع اليمني',
+      category: RecordingCategory.azkar,
+      source: RecordingSource.archive,
+      identifier: '20200828_20200828_1510',
+      layout: TrackLayout.titled,
+      period: AzkarSharePeriod.evening,
+      file: 'القارئ وديع اليمني أذكار المساء.mp3',
+      length: Duration(seconds: 969),
+    ),
+
     // ---------------------------------------------------------------- rare
     RecordingCollection(
       id: 'archive:Mohammed_Refat_uP_bY_mUSLEm',
@@ -199,6 +279,12 @@ class RecordingsCatalogue {
       if (collection.category == category) collection,
   ];
 
+  /// The morning or evening recordings, in the order they are listed.
+  static List<RecordingCollection> azkar(AzkarSharePeriod period) => [
+    for (final collection in collections)
+      if (collection.period == period) collection,
+  ];
+
   static RecordingCollection? byId(String id) {
     for (final collection in collections) {
       if (collection.id == id) {
@@ -220,6 +306,19 @@ class RecordingsCatalogue {
     bool refresh = false,
     Dio? client,
   }) async {
+    // A single recording is already known; there is no list to fetch.
+    final file = collection.file;
+    if (file != null) {
+      return [
+        RecordingTrack(
+          id: '${collection.id}/$file',
+          titleAr: collection.titleAr,
+          url: archiveUrl(collection.identifier, file),
+          duration: collection.length,
+        ),
+      ];
+    }
+
     final remembered = _memory[collection.id];
     if (remembered != null && !refresh) {
       return remembered;

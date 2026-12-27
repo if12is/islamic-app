@@ -382,7 +382,7 @@ class AppLocalizations {
       'broadcast_channel_down': 'The channel is not responding.',
       'broadcast_channel_down_desc':
           'The stream is published by the broadcaster, not by this app. It is worth trying again in a while.',
-      'broadcasts_recordings': 'Rare recitations',
+      'broadcasts_recordings': 'Recordings',
       'recordings_rare_section': 'Rare recordings of the great reciters',
       'recordings_taraweeh_section': 'Taraweeh from the two Holy Mosques',
       'recordings_live_section': 'Live · moving recitations',
@@ -1853,7 +1853,7 @@ class AppLocalizations {
       'broadcast_channel_down': 'القناة لا تستجيب.',
       'broadcast_channel_down_desc':
           'البثّ من جهة القناة لا من التطبيق. جرّب بعد قليل.',
-      'broadcasts_recordings': 'تلاوات نادرة',
+      'broadcasts_recordings': 'التسجيلات',
       'recordings_rare_section': 'تلاوات نادرة لكبار القراء',
       'recordings_taraweeh_section': 'صلاة التراويح من الحرمين',
       'recordings_live_section': 'مباشر · إذاعات التلاوات الخاشعة',

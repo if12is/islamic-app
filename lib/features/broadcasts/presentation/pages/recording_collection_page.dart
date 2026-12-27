@@ -56,7 +56,11 @@ class _RecordingCollectionPageState
 
     ref.listen<RecordingsState>(recordingsProvider, (previous, next) {
       final key = next.errorKey;
-      if (key == null || key == previous?.errorKey) {
+      // The page underneath may be listening too; only the one on screen
+      // says it.
+      if (key == null ||
+          key == previous?.errorKey ||
+          ModalRoute.of(context)?.isCurrent == false) {
         return;
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -221,7 +225,7 @@ class _Header extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (trackCount != null) ...[
+                  if (trackCount != null && !collection.isSingle) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       AppLocalizations.translate(
@@ -314,6 +318,9 @@ class _TrackListState extends ConsumerState<_TrackList> {
   }
 
   Future<void> _refresh() async {
+    if (widget.collection.isSingle) {
+      return;
+    }
     await RecordingsCatalogue.tracks(widget.collection, refresh: true);
     ref.invalidate(recordingTracksProvider(widget.collection.id));
   }
