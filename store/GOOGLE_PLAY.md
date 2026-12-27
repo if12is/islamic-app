@@ -164,7 +164,7 @@ Play Console ← **Policy and programs → App content**. جاوب كده:
 | **Location → Approximate** | Yes | **Yes** | Yes | Optional | App functionality (للجمع وللمشاركة) |
 | **Location → Precise** | Yes | **Yes** | Yes | Optional | App functionality (للجمع وللمشاركة) |
 | **App info and performance → Crash logs** | Yes | No | No | Optional (مفتاح في الإعدادات) | App functionality, Analytics |
-| **App info and performance → Diagnostics** | Yes | No | No | Optional | App functionality, Analytics |
+| **App info and performance → Diagnostics** | Yes | No | No | **Required** (Shorebird بيبعت نتيجة تركيب التحديث) | App functionality, Analytics |
 | **Device or other IDs** | Yes | No | No | **Required** (فحص التحديثات ما بيتقفلش) | App functionality, Analytics |
 
 > **Shared = Yes** للموقع لأن الإحداثيات بتتبعت لخدمات طرف تالت: `api.aladhan.com` (المواقيت
@@ -175,7 +175,7 @@ Play Console ← **Policy and programs → App content**. جاوب كده:
 > بيعالجوا البيانات لحسابنا (service providers)، فمش «مشاركة». الغرض Analytics هنا معناه متابعة
 > الأعطال بس، مفيش تحليل استخدام. المعرّف عشوائي لكل تثبيت، مش Advertising ID.
 >
-> **عدّل الإجابات دي في Console مع أول نسخة فيها Firebase/Shorebird، مش قبلها.**
+> **اتعدّلت في Console يوم ٢٨ ديسمبر ٢٠٢٦ مع النسخة 1.10.0.**
 
 باقي الأنواع (الحسابات، الإيميل، الصور، **الصوت**، الملفات، سجل التصفح، تفاعل المستخدم): **لا**.
 الميكروفون بيشتغل على الجهاز ومفيش صوت بيطلع منه، وده مش بيتعدّ «جمع بيانات» في Data safety.
