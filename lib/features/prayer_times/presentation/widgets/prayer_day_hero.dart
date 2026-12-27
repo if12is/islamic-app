@@ -274,6 +274,7 @@ class _PrayerDayPanelState extends State<PrayerDayPanel> {
     _face = _faceOf(day, now);
 
     return GlassContainer(
+      inContent: true,
       borderRadius: AppRadii.xl,
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(

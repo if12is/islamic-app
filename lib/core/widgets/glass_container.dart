@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 
 import '../localization/app_localizations.dart';
+import '../services/seasonal_theme.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/design_tokens.dart';
 import 'app_buttons.dart';
 import 'app_glass_scope.dart';
+import 'seasonal_decor.dart';
 
 /// A floating glass surface — a panel, a callout, a hero block.
 ///
@@ -32,7 +34,14 @@ class GlassContainer extends StatelessWidget {
     this.opacity,
     this.showBorder = true,
     this.shadow = true,
+    this.inContent = false,
   });
+
+  /// For a panel that scrolls with the page: the same tint and rim, with no
+  /// backdrop read. Only the smooth wash is behind it, which a blur does not
+  /// visibly change. In a season the ornaments are behind it too, so it stays
+  /// real glass then.
+  final bool inContent;
 
   final Widget child;
   final double borderRadius;
@@ -51,10 +60,45 @@ class GlassContainer extends StatelessWidget {
   /// Ignored — the package draws the shadow. Kept for source compatibility.
   final bool shadow;
 
+  /// Matched by eye and by pixel to what the glass shows over the wash: a
+  /// faint smoke in the dark, warm cream on a light page.
+  static Color _paintedFill(AppTokens tokens, double intensity) {
+    if (tokens.isDark) {
+      return Color.alphaBlend(
+        tokens.ink.withValues(alpha: (0.06 * intensity).clamp(0.0, 1.0)),
+        tokens.surface.withValues(alpha: (0.3 * intensity).clamp(0.0, 1.0)),
+      );
+    }
+    return Color.lerp(
+      tokens.surface,
+      tokens.gold,
+      0.08,
+    )!.withValues(alpha: (0.56 * intensity).clamp(0.25, 0.85));
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final solid = AppGlass.of(context).isSolid;
+    final glass = AppGlass.of(context);
+    final solid = glass.isSolid;
+
+    if (inContent &&
+        !solid &&
+        (SeasonalDecorScope.of(context) == SeasonalEvent.none ||
+            SeasonalDecorScope.quietOf(context))) {
+      return Padding(
+        padding: margin,
+        child: CustomPaint(
+          painter: _FlatGlassPainter(
+            fill: _paintedFill(tokens, glass.intensity),
+            edge: tokens.isDark ? tokens.ink : tokens.surfaceRaised,
+            shadow: tokens.isDark ? null : tokens.ink,
+            radius: borderRadius,
+          ),
+          child: Padding(padding: padding, child: child),
+        ),
+      );
+    }
 
     return lg.GlassContainer.card(
       padding: padding,
@@ -72,6 +116,71 @@ class GlassContainer extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// The look of a pane of glass, painted: a tint, a rim lit from two corners
+/// and, on a light page, a soft shadow outside the pane.
+class _FlatGlassPainter extends CustomPainter {
+  const _FlatGlassPainter({
+    required this.fill,
+    required this.edge,
+    required this.shadow,
+    required this.radius,
+  });
+
+  final Color fill;
+  final Color edge;
+  final Color? shadow;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final corner = Radius.circular(radius);
+    final pane = RRect.fromRectAndRadius(bounds, corner);
+    final path = Path()..addRRect(pane);
+    if (shadow case final color?) {
+      canvas.save();
+      canvas.clipPath(
+        Path.combine(
+          PathOperation.difference,
+          Path()..addRect(bounds.inflate(40)),
+          path,
+        ),
+      );
+      canvas.drawRRect(
+        pane.shift(const Offset(0, 4)),
+        Paint()
+          ..color = color.withValues(alpha: 0.10)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+      );
+      canvas.restore();
+    }
+    canvas.drawPath(path, Paint()..color = fill);
+    final lit = shadow == null ? 0.22 : 0.90;
+    canvas.drawRRect(
+      pane.deflate(0.6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            edge.withValues(alpha: lit),
+            edge.withValues(alpha: lit * 0.25),
+            edge.withValues(alpha: lit * 0.7),
+          ],
+        ).createShader(bounds),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FlatGlassPainter old) =>
+      old.fill != fill ||
+      old.edge != edge ||
+      old.shadow != shadow ||
+      old.radius != radius;
 }
 
 /// A glass search field, so search looks the same everywhere it appears.

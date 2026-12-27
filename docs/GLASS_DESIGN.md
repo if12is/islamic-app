@@ -70,7 +70,7 @@ arguments, carries its own spacing, includes a live preview.
 |---|---|
 | App bar buttons, tab bar, mini-player, search/mic buttons | `AppCard`, `AppListRow`, shortcut tiles, settings rows |
 | Sheets, dialogs, menus, toasts | Anything inside a long `ListView` |
-| A hero surface (≤ 1–2 per screen) via `GlassContainer` | Anything that holds paragraphs of text |
+| A hero surface (≤ 1–2 per screen) via `GlassContainer`; one that scrolls with the page passes `inContent: true` | Anything that holds paragraphs of text |
 | Switch / slider / segmented lens (glass only while pressed) | Inputs and buttons *inside* a card or sheet (they flatten automatically) |
 
 **Radii** `AppRadii`: cards `lg` (28), pills `pill`, icon tiles `sm`. Sheets use the
@@ -255,6 +255,10 @@ They are merged once at start-up; a duplicate key asserts in debug.
 * **Glass layers per screen:** the chrome is already ~5 (header buttons, tab bar,
   search button, mini-player). Budget **at most two more** floating glass surfaces
   visible at once. Anything that scrolls is flat.
+* Every real glass surface re-reads the backdrop on every scroll frame. A
+  `GlassContainer` that scrolls with the page takes `inContent: true`: the same tint
+  and rim painted flat, real glass only while a season's ornaments are behind it.
+  The floating chrome (header buttons, tab bar, search) stays real glass.
 * Inside `ListView`s use `AppCard`/`AppListRow` (zero shaders, zero backdrop reads).
   If you must put a package widget in a list, give it
   `surfaceStyle: GlassSurfaceStyle.solid`.
