@@ -5,6 +5,9 @@
 library;
 
 const Map<String, String> kEnPrayer = {
+  'adhan_flip_stop': 'Flip the phone to stop the adhan',
+  'adhan_flip_stop_desc':
+      'Turn it face down. The volume keys now change the adhan volume without stopping it.',
   'location_guess_title': 'We could not find your location',
   'location_guess_services':
       'Location (GPS) is switched off on this phone. Turn it on so the times are worked out for where you are.',
@@ -48,6 +51,9 @@ const Map<String, String> kEnPrayer = {
 };
 
 const Map<String, String> kArPrayer = {
+  'adhan_flip_stop': 'إيقاف الأذان بقلب الهاتف',
+  'adhan_flip_stop_desc':
+      'اقلبه على وجهه. وأزرار الصوت الآن تغيّر صوت الأذان دون أن توقفه.',
   'location_guess_title': 'تعذّر تحديد موقعك',
   'location_guess_services':
       'خدمة الموقع (GPS) متوقفة على هذا الهاتف. شغّلها ليحسب التطبيق الأوقات لمكانك.',

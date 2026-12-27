@@ -416,6 +416,23 @@ class PrayerAlarms {
     }
   }
 
+  /// One alert outside the plan, delivered exactly as a prayer's would be.
+  /// False where the engine does not run or would not take it.
+  static Future<bool> scheduleTest(ScheduledNotification item) async {
+    if (!available) {
+      return false;
+    }
+    try {
+      return await _channel.invokeMethod<bool>('scheduleTest', {
+            'item': jsonEncode(encode(item)),
+          }) ??
+          false;
+    } catch (e) {
+      AppLogger.warning('Alarm engine would not take the test: $e');
+      return false;
+    }
+  }
+
   static Future<void> cancel(Iterable<int> ids) async {
     if (!available || ids.isEmpty) {
       return;

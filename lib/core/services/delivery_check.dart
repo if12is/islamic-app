@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/app_logger.dart';
+import 'notification_scheduler.dart';
 import 'notification_service.dart';
+import 'prayer_calculation_service.dart';
 
 /// One thing standing between a scheduled adhan and the user hearing it.
 class DeliveryCondition {
@@ -162,9 +165,14 @@ class DeliveryCheck {
   static Future<bool> scheduleBackgroundTest({
     Duration delay = const Duration(seconds: 20),
   }) async {
+    // The user's own adhan, so what is heard is what a prayer will sound like.
+    final settings = NotificationScheduler.readPreferences(
+      await SharedPreferences.getInstance(),
+    );
     return NotificationService.scheduleDeliveryTest(
       id: testNotificationId,
       at: DateTime.now().add(delay),
+      adhanSound: settings.soundForPrayer(PrayerIds.dhuhr),
     );
   }
 

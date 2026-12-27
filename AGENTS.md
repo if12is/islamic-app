@@ -412,6 +412,15 @@ MediaStore notifications collection and returns a `content://` URI, because Andr
 sound the system itself can read. Android freezes a channel's sound at creation, so every sound —
 bundled or imported — gets its own channel via `adhanChannelFor`.
 
+On Android 8+ an adhan is not left to the channel's sound, which a volume key cuts off:
+`alarms/AdhanPlaybackService` (foreground, `mediaPlayback`) plays the channel's sound as an alarm
+under a media session, so the volume keys change its level. It ends by itself, from Stop, by
+dismissing or tapping the alert, or by turning the phone face down (`FlipDetector`, the
+`flipToStopAdhan` preference). The alert then sits on the silent `adhan_playing_*` channels.
+`AdhanPlayback.play` returns false whenever it cannot do this — no background start allowed,
+channel off, Do Not Disturb, a call, an unreadable sound — and the alert is posted on the sound's
+own channel as before. Keep that fallback: an adhan must never be lost.
+
 ## Word meanings and offline tafsirs (QuranEnc.com)
 
 - **Terms** (IslamHouse / QuranEnc): never change the text, show the source and its **version**

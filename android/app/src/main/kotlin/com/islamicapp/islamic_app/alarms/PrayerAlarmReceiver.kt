@@ -52,6 +52,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     private fun deliver(context: Context, id: Int) {
         try {
             PrayerPlan.locked {
+                val test = PrayerPlan.testItem(context)?.takeIf { it.id == id }
+                if (test != null) {
+                    PrayerPlan.setTest(context, null)
+                    PrayerPlan.log(context, "test fired")
+                    AlarmNotifier.show(context, test)
+                    return@locked
+                }
                 val item = if (id >= 0) PrayerPlan.item(context, id) else null
                 if (item == null) {
                     PrayerPlan.log(context, "fire", "$id not in plan")

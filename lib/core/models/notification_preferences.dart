@@ -81,12 +81,17 @@ class NotificationPreferences {
     this.prayerLogDelayMinutes = 30,
     this.prayerLogFollowUps = 2,
     this.ongoingNextPrayer = false,
+    this.flipToStopAdhan = true,
   });
 
   /// Android: the next prayer and a countdown, held in the status bar. Also
   /// what keeps a vendor battery manager from force-stopping the app and
   /// with it every alarm. Off unless chosen: it is a notification that stays.
   final bool ongoingNextPrayer;
+
+  /// Android: turning the phone face down stops the adhan. The native player
+  /// reads this from storage by name, with no Flutter engine running.
+  final bool flipToStopAdhan;
 
   /// Master switch. When off, nothing is scheduled.
   final bool masterEnabled;
@@ -246,6 +251,7 @@ class NotificationPreferences {
     int? prayerLogDelayMinutes,
     int? prayerLogFollowUps,
     bool? ongoingNextPrayer,
+    bool? flipToStopAdhan,
   }) {
     return NotificationPreferences(
       masterEnabled: masterEnabled ?? this.masterEnabled,
@@ -293,6 +299,7 @@ class NotificationPreferences {
         maxPrayerLogFollowUps,
       ),
       ongoingNextPrayer: ongoingNextPrayer ?? this.ongoingNextPrayer,
+      flipToStopAdhan: flipToStopAdhan ?? this.flipToStopAdhan,
     );
   }
 
@@ -335,6 +342,7 @@ class NotificationPreferences {
     'prayerLogDelayMinutes': prayerLogDelayMinutes,
     'prayerLogFollowUps': prayerLogFollowUps,
     'ongoingNextPrayer': ongoingNextPrayer,
+    'flipToStopAdhan': flipToStopAdhan,
   };
 
   String encode() => jsonEncode(toJson());
@@ -413,6 +421,7 @@ class NotificationPreferences {
         max: maxPrayerLogFollowUps,
       ),
       ongoingNextPrayer: json['ongoingNextPrayer'] == true,
+      flipToStopAdhan: json['flipToStopAdhan'] != false,
     );
   }
 
