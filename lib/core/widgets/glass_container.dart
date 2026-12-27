@@ -60,8 +60,11 @@ class GlassContainer extends StatelessWidget {
   /// Ignored — the package draws the shadow. Kept for source compatibility.
   final bool shadow;
 
+  static const Color _paintedIvory = Color(0xFFFEFFE4);
+
   /// Matched by eye and by pixel to what the glass shows over the wash: a
-  /// faint smoke in the dark, warm cream on a light page.
+  /// faint smoke in the dark, and on a light page an ivory a little yellower
+  /// than the surface, which stands in for the saturation glass adds.
   static Color _paintedFill(AppTokens tokens, double intensity) {
     if (tokens.isDark) {
       return Color.alphaBlend(
@@ -69,11 +72,9 @@ class GlassContainer extends StatelessWidget {
         tokens.surface.withValues(alpha: (0.3 * intensity).clamp(0.0, 1.0)),
       );
     }
-    return Color.lerp(
-      tokens.surface,
-      tokens.gold,
-      0.08,
-    )!.withValues(alpha: (0.56 * intensity).clamp(0.25, 0.85));
+    return _paintedIvory.withValues(
+      alpha: (0.5 * intensity).clamp(0.25, 0.85),
+    );
   }
 
   @override
