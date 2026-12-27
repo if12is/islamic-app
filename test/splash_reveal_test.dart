@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:islamic_app/core/theme/design_tokens.dart';
+import 'package:islamic_app/core/widgets/fajr_mark.dart';
 import 'package:islamic_app/features/onboarding/presentation/widgets/splash_reveal.dart';
 
 /// The opening animation: its numbers, and the cover that draws them.
@@ -18,12 +19,10 @@ void main() {
       expect(SplashTimeline.logoScale(0), 1);
       expect(SplashTimeline.logoBlur(0), 0);
       expect(SplashTimeline.logoOpacity(0), 1);
-      expect(SplashTimeline.detailOpacity(0), 1);
       expect(SplashTimeline.irisRadius(0), 0);
       expect(SplashTimeline.veilOpacity(0), 1);
 
       expect(SplashTimeline.logoOpacity(1), 0);
-      expect(SplashTimeline.detailOpacity(1), 0);
       expect(SplashTimeline.veilOpacity(1), 0);
       expect(SplashTimeline.irisRadius(1), greaterThan(1));
     });
@@ -96,12 +95,26 @@ void main() {
       );
     }
 
-    testWidgets('at 0 it is the splash: wordmark and no reveal yet', (
+    testWidgets('at 0 it is the logo alone, in the middle of the screen', (
       tester,
     ) async {
       await tester.pumpWidget(host(const AlwaysStoppedAnimation(0)));
-      expect(find.text('فجر المسلم'), findsOneWidget);
-      expect(find.text('FAJR AL-MUSLIM'), findsOneWidget);
+      final cover = find.byType(SplashCover);
+      expect(
+        find.descendant(of: cover, matching: find.byType(Text)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: cover,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsNothing,
+      );
+      expect(
+        tester.getCenter(find.byType(FajrMark)),
+        tester.getCenter(cover),
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -114,7 +127,7 @@ void main() {
 
     testWidgets('at 1 it is gone and no longer blocks touches', (tester) async {
       await tester.pumpWidget(host(const AlwaysStoppedAnimation(1)));
-      expect(find.text('فجر المسلم'), findsNothing);
+      expect(find.byType(FajrMark), findsNothing);
       expect(find.text('the app'), findsOneWidget);
     });
 
@@ -162,7 +175,7 @@ void main() {
         host(const AlwaysStoppedAnimation(0.5), reduce: true),
       );
       expect(tester.takeException(), isNull);
-      expect(find.text('فجر المسلم'), findsOneWidget);
+      expect(find.byType(FajrMark), findsOneWidget);
     });
   });
 }

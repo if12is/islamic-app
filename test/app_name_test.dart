@@ -6,7 +6,6 @@ import 'package:islamic_app/core/localization/app_localizations.dart';
 import 'package:islamic_app/core/theme/app_theme.dart';
 import 'package:islamic_app/core/theme/design_tokens.dart';
 import 'package:islamic_app/core/widgets/fajr_mark.dart';
-import 'package:islamic_app/features/onboarding/presentation/widgets/splash_reveal.dart';
 
 /// The app is «فجر المسلم»; the dawn prayer is still «الفجر».
 void main() {
@@ -32,7 +31,6 @@ void main() {
     addTearDown(tester.view.reset);
 
     for (final widget in [
-      const SplashCover(progress: AlwaysStoppedAnimation(0)),
       const Center(child: FajrLockup(markSize: 96)),
     ]) {
       await tester.pumpWidget(

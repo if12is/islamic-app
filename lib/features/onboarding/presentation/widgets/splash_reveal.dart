@@ -3,7 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_scaffold.dart';
 import '../../../../core/widgets/fajr_mark.dart';
@@ -32,7 +32,8 @@ class SplashTimeline {
   static const double chromeAt = 0.74;
 
   /// Where the logo sits, as an alignment — also the centre of the window.
-  static const Alignment logoAnchor = Alignment(0, -0.2);
+  /// The middle, where Android's own launch screen puts the icon before it.
+  static const Alignment logoAnchor = Alignment.center;
 
   /// How soft the edge of the window is, as a fraction of its radius.
   static const double irisFeather = 0.45;
@@ -53,9 +54,6 @@ class SplashTimeline {
   /// Fully there until the pop begins, gone by the time it has grown.
   static double logoOpacity(double t) =>
       1 - _span(t, 0.28, 0.68, Curves.easeIn);
-
-  /// The wordmark and the spinner let go before the logo does.
-  static double detailOpacity(double t) => 1 - _span(t, 0.0, 0.28);
 
   /// The window's radius as a fraction of the screen's longer side, 0 → 1.3.
   static double irisRadius(double t) =>
@@ -113,7 +111,6 @@ class SplashCover extends StatelessWidget {
         logoScale: 1,
         logoBlur: 0,
         logoOpacity: 1,
-        detailOpacity: 1 - t,
       ),
     );
   }
@@ -123,7 +120,6 @@ class SplashCover extends StatelessWidget {
       logoScale: SplashTimeline.logoScale(t),
       logoBlur: SplashTimeline.logoBlur(t),
       logoOpacity: SplashTimeline.logoOpacity(t),
-      detailOpacity: SplashTimeline.detailOpacity(t),
     );
 
     final iris = SplashTimeline.irisRadius(t);
@@ -163,19 +159,17 @@ class SplashCover extends StatelessWidget {
   }
 }
 
-/// The static composition: backdrop, logo, wordmark, spinner.
+/// The static composition: the logo on the backdrop, and nothing else.
 class _Scene extends StatelessWidget {
   const _Scene({
     required this.logoScale,
     required this.logoBlur,
     required this.logoOpacity,
-    required this.detailOpacity,
   });
 
   final double logoScale;
   final double logoBlur;
   final double logoOpacity;
-  final double detailOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -213,69 +207,13 @@ class _Scene extends StatelessWidget {
 
     return MeshBackground(
       animated: false,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Align(alignment: SplashTimeline.logoAnchor, child: logo),
-          Align(
-            alignment: const Alignment(0, 0.24),
-            child: Opacity(
-              opacity: detailOpacity.clamp(0.0, 1.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'فجر المسلم',
-                        style: TextStyle(
-                          fontFamily: AppTextStyles.displayFamily,
-                          fontSize: 58,
-                          height: 1.25,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.ink,
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'FAJR AL-MUSLIM',
-                        style: TextStyle(
-                          fontFamily: AppTextStyles.bodyFamily,
-                          fontSize: 13,
-                          letterSpacing: 7,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.goldInk,
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxl + AppSpacing.lg),
-                  SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      valueColor: AlwaysStoppedAnimation<Color>(tokens.brand),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+      child: Align(
+        alignment: SplashTimeline.logoAnchor,
+        child: Semantics(
+          label: context.tr('app_title'),
+          image: true,
+          child: logo,
+        ),
       ),
     );
   }
