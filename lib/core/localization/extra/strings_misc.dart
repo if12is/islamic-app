@@ -6,6 +6,9 @@
 library;
 
 const Map<String, String> kEnMisc = {
+  'crash_reports': 'Send crash reports',
+  'crash_reports_desc':
+      'Helps us fix problems. No name, location or worship data is sent.',
   'refresh_rate_title': 'Screen refresh rate',
   'refresh_rate_desc': 'The higher rate moves more smoothly; 60 saves battery.',
   'refresh_rate_unit': 'Hz',
@@ -51,6 +54,9 @@ const Map<String, String> kEnMisc = {
 };
 
 const Map<String, String> kArMisc = {
+  'crash_reports': 'إرسال تقارير الأعطال',
+  'crash_reports_desc':
+      'تساعدنا على إصلاح المشاكل، بلا اسم ولا موقع ولا بيانات عبادة.',
   'refresh_rate_title': 'معدل تحديث الشاشة',
   'refresh_rate_desc': 'المعدل الأعلى أنعم في الحركة، و٦٠ أوفر للبطارية.',
   'refresh_rate_unit': 'هرتز',

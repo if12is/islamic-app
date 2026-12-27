@@ -10,6 +10,7 @@ import '../../../../core/constants/distribution.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/models/notification_preferences.dart';
 import '../../../../core/services/backup_service.dart';
+import '../../../../core/services/crash_reporting.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/play_update_service.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -66,7 +67,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final GlassLargeTitleController _largeTitle = GlassLargeTitleController();
 
   @override
+  void initState() {
+    super.initState();
+    CrashReporting.instance.configured.addListener(_refresh);
+    CrashReporting.instance.enabled.addListener(_refresh);
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    CrashReporting.instance.configured.removeListener(_refresh);
+    CrashReporting.instance.enabled.removeListener(_refresh);
     _largeTitle.dispose();
     super.dispose();
   }
@@ -369,6 +383,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     : () =>
                         AppUpdateDialog.present(context, ref, forceCheck: true),
           ),
+          if (CrashReporting.instance.configured.value)
+            AppSwitchTile(
+              icon: Icons.bug_report_rounded,
+              title: context.tr('crash_reports'),
+              subtitle: context.tr('crash_reports_desc'),
+              value: CrashReporting.instance.enabled.value,
+              onChanged: CrashReporting.instance.setEnabled,
+            ),
           AppListTile(
             icon: Icons.photo_library_rounded,
             title: context.tr('photo_credits'),
@@ -653,6 +675,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       // Both hold their list in memory and write it back on the next save,
       // which would put the pre-restore places straight back over the
       // restored ones.
+      await CrashReporting.instance.reload();
       container
         ..invalidate(readingHistoryProvider)
         ..invalidate(lastReadProvider);

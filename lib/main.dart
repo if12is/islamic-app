@@ -11,6 +11,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show LiquidGlassWidgets;
 import 'core/localization/app_localizations.dart';
 import 'core/services/app_services.dart';
+import 'core/services/crash_reporting.dart';
 import 'core/services/notification_router.dart';
 import 'core/services/notification_scheduler.dart';
 import 'core/services/delivery_check.dart';
@@ -38,6 +39,9 @@ void main() async {
 /// Start the UI even if a plugin hangs. A native splash freeze is worse than
 /// a missing notification channel on first launch.
 Future<void> _bootstrap() async {
+  // Not awaited: a launch never waits for crash reporting.
+  unawaited(CrashReporting.instance.start());
+
   // Surface a duplicate key between an extra strings file and the base
   // dictionary right at launch (debug), not on whichever screen needs it first.
   AppLocalizations.ensureMerged();

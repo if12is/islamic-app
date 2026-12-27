@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'crash_reporting.dart';
 import 'display_service.dart';
 
 import 'package:file_picker/file_picker.dart';
@@ -114,6 +115,7 @@ class BackupService {
     // Every earlier place read from, and the pinned wird among them.
     'reading_history_v1',
     'location_is_manual',
+    CrashReporting.prefsKey,
     HadithFavouritesStore.key,
   ];
 

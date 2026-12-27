@@ -7,6 +7,14 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Crash reports (Firebase Crashlytics). google-services.json is not in the
+// repository: CI writes it from a secret. Without it neither plugin is applied
+// and the app leaves crash reporting off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 // Signing details, from android/key.properties or the matching environment
 // variables. Absent on a fresh clone, which is fine for local debugging.
 val keystoreProperties = Properties().apply {
