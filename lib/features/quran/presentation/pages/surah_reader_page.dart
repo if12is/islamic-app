@@ -1002,7 +1002,10 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
         }
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: AppTheme.systemOverlay(dark: palette.isDark),
+        value: AppTheme.systemOverlay(
+          dark: palette.isDark,
+          ground: palette.background,
+        ),
         child: Directionality(
           textDirection: context.appTextDirection,
           child: Scaffold(
@@ -2407,7 +2410,10 @@ class _ChromeTheme extends StatelessWidget {
       data: theme.copyWith(
         brightness: palette.isDark ? Brightness.dark : Brightness.light,
         appBarTheme: theme.appBarTheme.copyWith(
-          systemOverlayStyle: AppTheme.systemOverlay(dark: palette.isDark),
+          systemOverlayStyle: AppTheme.systemOverlay(
+            dark: palette.isDark,
+            ground: palette.background,
+          ),
         ),
         colorScheme: tokens.toColorScheme(),
         extensions: [tokens],

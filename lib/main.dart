@@ -218,7 +218,8 @@ class IslamicApp extends ConsumerWidget {
         // Navigator so dialogs, sheets and menus pick the glass theme up too.
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: AppTheme.systemOverlay(
-            dark: Theme.of(context).brightness == Brightness.dark,
+            dark: context.tokens.isDark,
+            ground: context.tokens.ground,
           ),
           child: AppTextScaleScope(
             child: AppGlassScope(
