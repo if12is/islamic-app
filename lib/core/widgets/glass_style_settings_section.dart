@@ -6,6 +6,7 @@ import '../localization/app_localizations.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/design_tokens.dart';
 import '../theme/glass_settings.dart';
+import '../theme/slow_phone_glass.dart';
 import 'app_cards.dart';
 import 'app_controls.dart';
 import 'app_section.dart';
@@ -67,6 +68,30 @@ class GlassStyleSettingsSection extends ConsumerWidget {
               Text(
                 context.tr('${settings.quality.labelKey}_desc'),
                 style: AppTextStyles.caption(context, color: tokens.inkFaint),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: SlowPhoneGlass.lightened,
+                builder:
+                    (context, lightened, _) =>
+                        lightened &&
+                                SlowPhoneGlass.configFor(
+                                      settings,
+                                      slow: lightened,
+                                    ) !=
+                                    null
+                            ? Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppSpacing.xs,
+                              ),
+                              child: Text(
+                                context.tr('glass_lightened'),
+                                style: AppTextStyles.caption(
+                                  context,
+                                  color: tokens.goldInk,
+                                ),
+                              ),
+                            )
+                            : const SizedBox.shrink(),
               ),
               const SizedBox(height: AppSpacing.xl),
               _RowTitle(context.tr('glass_style')),

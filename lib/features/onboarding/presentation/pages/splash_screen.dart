@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../../../core/services/seasonal_intro_service.dart';
 import '../../../../core/utils/app_logger.dart';
@@ -45,6 +46,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   late final bool _showOnboarding;
   bool _revealed = false;
 
+  /// Start-up and the reveal are no evidence of how fast the phone is.
+  final GlassMeasurementHold _hold = GlassAdaptiveScope.holdMeasurement();
+
   @override
   void initState() {
     super.initState();
@@ -69,6 +73,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
+    _hold.release();
     _reveal.removeListener(_syncChrome);
     _reveal.dispose();
     _chromeVisible.dispose();
@@ -124,6 +129,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       return;
     }
     setState(() => _revealed = true);
+    _hold.release();
     if (!_gate.isCompleted) {
       _gate.complete();
     }

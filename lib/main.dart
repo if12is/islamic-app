@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'core/theme/slow_phone_glass.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -32,6 +33,10 @@ import 'shared/providers/display_font_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await _bootstrap();
+  await SlowPhoneGlass.load().timeout(
+    const Duration(seconds: 2),
+    onTimeout: () {},
+  );
   runApp(const ProviderScope(child: IslamicApp()));
 }
 
