@@ -178,6 +178,10 @@ class AppTokens extends ThemeExtension<AppTokens> {
 
   final Color danger;
 
+  /// Fill of a painted pane on a light page. A little yellower than [surface],
+  /// for the saturation real glass adds to what is behind it.
+  static const Color paintedGlass = Color(0xFFFEFFE4);
+
   /// Fill painted over the blur in glass surfaces.
   final Color glassTint;
 
