@@ -45,6 +45,10 @@ class ReciterArtwork {
   /// recording of one man, whatever its style or riwayah, or the id of a
   /// recordings-shelf collection that is one man's.
   static const Map<String, String> photoByVoice = {
+    'sudais': 'sudais',
+    'mp3quran:54': 'sudais',
+    'shuraim': 'shuraim',
+    'mp3quran:31': 'shuraim',
     'abdulbasit': 'abdulbasit',
     'abdulbasit-mujawwad': 'abdulbasit',
     'warsh-abdulbasit': 'abdulbasit',

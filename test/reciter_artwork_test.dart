@@ -79,6 +79,8 @@ void main() {
 
     test('old ids and every recording of a reciter share the photograph', () {
       expect(ReciterArtwork.photoFor('ar.husary'), 'husary');
+      expect(ReciterArtwork.photoFor('ar.abdurrahmaansudais'), 'sudais');
+      expect(ReciterArtwork.photoFor('mp3quran:31:31'), 'shuraim');
       expect(ReciterArtwork.photoFor('ar.minshawi'), 'minshawi');
       expect(ReciterArtwork.photoFor('mp3quran:112:10924'), 'minshawi');
       expect(ReciterArtwork.photoFor('mp3quran:51:53'), 'abdulbasit');
@@ -130,6 +132,7 @@ void main() {
             startsWith('Public domain'),
             startsWith('CC BY 4'),
             startsWith('CC BY-SA 4'),
+            'GODL-India',
           ),
         );
         expect(credit.licenceUrl, startsWith('https://'));

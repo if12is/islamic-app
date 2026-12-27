@@ -19,12 +19,15 @@ same credits under Settings -> Photo credits (`lib/core/widgets/photo_credits.da
 | `neana.webp` | أحمد نعينع | Ahmad Noaina in International Quran Competition's participants Meeting With Ali Khamenei01 (cropped) | khamenei.ir | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:Ahmad_Noaina_in_International_Quran_Competition%27s_participants_Meeting_With_Ali_Khamenei01_(cropped).jpg | Title, description and category name him; licence reviewed on Commons (2017) |
 | `qatami.webp` | ناصر القطامي | صورة شخصية الشيخ ناصر القطامي | Ayman Dhu al-Ghina (أيمن ذو الغنى) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:%D8%B5%D9%88%D8%B1%D8%A9_%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D9%86%D8%A7%D8%B5%D8%B1_%D8%A7%D9%84%D9%82%D8%B7%D8%A7%D9%85%D9%8A.jpg | Photographer’s own camera file naming him, with other pictures of him from the same day; Commons category; used in his Arabic Wikipedia article |
 | `refaat.webp` | محمد رفعت | Muhammad Rif'at | Unknown author (1930s) | [Public domain (Egypt)](https://commons.wikimedia.org/wiki/Template:PD-Egypt) | https://commons.wikimedia.org/wiki/File:Muhammad_Rif%27at.jpg | Description and category name him; used in his English Wikipedia article |
+| `shuraim.webp` | سعود الشريم | The IMAM of Holy Mosque in Makka Al Mukarramah, Saudi Arabia, Sheikh Dr. Saud Bin Ibrahem Al Shuraim meeting the Vice President, Shri Mohd. Hamid Ansari, in New Delhi on March 03, 2012 (cropped) | Vice President's Secretariat, Government of India, via Press Information Bureau (http://pib.nic.in/newsite/photo.aspx?photoid=39566) | [GODL-India](https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf) | https://commons.wikimedia.org/wiki/File:The_IMAM_of_Holy_Mosque_in_Makka_Al_Mukarramah,_Saudi_Arabia,_Sheikh_Dr._Saud_Bin_Ibrahem_Al_Shuraim_meeting_the_Vice_President,_Shri_Mohd._Hamid_Ansari,_in_New_Delhi_on_March_03,_2012_(cropped).jpg | Official caption, title and category name him; source and licence reviewed on Commons (2018); used in his English Wikipedia article |
+| `sudais.webp` | عبد الرحمن السديس | Shaikh Abdur Rahman Abdul Aziz al Sudais in New Delhi on March 24, 2011 | Prime Minister's Office, Government of India, via Press Information Bureau (http://pib.nic.in/newsite/photo.aspx?photoid=34241) | [GODL-India](https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf) | https://commons.wikimedia.org/wiki/File:Shaikh_Abdur_Rahman_Abdul_Aziz_al_Sudais_in_New_Delhi_on_March_24,_2011.jpg | Official caption, title and category name him; source and licence reviewed on Commons (2018) |
 
 The public-domain files need no credit; they are listed anyway. `neana.webp` (CC BY)
-and `qatami.webp` (CC BY-SA) must keep their credit - the in-app list does.
+`qatami.webp` (CC BY-SA), `sudais.webp` and `shuraim.webp` (GODL-India: provider,
+source, licence and link) must keep their credit - the in-app list does.
 
 To add a photograph: take it only from Commons under CC0, public domain, CC BY or
-CC BY-SA, confirm who it shows from the file page (never from the face), add the
+CC BY-SA or GODL-India, confirm who it shows from the file page (never from the face), add the
 512x512 WebP here, a row to this table and to `kReciterPhotoCredits`, the ids in
 `ReciterArtwork.photoByVoice`, raise `ReciterArtwork.version` if a file that already
 shipped changes, and run `flutter test test/reciter_artwork_test.dart`.

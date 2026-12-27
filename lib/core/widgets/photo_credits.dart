@@ -213,6 +213,32 @@ const List<ReciterPhotoCredit> kReciterPhotoCredits = [
     licenceUrl: 'https://commons.wikimedia.org/wiki/Template:PD-Egypt',
     source: 'https://commons.wikimedia.org/wiki/File:Muhammad_Rif%27at.jpg',
   ),
+  ReciterPhotoCredit(
+    photo: 'shuraim',
+    nameAr: 'سعود الشريم',
+    title:
+        'The IMAM of Holy Mosque in Makka Al Mukarramah, Saudi Arabia, Sheikh Dr. Saud Bin Ibrahem Al Shuraim meeting the Vice President, Shri Mohd. Hamid Ansari, in New Delhi on March 03, 2012 (cropped)',
+    author:
+        "Vice President's Secretariat, Government of India, via Press Information Bureau (http://pib.nic.in/newsite/photo.aspx?photoid=39566)",
+    licence: 'GODL-India',
+    licenceUrl:
+        'https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf',
+    source:
+        'https://commons.wikimedia.org/wiki/File:The_IMAM_of_Holy_Mosque_in_Makka_Al_Mukarramah,_Saudi_Arabia,_Sheikh_Dr._Saud_Bin_Ibrahem_Al_Shuraim_meeting_the_Vice_President,_Shri_Mohd._Hamid_Ansari,_in_New_Delhi_on_March_03,_2012_(cropped).jpg',
+  ),
+  ReciterPhotoCredit(
+    photo: 'sudais',
+    nameAr: 'عبد الرحمن السديس',
+    title:
+        'Shaikh Abdur Rahman Abdul Aziz al Sudais in New Delhi on March 24, 2011',
+    author:
+        "Prime Minister's Office, Government of India, via Press Information Bureau (http://pib.nic.in/newsite/photo.aspx?photoid=34241)",
+    licence: 'GODL-India',
+    licenceUrl:
+        'https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf',
+    source:
+        'https://commons.wikimedia.org/wiki/File:Shaikh_Abdur_Rahman_Abdul_Aziz_al_Sudais_in_New_Delhi_on_March_24,_2011.jpg',
+  ),
 ];
 
 /// The "Photo credits" sheet: every photograph the dashboard cards lie on, who

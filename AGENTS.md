@@ -239,7 +239,7 @@ The media notification and lock screen show the reciter's photograph with the ap
 (`core/services/reciter_artwork.dart`), composed on the device with `dart:ui` and cached once per
 reciter; anyone without a photograph keeps `quran_cover.png`. `ReciterArtwork.photoByVoice` is the only
 id-to-photograph map (never match by name). Photographs live in `assets/images/reciters/`, only from
-Wikimedia Commons under CC0, public domain, CC BY or CC BY-SA, with identity confirmed from the file page,
+Wikimedia Commons under CC0, public domain, CC BY, CC BY-SA or GODL-India, with identity confirmed from the file page,
 credited in its `CREDITS.md` and `kReciterPhotoCredits`; `test/reciter_artwork_test.dart` keeps them in
 step. Raise `ReciterArtwork.version` when a shipped photograph or the badge changes.
 
