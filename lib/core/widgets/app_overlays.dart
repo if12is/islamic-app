@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     hide GlassContainer;
@@ -7,6 +8,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
 import '../localization/app_localizations.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/design_tokens.dart';
+import '../theme/slow_phone_glass.dart';
 import 'app_glass_scope.dart';
 
 /// How tall a sheet opens.
@@ -271,9 +273,40 @@ class AppDialog {
     final tokens = context.tokens;
     return GlassDialog.show<T>(
       context: context,
-      title: title,
-      message: message,
-      content: content,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Drawn here: the package sets its own title and message in the
+          // phone's font, not the app's.
+          if (title != null)
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.display(
+                context,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: tokens.ink,
+              ),
+            ),
+          if (message != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.body(
+                context,
+                fontSize: 14.5,
+                color: tokens.inkMuted,
+              ),
+            ),
+          ],
+          if (content != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            content,
+          ],
+        ],
+      ),
       barrierDismissible: barrierDismissible,
       settings:
           AppGlass.of(context).isSolid
@@ -437,7 +470,7 @@ class AppMenuItem {
 ///   ],
 /// )
 /// ```
-class AppMenuButton extends StatelessWidget {
+class AppMenuButton extends StatefulWidget {
   const AppMenuButton({
     super.key,
     required this.items,
@@ -456,16 +489,50 @@ class AppMenuButton extends StatelessWidget {
   final double width;
 
   @override
-  Widget build(BuildContext context) {
+  State<AppMenuButton> createState() => _AppMenuButtonState();
+}
+
+class _AppMenuButtonState extends State<AppMenuButton> {
+  final GlassMenuController _menu = GlassMenuController();
+  late final _MenuPopEntry _popEntry = _MenuPopEntry(_menu);
+  ModalRoute<Object?>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      _route?.unregisterPopEntry(_popEntry);
+      _route = route?..registerPopEntry(_popEntry);
+    }
+  }
+
+  @override
+  void dispose() {
+    _route?.unregisterPopEntry(_popEntry);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: SlowPhoneGlass.lightened,
+    builder: (context, lightened, _) => _button(context, lightened),
+  );
+
+  Widget _button(BuildContext context, bool lightened) {
     final tokens = context.tokens;
     return GlassPullDownButton(
-      icon: Icon(icon, size: 21, color: tokens.ink),
-      label: label,
-      semanticLabel: tooltip,
-      menuWidth: width,
+      controller: _menu,
+      icon: Icon(widget.icon, size: 21, color: tokens.ink),
+      label: widget.label,
+      semanticLabel: widget.tooltip,
+      menuWidth: widget.width,
       buttonHeight: 44,
+      // Lightened glass hardly blurs what is behind the menu, and its rows
+      // would be read through the text of the page.
+      settings: lightened ? AppGlass.denseSettingsOf(context) : null,
       items: [
-        for (final item in items)
+        for (final item in widget.items)
           GlassMenuItem(
             title: item.label,
             icon:
@@ -497,4 +564,38 @@ class AppMenuButton extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Lets the system back button close an open menu instead of the page under
+/// it. The menu is drawn in an overlay, not a route, so back does not see it.
+class _MenuPopEntry extends PopEntry<Object?> {
+  _MenuPopEntry(this._menu) : canPopNotifier = _MenuClosed(_menu);
+
+  final GlassMenuController _menu;
+
+  @override
+  final ValueListenable<bool> canPopNotifier;
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) {
+    if (!didPop && _menu.isOpen) {
+      _menu.close();
+    }
+  }
+}
+
+/// Asked at the moment of the press: the menu does not announce its opening.
+class _MenuClosed implements ValueListenable<bool> {
+  const _MenuClosed(this._menu);
+
+  final GlassMenuController _menu;
+
+  @override
+  bool get value => !_menu.isOpen;
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }
