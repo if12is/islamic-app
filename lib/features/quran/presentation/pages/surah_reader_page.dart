@@ -2140,8 +2140,16 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
             active: audio.playing,
             busy: audio.loading,
             onTap: () {
-              if (audio.hasQueue) {
-                ref.read(quranAudioProvider.notifier).toggle();
+              // Resume only what was paused in these verses. A queue that
+              // ended, or one left over from another surah, is not what the
+              // reader is asking to hear.
+              final player = ref.read(quranAudioProvider.notifier);
+              final pausedHere =
+                  audio.hasQueue &&
+                  !player.finished &&
+                  _verses.any((verse) => verse.key == audio.currentKey);
+              if (audio.playing || pausedHere) {
+                player.toggle();
                 return;
               }
               final start = _verses.firstWhere(

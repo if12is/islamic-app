@@ -484,6 +484,9 @@ class QuranAudioController extends Notifier<QuranAudioState> {
     );
   }
 
+  /// The queue played to its end. The player still calls itself playing then.
+  bool get finished => _player.processingState == ProcessingState.completed;
+
   Future<void> toggle() async {
     if (!state.hasQueue) {
       return;
