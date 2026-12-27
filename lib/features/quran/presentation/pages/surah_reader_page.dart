@@ -115,8 +115,19 @@ class SurahReaderPage extends ConsumerStatefulWidget {
 
 class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  final ScrollController _scrollController = ScrollController();
+  late final ScrollController _scrollController = ZoomScrollController(
+    _zoomAnchor,
+  );
   final Map<String, GlobalKey> _verseKeys = {};
+
+  /// Holds the reader's place while a pinch reflows the text.
+  late final ZoomAnchor _zoomAnchor = ZoomAnchor(_markersOnScreen);
+
+  /// Page view: one controller a leaf, so a pinch can hold its place too.
+  final Map<int, ScrollController> _leafControllers = {};
+
+  /// Two fingers are on the page.
+  bool _pinching = false;
 
   /// One recognizer per verse, kept for the life of the page so page mode can
   /// build and rebuild pages without disposing spans that are still on screen.
@@ -244,6 +255,9 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     _recitation?.dispose();
     _pageController?.dispose();
     _scrollController.dispose();
+    for (final controller in _leafControllers.values) {
+      controller.dispose();
+    }
     _atEnd.dispose();
     _onLastPage.dispose();
     _swipePull.dispose();
@@ -776,7 +790,8 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     bool follow = false,
   }) {
     final context = _verseKeys[verseKey]?.currentContext;
-    if (context == null) {
+    // Following the voice must not move the page from under a pinch.
+    if (context == null || (follow && _pinching)) {
       return;
     }
 
@@ -837,7 +852,7 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     _lastTick = elapsed;
 
     // A hand on the glass outranks the timer.
-    if (_userIsScrolling) {
+    if (_userIsScrolling || _pinching) {
       return;
     }
 
@@ -1070,6 +1085,8 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
                   // which is a long way round for the adjustment people make most.
                   ReaderZoom(
                     onChanged: _onZoom,
+                    onPinching: _onPinching,
+                    anchor: _zoomAnchor,
                     child:
                         settings.viewMode == ReaderViewMode.pages
                             ? _pagesView(
@@ -1781,7 +1798,11 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
 
   void _goToNextSurah() {
     final next = _nextSurahNumber;
-    if (next == null) return;
+    // A sideways pull that turned into a pinch is not a request to leave.
+    if (next == null || _pinching) {
+      _swipePull.value = 0;
+      return;
+    }
     Navigator.of(context).pushReplacement(
       slideInRoute<void>(
         context,
@@ -1852,6 +1873,10 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
           );
 
           return SingleChildScrollView(
+            controller: _leafControllers.putIfAbsent(
+              page,
+              () => ZoomScrollController(_zoomAnchor),
+            ),
             padding: EdgeInsets.fromLTRB(
               settings.horizontalPadding,
               topInset + 8,
@@ -2059,6 +2084,31 @@ class _SurahReaderPageState extends ConsumerState<SurahReaderPage>
     );
     ref.read(readerSettingsProvider.notifier).setFontSize(next);
     _onZoom(next);
+  }
+
+  /// The verse markers a pinch can hold on to: in page view, only those of
+  /// the leaf being looked at.
+  Iterable<GlobalKey> _markersOnScreen() {
+    final pages = _pageController;
+    final verses =
+        ref.read(readerSettingsProvider).viewMode == ReaderViewMode.pages &&
+                pages != null &&
+                pages.hasClients
+            ? _versesOnPage(_pages[pages.page!.round()])
+            : _verses;
+    return verses.map((verse) => _verseKeys[verse.key]).nonNulls;
+  }
+
+  void _onPinching(bool pinching) {
+    _pinching = pinching;
+    if (pinching) {
+      _swipePull.value = 0;
+    } else if (mounted &&
+        ref.read(readerSettingsProvider).viewMode ==
+            ReaderViewMode.continuous) {
+      // The reflow moved the text without a scroll to report it.
+      _onScroll();
+    }
   }
 
   /// Show the size for a moment after a pinch, then let it fade.

@@ -549,6 +549,10 @@ class ReaderSettingsNotifier extends Notifier<ReaderSettings> {
   Future<void> changeFontSize(double delta) =>
       update(state.copyWith(fontSize: state.fontSize + delta));
 
+  /// Show a size without writing it, while a pinch is still choosing.
+  void previewFontSize(double size) =>
+      state = _publish(state.copyWith(fontSize: size));
+
   Future<void> setFontSize(double size) =>
       update(state.copyWith(fontSize: size));
 
