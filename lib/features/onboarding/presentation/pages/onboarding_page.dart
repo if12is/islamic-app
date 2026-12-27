@@ -23,7 +23,6 @@ import '../../../../core/widgets/fajr_mark.dart';
 import '../../../../core/widgets/glass_container.dart';
 import '../../../../core/widgets/seasonal_art.dart';
 import '../../../../core/widgets/staggered_entrance.dart';
-import '../../../../core/widgets/star_outline.dart';
 import '../../../../shared/providers/app_providers.dart';
 import '../../../../shared/providers/app_text_scale_provider.dart';
 import '../../../home/presentation/pages/home_page.dart';
@@ -115,10 +114,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               AppGlassButton(
                 label: context.tr('skip'),
                 style: AppButtonStyle.quiet,
-                onPressed:
-                    _isFinishing
-                        ? null
-                        : () => _finishOnboarding(),
+                onPressed: _isFinishing ? null : () => _finishOnboarding(),
               ),
             ],
           ),
@@ -203,7 +199,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           _OnboardingPane(
                             hero: const _OnboardingHero(
                               icon: Icons.explore_rounded,
-                              ripples: true,
                             ),
                             title: context.tr('onboarding_location_title'),
                             body: context.tr('onboarding_location_body'),
@@ -215,7 +210,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           _OnboardingPane(
                             hero: const _OnboardingHero(
                               icon: Icons.notifications_active_rounded,
-                              ripples: true,
                               swing: true,
                             ),
                             title: context.tr('onboarding_notifications_title'),
@@ -472,22 +466,19 @@ class _OnboardingPane extends StatelessWidget {
   }
 }
 
-/// The animated centrepiece: a glass tile holding the step's icon, over two
-/// slowly counter-rotating eight-point stars. Location and notifications add
-/// ripples that go out from the tile; the bell swings. All of it holds still
-/// under reduce-motion and in tests.
+/// The centrepiece: a glass tile holding the step's icon, over a soft glow in
+/// the app's own two colours and nothing else. The tile floats and the bell
+/// swings; both hold still under reduce-motion and in tests.
 class _OnboardingHero extends StatefulWidget {
   const _OnboardingHero({
     required this.icon,
     this.useMark = false,
-    this.ripples = false,
     this.swing = false,
     this.compact = false,
   });
 
   final IconData icon;
   final bool useMark;
-  final bool ripples;
   final bool swing;
   final bool compact;
 
@@ -533,7 +524,22 @@ class _OnboardingHeroState extends State<_OnboardingHero>
       height: box,
       child: AnimatedBuilder(
         animation: _clock,
-        builder: (context, _) {
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [
+                tokens.goldBright.withValues(
+                  alpha: tokens.isDark ? 0.34 : 0.42,
+                ),
+                tokens.brand.withValues(alpha: tokens.isDark ? 0.22 : 0.16),
+                tokens.brand.withValues(alpha: 0),
+              ],
+              stops: const [0.30, 0.66, 1],
+            ),
+          ),
+        ),
+        builder: (context, glow) {
           final t = _clock.value;
           final float = math.sin(t * math.pi * 2 * 6) * 4;
           final tilt =
@@ -542,40 +548,7 @@ class _OnboardingHeroState extends State<_OnboardingHero>
           return Stack(
             alignment: Alignment.center,
             children: [
-              Transform.rotate(
-                angle: t * math.pi * 2,
-                child: SizedBox.square(
-                  dimension: box,
-                  child: CustomPaint(
-                    painter: StarOutlinePainter(
-                      color: tokens.brand.withValues(
-                        alpha: tokens.isDark ? 0.46 : 0.34,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Transform.rotate(
-                angle: -t * math.pi * 2 * 1.5,
-                child: SizedBox.square(
-                  dimension: box * 0.76,
-                  child: CustomPaint(
-                    painter: StarOutlinePainter(
-                      color: tokens.gold.withValues(
-                        alpha: tokens.isDark ? 0.50 : 0.60,
-                      ),
-                      strokeWidth: 1.4,
-                    ),
-                  ),
-                ),
-              ),
-              if (widget.ripples)
-                for (final offset in const [0.0, 0.5])
-                  _Ripple(
-                    phase: ((t * 8) + offset) % 1,
-                    size: box,
-                    color: tokens.brand,
-                  ),
+              SizedBox.square(dimension: box, child: glow),
               Transform.translate(
                 offset: Offset(0, float),
                 child: SizedBox.square(
@@ -601,30 +574,6 @@ class _OnboardingHeroState extends State<_OnboardingHero>
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _Ripple extends StatelessWidget {
-  const _Ripple({required this.phase, required this.size, required this.color});
-
-  final double phase;
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final scale = 0.5 + phase * 0.5;
-    return Container(
-      width: size * scale,
-      height: size * scale,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: color.withValues(alpha: 0.30 * (1 - phase)),
-          width: 1.6,
-        ),
       ),
     );
   }
