@@ -182,7 +182,7 @@ NOTIFICATION_VECTOR = """<?xml version="1.0" encoding="utf-8"?>
         <clip-path android:pathData="M0,0 L24,0 L24,{clip_edge:.3f} L12,{clip_mid:.3f} L0,{clip_edge:.3f} Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M{sun_cx:.2f},{sun_top:.2f} A{sun_r:.2f},{sun_r:.2f} 0 1,1 {sun_cx_eps:.2f},{sun_top:.2f} Z" />
+            android:pathData="M{sun_cx:.2f},{sun_top:.2f} A{sun_r:.2f},{sun_r:.2f} 0 1,1 {sun_cx:.2f},{sun_bottom:.2f} A{sun_r:.2f},{sun_r:.2f} 0 1,1 {sun_cx:.2f},{sun_top:.2f} Z" />
     </group>
     <path
         android:fillColor="#FFFFFFFF"
@@ -208,9 +208,10 @@ def _notification_vector() -> str:
         clip_edge=edge_at(0.0),
         clip_mid=edge_at(UNITS / 2),
         sun_cx=SUN_CENTRE[0] * scale,
-        # An arc cannot start and end on the same point, so the circle is drawn
-        # as one sweep between two points a hair apart.
-        sun_cx_eps=SUN_CENTRE[0] * scale + 0.01,
+        # Two half turns. One sweep between two points a hair apart leaves the
+        # side of the points the circle falls on to the sign of the gap, and
+        # it once fell above them, off the top of the icon.
+        sun_bottom=(SUN_CENTRE[1] + SUN_RADIUS) * scale,
         sun_top=(SUN_CENTRE[1] - SUN_RADIUS) * scale,
         sun_r=SUN_RADIUS * scale,
         bx0=book[0][0], by0=book[0][1],

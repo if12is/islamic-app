@@ -179,6 +179,32 @@ void main() {
       expect(xml, contains('#FFFFFFFF'));
     });
 
+    test('the status-bar sun rises from the book, not off the top edge', () {
+      // One arc between two points a hair apart once put the whole disc above
+      // its place, and the icon cut the top off it.
+      final xml =
+          File(
+            'android/app/src/main/res/drawable/ic_stat_fajr.xml',
+          ).readAsStringSync();
+      final sun = RegExp(
+        r'pathData="M([\d.]+),([\d.]+) A([\d.]+),[\d.]+ 0 1,1 ([\d.]+),([\d.]+) '
+        r'A[\d.]+,[\d.]+ 0 1,1 ([\d.]+),([\d.]+) Z"',
+      ).firstMatch(xml);
+      expect(sun, isNotNull, reason: 'the sun is two half turns');
+      final [x, top, radius, acrossX, bottom, backX, backY] = [
+        for (var i = 1; i <= 7; i++) double.parse(sun!.group(i)!),
+      ];
+      const scale = 24 / FajrMarkGeometry.units;
+      expect([acrossX, backX, backY], [x, x, top]);
+      expect(bottom - top, closeTo(2 * radius, 0.01));
+      expect(radius, closeTo(FajrMarkGeometry.sunRadius * scale, 0.01));
+      expect(x, closeTo(FajrMarkGeometry.sunCentre.dx * scale, 0.01));
+      expect(
+        (top + bottom) / 2,
+        closeTo(FajrMarkGeometry.sunCentre.dy * scale, 0.01),
+      );
+    });
+
     test('the launch window is the app\'s ground in both themes', () {
       // It was white, and neither theme's ground is white, so every cold start
       // flashed.
