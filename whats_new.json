@@ -1,22 +1,18 @@
 {
   "ar": [
-    "أزرار الصوت تغيّر صوت الأذان الآن ولا توقفه. ولإيقافه اقلب الهاتف على وجهه.",
-    "كل أذان ترفعه يبقى في قائمتك وبجانبه سلة لحذفه، ومعها تسجيلان جديدان للشيخ نصر الدين طوبار.",
-    "التطبيق أخف: حركة الخلفية تتوقف أثناء التمرير، والشاشات السريعة تعمل بأعلى سرعتها.",
-    "صورة القارئ تظهر في مشغّل الإشعارات وشاشة القفل لعدد من كبار القراء.",
-    "أذكار الصباح والمساء مسجّلة بصوت القراء، في صفحة البثوث وفي صفحة الأذكار.",
-    "تنبيهات الصلاة تعمل من أول تشغيل بصوت الإشعار العادي، واختيارك لأذان يشغّله فورًا.",
-    "المظهر الفاتح صار الأساسي، ومن اختار الداكن يبقى على اختياره.",
-    "شاشة بداية أبسط بالشعار وحده، وإصلاح أيقونة الإشعارات."
+    "كبّر خط المصحف وصغّره بإصبعين من أي مكان في الصفحة، ويبقى السطر الذي تقرؤه في مكانه.",
+    "زر المرجعية أعلى المصحف يحفظ الآية بضغطة ويزيلها بضغطة، وكل مرجعياتك في قائمة «المزيد».",
+    "زر الرجوع يعيدك إلى الرئيسية، ويسألك قبل الخروج من التطبيق.",
+    "أحجام الخط الثلاثة صارت مختلفة بوضوح على كل الهواتف.",
+    "فتح الصفحات أخف، والزجاج يُخفَّف تلقائيًا على الهواتف البطيئة، ويمكنك إيقاف ذلك من الإعدادات.",
+    "شاشة التفسير أوضح: قائمة التفاسير تمتد بعرض الشاشة، ولا شيء ملتصق بأسفلها."
   ],
   "en": [
-    "The volume keys now change the adhan's volume without stopping it. Turn the phone face down to stop it.",
-    "Every adhan you add stays in your list, with a bin to delete it, and there are two new recordings of Sheikh Nasr al-Din Tobar.",
-    "A lighter app: the background rests while you scroll, and fast screens run at their full speed.",
-    "The reciter's photo shows in the notification and lock-screen player for several great reciters.",
-    "Morning and evening azkar recited aloud, on the broadcasts page and the azkar pages.",
-    "Prayer alerts work from the first launch in the normal notification sound; choosing an adhan turns it on.",
-    "Light is now the default theme. If you chose dark, it stays dark.",
-    "A simpler opening screen with the logo alone, and a corrected notification icon."
+    "Resize the Mushaf's text with two fingers from anywhere on the page; the line you are reading stays put.",
+    "The bookmark button above the Mushaf saves a verse with one press and removes it with the next. All your bookmarks are under More.",
+    "The back button returns you to Home, and asks before leaving the app.",
+    "The three text sizes now differ clearly on every phone.",
+    "Pages open more lightly, and the glass lightens itself on slow phones. You can turn that off in Settings.",
+    "A clearer tafsir screen: the list of tafsirs runs the full width, and nothing sticks to the bottom."
   ]
 }
