@@ -53,6 +53,7 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         WebViewGuard.register(flutterEngine)
+        DisplayChannel.register(this, flutterEngine)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result -> handleCall(call, result) }
@@ -114,6 +115,7 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onResume() {
         super.onResume()
+        DisplayChannel.apply(this)
         // Opening the app is the one moment that recovers from the system
         // having stopped it, which cancels every alarm it held. Off the main
         // thread: the plan is a file of a few hundred kilobytes.

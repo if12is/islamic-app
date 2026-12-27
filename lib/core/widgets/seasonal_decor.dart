@@ -4,10 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 
 import '../services/seasonal_settings.dart';
 import '../services/seasonal_theme.dart';
+import 'ambient_clock.dart';
 import 'app_glass_scope.dart';
 import 'photo_card_background.dart';
 import 'seasonal_banner.dart';
@@ -19,12 +19,11 @@ import 'seasonal_ornaments.dart';
 /// The alternative, every widget reading a provider, would drag Riverpod into
 /// `core/widgets` and make the decoration impossible to preview in isolation.
 ///
-/// The clock is the whole performance story: **one** ticker for the whole app,
-/// capped at 30 frames a second, that stops entirely under reduce-motion, in
-/// solid glass quality ("weak phone" mode), with the "animated decoration"
-/// switch off, while the app is in the background, and while no season is
-/// worn. Painters listen to it and replay cached pictures; none owns a
-/// controller of its own.
+/// The clock is the whole performance story: it moves on the app's one
+/// [AmbientClock], and stops entirely under reduce-motion, in solid glass
+/// quality ("weak phone" mode), with the "animated decoration" switch off,
+/// while the app is not in front, and while no season is worn. Painters listen
+/// to it and replay cached pictures; none owns a controller of its own.
 class SeasonalDecorScope extends StatefulWidget {
   const SeasonalDecorScope({
     super.key,
@@ -68,23 +67,14 @@ class SeasonalDecorScope extends StatefulWidget {
   State<SeasonalDecorScope> createState() => _SeasonalDecorScopeState();
 }
 
-class _SeasonalDecorScopeState extends State<SeasonalDecorScope>
-    with WidgetsBindingObserver {
+class _SeasonalDecorScopeState extends State<SeasonalDecorScope> {
   static const double _resting = 0.22;
 
   final ValueNotifier<double> _clock = ValueNotifier<double>(_resting);
-  Ticker? _ticker;
-  Duration _lastFrame = Duration.zero;
-  bool _foreground = true;
+  bool _following = false;
   bool _reduceMotion = false;
   bool _solid = false;
   SeasonalEvent? _precached;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
 
   @override
   void didChangeDependencies() {
@@ -109,52 +99,42 @@ class _SeasonalDecorScopeState extends State<SeasonalDecorScope>
     _sync();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
-    _foreground = lifecycle == AppLifecycleState.resumed;
-    _sync();
-  }
-
   bool get _shouldRun =>
       widget.state.active &&
       widget.animate &&
       widget.intensity == SeasonalIntensity.full &&
-      _foreground &&
       !_reduceMotion &&
       !_solid;
 
   void _sync() {
-    if (_shouldRun) {
-      _ticker ??= Ticker(_onTick);
-      if (!_ticker!.isActive) {
-        _lastFrame = Duration.zero;
-        _ticker!.start();
-      }
-    } else {
-      if (_ticker?.isActive ?? false) {
-        _ticker!.stop();
-      }
-      if (_clock.value != _resting) {
-        _clock.value = _resting;
-      }
+    _follow(_shouldRun);
+    if (!_shouldRun && _clock.value != _resting) {
+      _clock.value = _resting;
     }
   }
 
-  void _onTick(Duration elapsed) {
-    // 30 fps is plenty for slow ambient motion and halves the raster work.
-    if (elapsed - _lastFrame < const Duration(milliseconds: 33)) {
+  void _follow(bool follow) {
+    if (follow == _following) {
       return;
     }
-    _lastFrame = elapsed;
-    _clock.value =
-        (elapsed.inMicroseconds / SeasonalDecorScope.period.inMicroseconds) %
-        1.0;
+    _following = follow;
+    if (follow) {
+      AmbientClock.instance.addListener(_onBeat);
+    } else {
+      AmbientClock.instance.removeListener(_onBeat);
+    }
+  }
+
+  void _onBeat() {
+    final period =
+        SeasonalDecorScope.period.inMicroseconds /
+        Duration.microsecondsPerSecond;
+    _clock.value = (AmbientClock.instance.seconds / period) % 1.0;
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _ticker?.dispose();
+    _follow(false);
     _clock.dispose();
     super.dispose();
   }

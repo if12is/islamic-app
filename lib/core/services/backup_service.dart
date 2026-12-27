@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'display_service.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -92,6 +93,7 @@ class BackupService {
     AppConstants.dailyWirdTargetsKey,
     AppConstants.lastAzkarCategoryIdKey,
     AppConstants.themeModeKey,
+    RefreshRateMode.prefsKey,
     AppConstants.localeKey,
     AppConstants.prayerMethodKey,
     AppConstants.prayerCalculationSettingsKey,

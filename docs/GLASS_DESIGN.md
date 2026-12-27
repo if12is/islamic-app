@@ -70,7 +70,7 @@ arguments, carries its own spacing, includes a live preview.
 |---|---|
 | App bar buttons, tab bar, mini-player, search/mic buttons | `AppCard`, `AppListRow`, shortcut tiles, settings rows |
 | Sheets, dialogs, menus, toasts | Anything inside a long `ListView` |
-| A hero surface (≤ 1–2 per screen) via `GlassContainer` | Anything that holds paragraphs of text |
+| A hero surface (≤ 1–2 per screen) via `GlassContainer`; one that scrolls with the page passes `inContent: true` | Anything that holds paragraphs of text |
 | Switch / slider / segmented lens (glass only while pressed) | Inputs and buttons *inside* a card or sheet (they flatten automatically) |
 
 **Radii** `AppRadii`: cards `lg` (28), pills `pill`, icon tiles `sm`. Sheets use the
@@ -255,15 +255,29 @@ They are merged once at start-up; a duplicate key asserts in debug.
 * **Glass layers per screen:** the chrome is already ~5 (header buttons, tab bar,
   search button, mini-player). Budget **at most two more** floating glass surfaces
   visible at once. Anything that scrolls is flat.
+* Every real glass surface re-reads the backdrop on every scroll frame. A
+  `GlassContainer` that scrolls with the page takes `inContent: true`: the same tint
+  and rim painted flat, real glass only while a season's ornaments are behind it.
+  The floating chrome (header buttons, tab bar, search) stays real glass.
 * Inside `ListView`s use `AppCard`/`AppListRow` (zero shaders, zero backdrop reads).
   If you must put a package widget in a list, give it
   `surfaceStyle: GlassSurfaceStyle.solid`.
 * Buttons/inputs inside an `AppCard` or `AppSheet` inherit solid automatically.
 * `GlassSwitch`/`GlassSlider`/segmented controls mount their lens shader only while
   touched, so any number of them in a settings list is fine.
-* `MeshBackground` repaints ~25×/s inside a `RepaintBoundary`, stops under
-  reduce-motion / solid mode / when covered by a route. Do not stack more animated
-  full-screen layers on it.
+* Ambient motion (`MeshBackground`, the seasonal ornaments, the countdown arc) runs on
+  the one `AmbientClock` (20×/s), never on its own `Ticker`: a ticker asks for a frame
+  at every vsync, and every frame runs every backdrop blur again. The clock holds still
+  during a scroll (`AmbientScrollGate`, mounted in `main.dart`) and whenever the app is
+  not in front, the notification shade included. `AmbientClock.instance.addListener`
+  only while `TickerMode` is on.
+* `MeshBackground` draws its wash into a half-resolution image and stretches it, and
+  stops under reduce-motion / solid mode / when covered by a route. Do not stack more
+  animated full-screen layers on it.
+* `IndexedStack` does not stop a hidden tab's animations; the shell wraps each tab in
+  `TickerMode`. A per-second timer must rebuild only when what it shows changes.
+* Leave `GlassScaffold(enableBackgroundSampling: false)`: sampling re-captures the wash
+  with `toImage` while glass moves and paints it over the content behind the glass.
 * On web / Skia the package uses its lighter shader automatically; design so both look right.
 * The bar condensing is the package's own morph (one backdrop read, springs). The
   content clearance (`AppShellScope.extraBottomInset`, `navClearance`) deliberately

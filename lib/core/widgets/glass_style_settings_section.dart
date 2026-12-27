@@ -10,6 +10,7 @@ import 'app_cards.dart';
 import 'app_controls.dart';
 import 'app_section.dart';
 import 'glass_container.dart';
+import 'refresh_rate_card.dart';
 
 /// The ready-to-embed "Liquid glass" settings block: quality mode, style,
 /// intensity, reduce transparency, a live preview, and a reset.
@@ -135,6 +136,7 @@ class GlassStyleSettingsSection extends ConsumerWidget {
             ],
           ),
         ),
+        const RefreshRateCard(),
         const SizedBox(height: AppSpacing.lg),
       ],
     );

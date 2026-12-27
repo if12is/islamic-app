@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/services/display_service.dart';
 import '../../core/theme/glass_settings.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/models/notification_preferences.dart';
@@ -24,18 +25,18 @@ import '../../core/utils/input_validators.dart';
 
 /// State notifier for theme mode management.
 ///
-/// Manages switching between light and dark themes and persists the user's preference.
 /// Manages switching between light and dark themes and persists the preference.
+/// Light is the default; a stored choice of dark is kept.
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     final savedTheme = _globalPrefs.getString(AppConstants.themeModeKey);
     if (savedTheme == null) {
-      return ThemeMode.dark;
+      return ThemeMode.light;
     }
     return ThemeMode.values.firstWhere(
       (mode) => mode.toString() == savedTheme,
-      orElse: () => ThemeMode.dark,
+      orElse: () => ThemeMode.light,
     );
   }
 
@@ -47,6 +48,7 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
   Future<void> setTheme(ThemeMode themeMode) async {
     state = themeMode;
+    unawaited(DisplayService.setNightMode(dark: themeMode == ThemeMode.dark));
     await _globalPrefs.setString(
       AppConstants.themeModeKey,
       themeMode.toString(),
@@ -77,6 +79,16 @@ Future<void> initializeThemeProvider() async {
   _globalPrefs = await SharedPreferences.getInstance();
   _prefsReady = true;
   await GlassSettings.migrateToCurrentDefaults(_globalPrefs);
+  unawaited(
+    DisplayService.setRefreshRate(RefreshRateMode.read(_globalPrefs)),
+  );
+  unawaited(
+    DisplayService.setNightMode(
+      dark:
+          _globalPrefs.getString(AppConstants.themeModeKey) ==
+          ThemeMode.dark.toString(),
+    ),
+  );
 }
 
 /// The already-open preferences instance.

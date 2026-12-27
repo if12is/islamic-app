@@ -6,6 +6,9 @@
 library;
 
 const Map<String, String> kEnMisc = {
+  'refresh_rate_title': 'Screen refresh rate',
+  'refresh_rate_desc': 'The higher rate moves more smoothly; 60 saves battery.',
+  'refresh_rate_unit': 'Hz',
   'app_update_play_desc': 'Updates arrive through Google Play.',
   'app_update_play_latest': 'You have the latest version.',
   'display_font_title': 'Title font',
@@ -48,6 +51,9 @@ const Map<String, String> kEnMisc = {
 };
 
 const Map<String, String> kArMisc = {
+  'refresh_rate_title': 'معدل تحديث الشاشة',
+  'refresh_rate_desc': 'المعدل الأعلى أنعم في الحركة، و٦٠ أوفر للبطارية.',
+  'refresh_rate_unit': 'هرتز',
   'app_update_play_desc': 'تصلك التحديثات عبر Google Play.',
   'app_update_play_latest': 'لديك أحدث إصدار.',
   'display_font_title': 'خط العناوين',

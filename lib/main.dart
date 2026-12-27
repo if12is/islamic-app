@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import 'core/services/delivery_check.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/seasonal_theme.dart';
 import 'core/theme/design_tokens.dart';
+import 'core/widgets/ambient_clock.dart';
 import 'core/widgets/app_glass_scope.dart';
 import 'core/widgets/seasonal_decor.dart';
 import 'core/theme/app_theme.dart';
@@ -214,15 +216,23 @@ class IslamicApp extends ConsumerWidget {
         // The glass scope sits innermost-but-one: it needs Theme and
         // MediaQuery (so it lives in the builder), and it must wrap the
         // Navigator so dialogs, sheets and menus pick the glass theme up too.
-        return AppTextScaleScope(
-          child: AppGlassScope(
-            lightTokens: lightTokens,
-            darkTokens: darkTokens,
-            child: SeasonalDecorScope(
-              state: seasonState,
-              animate: seasonSettings.animate,
-              intensity: seasonSettings.intensity,
-              child: child ?? const SizedBox.shrink(),
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.systemOverlay(
+            dark: context.tokens.isDark,
+            ground: context.tokens.ground,
+          ),
+          child: AppTextScaleScope(
+            child: AppGlassScope(
+              lightTokens: lightTokens,
+              darkTokens: darkTokens,
+              child: SeasonalDecorScope(
+                state: seasonState,
+                animate: seasonSettings.animate,
+                intensity: seasonSettings.intensity,
+                child: AmbientScrollGate(
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
             ),
           ),
         );
