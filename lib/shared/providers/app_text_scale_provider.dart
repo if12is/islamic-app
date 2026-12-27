@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -74,6 +76,22 @@ class AppTextScaleScope extends ConsumerWidget {
 
   static const double _ceiling = 2.0;
 
+  /// The app's text scale for [choice] on a phone set to [device], before the
+  /// width of the screen is taken into account.
+  ///
+  /// The floor goes on the phone's setting *before* the choice multiplies it.
+  /// Applied afterwards, a phone set to 0.85 had "normal" lifted to 1.0 while
+  /// "large" came to 1.003, and the two looked the same.
+  ///
+  /// Near the ceiling the larger choices share out what room is left instead
+  /// of all stopping at it. A phone already at the ceiling leaves none.
+  static double _chosen(double device, AppTextScale choice) {
+    final normal = device.clamp(1.0, _ceiling);
+    final top = math.min(normal * AppTextScale.largest.factor, _ceiling);
+    final step = (choice.factor - 1) / (AppTextScale.largest.factor - 1);
+    return normal + (top - normal) * step;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scale = ref.watch(appTextScaleProvider);
@@ -81,10 +99,7 @@ class AppTextScaleScope extends ConsumerWidget {
     // The user's choice and the OS setting never go below 1. The width
     // factor can: a 320-wide phone at "normal" still needs the type a
     // little smaller or the home grid wraps into unreadability.
-    final chosen = (media.textScaler.scale(1) * scale.factor).clamp(
-      1.0,
-      _ceiling,
-    );
+    final chosen = _chosen(media.textScaler.scale(1), scale);
     final combined = (chosen *
             AppDensity.fromWidth(media.size.width).textFactor)
         .clamp(AppDensity.minTextFactor, _ceiling);

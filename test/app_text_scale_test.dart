@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 Future<double> scaleUnderScope(
   WidgetTester tester, {
   double deviceScale = 1.0,
+  double width = 800,
 }) async {
   late double seen;
   await tester.pumpWidget(
@@ -18,7 +19,7 @@ Future<double> scaleUnderScope(
       child: MaterialApp(
         home: MediaQuery(
           data: MediaQueryData(
-            size: const Size(800, 600),
+            size: Size(width, 640),
             textScaler: TextScaler.linear(deviceScale),
           ),
           child: AppTextScaleScope(
@@ -153,6 +154,60 @@ void main() {
 
       expect(seen, lessThan(1));
       expect(seen, AppDensity.minTextFactor);
+    });
+  });
+
+  group('The three choices stay apart', () {
+    Future<List<double>> allThree(
+      WidgetTester tester, {
+      required double deviceScale,
+      required double width,
+    }) async {
+      final seen = <double>[];
+      for (final scale in AppTextScale.values) {
+        SharedPreferences.setMockInitialValues({'app_text_scale': scale.id});
+        await initializeThemeProvider();
+        // A new scope each time, so the stored choice is read again.
+        await tester.pumpWidget(const SizedBox());
+        seen.add(
+          await scaleUnderScope(tester, deviceScale: deviceScale, width: width),
+        );
+      }
+      return seen;
+    }
+
+    for (final device in [0.8, 0.85, 0.9, 1.0, 1.15, 1.3, 1.5, 1.8]) {
+      for (final width in [320.0, 360.0, 390.0, 800.0]) {
+        testWidgets('phone font $device on a $width wide screen', (
+          tester,
+        ) async {
+          final [normal, large, largest] = await allThree(
+            tester,
+            deviceScale: device,
+            width: width,
+          );
+
+          // Five percent of body text is the smallest step an eye picks out.
+          expect(large / normal, greaterThan(1.05));
+          expect(largest / large, greaterThan(1.05));
+          expect(largest, lessThanOrEqualTo(2.0));
+
+          // "Normal" is the phone's own setting, never below the designed size.
+          final designed = AppDensity.fromWidth(width).textFactor;
+          expect(normal, closeTo((device < 1 ? 1 : device) * designed, 0.0001));
+        });
+      }
+    }
+
+    testWidgets('a phone already at the ceiling stays at the ceiling', (
+      tester,
+    ) async {
+      // Nothing is left above 2.0 to give the larger choices.
+      expect(await allThree(tester, deviceScale: 2.0, width: 390), [
+        2.0,
+        2.0,
+        2.0,
+      ]);
     });
   });
 }
