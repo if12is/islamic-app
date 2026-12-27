@@ -10,8 +10,9 @@ import 'package:flutter/widgets.dart';
 /// a fast phone. This is a plain timer instead, so an idle screen draws only
 /// as often as something actually moves, and all of it in the same frame.
 ///
-/// It stands still while a page is being scrolled and while the app is not in
-/// front (including behind the notification shade), and runs no timer at all
+/// It stands still while a page is being scrolled, while one page slides over
+/// another, and while the app is not in front (including behind the
+/// notification shade), and runs no timer at all
 /// while nothing listens.
 class AmbientClock extends ChangeNotifier with WidgetsBindingObserver {
   AmbientClock._();
@@ -26,6 +27,7 @@ class AmbientClock extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _timer;
   bool _observing = false;
   int _resting = 0;
+  final Set<Object> _holds = <Object>{};
   double _seconds = 0;
 
   /// Seconds of ambient motion so far; it does not advance while paused.
@@ -33,6 +35,14 @@ class AmbientClock extends ChangeNotifier with WidgetsBindingObserver {
 
   @visibleForTesting
   bool get isRunning => _timer != null;
+
+  /// Keeps the motion still until [release] is given the same [owner].
+  void hold(Object owner) => _holds.add(owner);
+
+  void release(Object owner) => _holds.remove(owner);
+
+  @visibleForTesting
+  bool get isHeld => _holds.isNotEmpty;
 
   /// A page moved under a finger or a fling.
   void noteScroll() {
@@ -82,6 +92,9 @@ class AmbientClock extends ChangeNotifier with WidgetsBindingObserver {
   void _tick(Timer _) {
     if (_resting > 0) {
       _resting--;
+      return;
+    }
+    if (_holds.isNotEmpty) {
       return;
     }
     _seconds += frame.inMicroseconds / Duration.microsecondsPerSecond;

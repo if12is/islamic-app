@@ -133,6 +133,19 @@ class AppProgress extends StatelessWidget {
   }
 }
 
+/// Lets the glass below read the backdrop once between it rather than once
+/// each, which is most of what a row of [AppChip]s costs while its page moves.
+///
+/// Only for surfaces that never overlap each other.
+class AppGlassGroup extends StatelessWidget {
+  const AppGlassGroup({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => GlassBackdropGroup(child: child);
+}
+
 /// A selectable capsule — a drop-in for `FilterChip` / `ChoiceChip`.
 ///
 /// ```dart

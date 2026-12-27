@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/test_environment.dart';
+import '../../../../core/widgets/route_rest.dart';
 
 /// Brings a block of a page in with a short, staggered rise.
 ///
@@ -41,7 +42,11 @@ class _QuranRevealState extends State<QuranReveal>
       return;
     }
     _started = true;
-    if (MediaQuery.disableAnimationsOf(context) || isRunningFlutterTest) {
+    // No reveal inside a page that is still sliding in: a fading layer per
+    // block on top of the slide is what makes the opening heavy.
+    if (MediaQuery.disableAnimationsOf(context) ||
+        isRunningFlutterTest ||
+        RouteRest.isArriving(context)) {
       _controller.value = 1;
       return;
     }

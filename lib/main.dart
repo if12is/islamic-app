@@ -17,6 +17,7 @@ import 'core/services/delivery_check.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/seasonal_theme.dart';
 import 'core/theme/design_tokens.dart';
+import 'core/theme/slow_phone_glass.dart';
 import 'core/widgets/ambient_clock.dart';
 import 'core/widgets/app_glass_scope.dart';
 import 'core/widgets/seasonal_decor.dart';
@@ -32,6 +33,10 @@ import 'shared/providers/display_font_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await _bootstrap();
+  await SlowPhoneGlass.load().timeout(
+    const Duration(seconds: 2),
+    onTimeout: () {},
+  );
   runApp(const ProviderScope(child: IslamicApp()));
 }
 
