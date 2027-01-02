@@ -1,18 +1,14 @@
 {
   "ar": [
-    "كبّر خط المصحف وصغّره بإصبعين من أي مكان في الصفحة، ويبقى السطر الذي تقرؤه في مكانه.",
-    "زر المرجعية أعلى المصحف يحفظ الآية بضغطة ويزيلها بضغطة، وكل مرجعياتك في قائمة «المزيد».",
-    "زر الرجوع يعيدك إلى الرئيسية، ويسألك قبل الخروج من التطبيق.",
-    "أحجام الخط الثلاثة صارت مختلفة بوضوح على كل الهواتف.",
-    "فتح الصفحات أخف، والزجاج يُخفَّف تلقائيًا على الهواتف البطيئة، ويمكنك إيقاف ذلك من الإعدادات.",
-    "شاشة التفسير أوضح: قائمة التفاسير تمتد بعرض الشاشة، ولا شيء ملتصق بأسفلها."
+    "إسكات الأذان بقلب الهاتف صار أسرع بكثير: تكفي قلبة سريعة، ولو في يدك أو والشاشة مغلقة.",
+    "كبّر خط المصحف وصغّره بإصبعين من أي مكان في الصفحة.",
+    "زر المرجعية أعلى المصحف يحفظ الآية بضغطة ويزيلها بضغطة.",
+    "زر الرجوع يعيدك إلى الرئيسية، ويسألك قبل الخروج من التطبيق."
   ],
   "en": [
-    "Resize the Mushaf's text with two fingers from anywhere on the page; the line you are reading stays put.",
-    "The bookmark button above the Mushaf saves a verse with one press and removes it with the next. All your bookmarks are under More.",
-    "The back button returns you to Home, and asks before leaving the app.",
-    "The three text sizes now differ clearly on every phone.",
-    "Pages open more lightly, and the glass lightens itself on slow phones. You can turn that off in Settings.",
-    "A clearer tafsir screen: the list of tafsirs runs the full width, and nothing sticks to the bottom."
+    "Turning the phone over silences the adhan much faster: a quick turn is enough, even in your hand or with the screen off.",
+    "Resize the Mushaf's text with two fingers from anywhere on the page.",
+    "The bookmark button above the Mushaf saves a verse with one press and removes it with the next.",
+    "The back button returns you to Home, and asks before leaving the app."
   ]
 }

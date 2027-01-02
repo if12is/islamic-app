@@ -43,9 +43,8 @@ class AdhanPlaybackService : Service(), SensorEventListener {
     private var session: MediaSession? = null
     private var focus: AudioFocusRequest? = null
     private var wakeLock: PowerManager.WakeLock? = null
-    private var flip: FlipDetector? = null
-    private val gravity = FloatArray(3)
-    private var filtered = false
+    /** One for each sensor listened to, so their readings never mix. */
+    private val flips = mutableMapOf<Sensor, FlipDetector>()
     private val main = Handler(Looper.getMainLooper())
     private val overrun = Runnable { finish(remove = false, why = "timed out") }
 
@@ -300,9 +299,9 @@ class AdhanPlaybackService : Service(), SensorEventListener {
     /** Sound, session, sensors, focus and wake lock; safe to call twice. */
     private fun release() {
         main.removeCallbacks(overrun)
-        if (flip != null) {
+        if (flips.isNotEmpty()) {
             getSystemService(SensorManager::class.java)?.unregisterListener(this)
-            flip = null
+            flips.clear()
         }
         player?.release()
         player = null
@@ -314,26 +313,31 @@ class AdhanPlaybackService : Service(), SensorEventListener {
         wakeLock = null
     }
 
+    /**
+     * The ordinary accelerometer, and the wake-up one where the phone has it:
+     * some makers stop delivering the ordinary one once the screen is off,
+     * wake lock or not. Whichever sees the turn first ends the adhan.
+     */
     private fun listenForFlip() {
         if (!AdhanPlayback.flipStops(this)) return
         val sensors = getSystemService(SensorManager::class.java) ?: return
-        val sensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)
-            ?: sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-            ?: return
-        filtered = false
-        flip = FlipDetector()
-        sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI, main)
+        val found = listOfNotNull(
+            sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
+            sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER, true),
+        ).distinct()
+        for (sensor in found) {
+            // No batching: a reading kept back is a flip answered late.
+            if (sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME, 0, main)) {
+                flips[sensor] = FlipDetector()
+            }
+        }
+        Log.i(TAG, "Listening for a flip: ${flips.keys.joinToString { "${it.name} wake=${it.isWakeUpSensor}" }}")
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        val detector = flip ?: return
-        // Smooths a bare accelerometer's hand shake; gravity is smooth already.
-        val weight = if (filtered && event.sensor.type == Sensor.TYPE_ACCELEROMETER) 0.3f else 1f
-        for (axis in 0..2) {
-            gravity[axis] += weight * (event.values[axis] - gravity[axis])
-        }
-        filtered = true
-        if (detector.onSample(gravity[0], gravity[1], gravity[2], event.timestamp / 1_000_000)) {
+        val detector = flips[event.sensor] ?: return
+        val (x, y, z) = event.values
+        if (detector.onSample(x, y, z, event.timestamp / 1_000_000)) {
             finish(remove = false, why = "turned face down")
         }
     }
